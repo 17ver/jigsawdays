@@ -29,7 +29,7 @@ function messageFor(code: string, days = 365) {
   return [
     `รหัส Jigsawdays Pro ของคุณ: ${code}`,
     days === 30
-      ? "ทดลองใช้ฟรี 30 วันนับจากวันที่กรอก (ใช้ได้ 1 บัญชี)"
+      ? "ทดลองใช้ฟรี 30 วันนับจากวันที่กรอก (ทุกคนในห้องใช้รหัสเดียวกันนี้ได้ คนละ 1 บัญชี)"
       : "ใช้ได้ 1 ปีนับจากวันที่กรอก (ใช้ได้ 1 บัญชี)",
     "วิธีใช้: เปิด jigsawdays.com → แตะ Sync & Share → เข้าสู่ระบบด้วย LINE → กรอกรหัส",
   ].join("\n");
@@ -49,7 +49,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
   const [kind, setKind] = useState<Kind>("pay");
-  const [count, setCount] = useState(10);
+  const [openDays, setOpenDays] = useState(7);
   const [freshDays, setFreshDays] = useState<30 | 365>(365);
   const [who, setWho] = useState("");
   const [busy, setBusy] = useState(false);
@@ -108,7 +108,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
       const note = `${KIND_LABEL[kind]}${who.trim() ? `: ${who.trim()}` : ""}`;
       const codes =
         kind === "trial"
-          ? await adminMakeCodes(count, note, 30)
+          ? await adminMakeCodes(1, note, 30, openDays)
           : await adminMakeCodes(1, note, 365);
       setFresh(codes);
       setFreshDays(kind === "trial" ? 30 : 365);
@@ -128,8 +128,12 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     }
   };
 
+  // รหัสใช้ร่วม: อยู่แท็บ "ยังไม่ใช้" ระหว่างยังเปิดให้กรอก แล้วย้ายไป "ใช้แล้ว"
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  const isUsed = (r: PassCodeRow) =>
+    r.shared ? !!r.redeem_until && r.redeem_until < today : !!r.used_at;
   const list = (rows ?? []).filter((r) =>
-    filter === "unused" ? !r.used_at : !!r.used_at,
+    filter === "unused" ? !isUsed(r) : isUsed(r),
   );
 
   return (
@@ -178,7 +182,9 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
       ) : (
         <>
           <div className="card admin-card">
-            <h2 className="card-title">สร้างรหัสใหม่ (1 คน 1 รหัส)</h2>
+            <h2 className="card-title">
+              {kind === "trial" ? "สร้างรหัสทดลอง (1 รหัสใช้ได้ทั้งห้อง)" : "สร้างรหัสใหม่ (1 คน 1 รหัส)"}
+            </h2>
             <div
               className="admin-kind"
               role="radiogroup"
@@ -232,23 +238,27 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
             />
             {kind === "trial" && (
               <>
-                <label className="admin-label admin-gap" htmlFor="admin-count">
-                  จำนวนรหัส (1 คน 1 รหัส สูงสุด 50)
+                <label className="admin-label admin-gap" htmlFor="admin-open">
+                  เปิดให้กรอกรหัสได้กี่วัน (1–60 วัน)
                 </label>
                 <input
-                  id="admin-count"
+                  id="admin-open"
                   className="text-input"
                   type="number"
                   inputMode="numeric"
                   min={1}
-                  max={50}
-                  value={count}
+                  max={60}
+                  value={openDays}
                   onChange={(e) =>
-                    setCount(
-                      Math.max(1, Math.min(50, Number(e.target.value) || 1)),
+                    setOpenDays(
+                      Math.max(1, Math.min(60, Number(e.target.value) || 1)),
                     )
                   }
                 />
+                <p className="admin-meta">
+                  ได้ 1 รหัส ทุกคนในห้องกรอกรหัสเดียวกัน คนละ 1 บัญชี ได้ใช้ Pro 30 วันนับจากวันที่กรอก
+                  พ้นช่วงนี้แล้วรหัสจะกรอกไม่ได้
+                </p>
               </>
             )}
             <button
@@ -305,7 +315,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                 aria-selected={filter === "unused"}
                 onClick={() => setFilter("unused")}
               >
-                ยังไม่ใช้ ({(rows ?? []).filter((r) => !r.used_at).length})
+                ยังไม่ใช้ ({(rows ?? []).filter((r) => !isUsed(r)).length})
               </button>
               <button
                 type="button"
@@ -313,7 +323,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                 aria-selected={filter === "used"}
                 onClick={() => setFilter("used")}
               >
-                ใช้แล้ว ({(rows ?? []).filter((r) => !!r.used_at).length})
+                ใช้แล้ว ({(rows ?? []).filter(isUsed).length})
               </button>
             </div>
             {rows === null ? (
@@ -330,6 +340,12 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                         {r.note ?? "-"} · {r.days === 30 ? "30 วัน" : "1 ปี"} ·
                         สร้าง {fmt(r.created_at)}
                       </span>
+                      {r.shared && (
+                        <span className="admin-meta">
+                          รหัสใช้ร่วม · ใช้แล้ว {r.uses ?? 0} คน · กรอกได้ถึง{" "}
+                          {fmt(r.redeem_until ?? null)}
+                        </span>
+                      )}
                       {r.used_at && (
                         <span className="admin-meta">
                           ใช้โดย {r.used_by_name ?? "ไม่ทราบชื่อ"} เมื่อ{" "}
@@ -340,7 +356,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                         </span>
                       )}
                     </div>
-                    {!r.used_at && (
+                    {!isUsed(r) && (
                       <button
                         type="button"
                         className="secondary-btn"
