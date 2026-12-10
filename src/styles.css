@@ -988,3 +988,71 @@ input[type='date'].text-input::-webkit-date-and-time-value {
     display: none;
   }
 }
+
+/* ---------- ภาพสัปดาห์นี้ (นิสัยรายสัปดาห์) ---------- */
+.week-board {
+  margin-bottom: 12px;
+}
+
+.week-board-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.week-board-head .card-title {
+  margin: 0;
+}
+
+.week-board-dates {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.week-board-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.week-board-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.week-board-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.week-board-name strong {
+  font-family: var(--font-head);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.week-count {
+  font-size: 13px;
+  color: var(--water);
+  font-weight: 600;
+}
+
+.week-met {
+  font-size: 13px;
+  color: #7a4a20;
+  font-weight: 700;
+}
+
+.week-board-row svg {
+  flex-shrink: 0;
+}

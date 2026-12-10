@@ -34,7 +34,7 @@ function edge(a: Pt, b: Pt, n: Pt, sign: number): string {
 }
 
 /** ทิศปุ่มของขอบระหว่างชิ้น: สลับกันเป็นลายหมากรุก ให้ทุกชิ้นมีทั้งปุ่มและช่อง */
-function piecePath(r: number, c: number, size: number): string {
+function piecePath(r: number, c: number, rows: number, cols: number): string {
   const x0 = c * CELL;
   const y0 = r * CELL;
   const x1 = x0 + CELL;
@@ -42,8 +42,8 @@ function piecePath(r: number, c: number, size: number): string {
   const hSign = (rr: number, cc: number) => ((rr + cc) % 2 === 0 ? 1 : -1); // ขอบขวาของ (rr,cc)
   const vSign = (rr: number, cc: number) => ((rr + cc) % 2 === 0 ? -1 : 1); // ขอบล่างของ (rr,cc)
   const top = r === 0 ? 0 : -vSign(r - 1, c);
-  const right = c === size - 1 ? 0 : hSign(r, c);
-  const bottom = r === size - 1 ? 0 : vSign(r, c);
+  const right = c === cols - 1 ? 0 : hSign(r, c);
+  const bottom = r === rows - 1 ? 0 : vSign(r, c);
   const left = c === 0 ? 0 : -hSign(r, c - 1);
   return [
     `M${x0},${y0}`,
@@ -67,9 +67,18 @@ function starPath(cx: number, cy: number, r: number): string {
 }
 
 interface Props {
-  size: 1 | 2 | 3;
+  /** ภาพสี่เหลี่ยมจัตุรัส size×size (ภาพของวัน) */
+  size?: 1 | 2 | 3;
+  /** หรือกำหนดแถว/คอลัมน์เอง (ภาพของสัปดาห์ = 1 แถว) */
+  rows?: number;
+  cols?: number;
   slots: PuzzleSlot[];
+  /** ความกว้างเป็น px (ความสูงคิดตามสัดส่วน) */
   px?: number;
+  /** สีเดียวทุกชิ้น (ไม่ใส่ = สลับสีตามช่อง) */
+  color?: string;
+  /** ดาวบนชิ้นทอง: ทุกชิ้น หรือเฉพาะชิ้นสุดท้าย */
+  stars?: 'all' | 'last';
   label?: string;
   /** ปิดแอนิเมชัน (เช่น ภาพตัวอย่างเล็ก ๆ) */
   still?: boolean;
@@ -81,7 +90,9 @@ const CONFETTI = Array.from({ length: 12 }, (_, k) => {
   return { dx: Math.cos(a) * d, dy: Math.sin(a) * d, color: COLORS[k % COLORS.length], round: k % 2 === 0 };
 });
 
-export function Jigsaw({ size, slots, px = 132, label, still }: Props) {
+export function Jigsaw({ size, rows: rowsIn, cols: colsIn, slots, px = 132, label, still, color, stars = 'all' }: Props) {
+  const rows = rowsIn ?? size ?? 1;
+  const cols = colsIn ?? size ?? 1;
   const uid = useId().replace(/:/g, '');
   const done = slots.filter((s) => s === 'done' || s === 'gold').length;
   const total = slots.filter((s) => s !== 'spare' && s !== 'rest').length;
@@ -104,14 +115,16 @@ export function Jigsaw({ size, slots, px = 132, label, still }: Props) {
     return () => clearTimeout(t);
   }, [party]);
 
-  const span = size * CELL;
+  const spanX = cols * CELL;
+  const spanY = rows * CELL;
   const pad = 6;
+  const lastGold = slots.lastIndexOf('gold');
   return (
     <svg
       className={`jigsaw${complete ? ' complete' : ''}`}
-      viewBox={`${-pad} ${-pad} ${span + pad * 2} ${span + pad * 2}`}
+      viewBox={`${-pad} ${-pad} ${spanX + pad * 2} ${spanY + pad * 2}`}
       width={px}
-      height={px}
+      height={Math.round((px * (spanY + pad * 2)) / (spanX + pad * 2))}
       role="img"
       aria-label={label ?? `จิ๊กซอว์วันนี้ ${done} จาก ${total} ชิ้น${hasGold ? ' มีชิ้นทอง' : ''}${complete ? ' ครบภาพแล้ว' : ''}`}
       style={{ overflow: 'visible' }}
@@ -132,22 +145,23 @@ export function Jigsaw({ size, slots, px = 132, label, still }: Props) {
       {/* ช่องว่างก่อน แล้วค่อยวางชิ้นที่ต่อแล้วทับ ให้ปุ่มของชิ้นที่ต่อแล้วอยู่ด้านบน */}
       {slots.map((s, i) => {
         if (s === 'done' || s === 'gold') return null;
-        const d = piecePath(Math.floor(i / size), i % size, size);
+        const d = piecePath(Math.floor(i / cols), i % cols, rows, cols);
         if (s === 'spare') return <path key={`e${i}`} d={d} fill="#DCEBEB" stroke="#C7DDDD" strokeWidth={2} />;
         if (s === 'rest') return <path key={`e${i}`} d={d} fill="#F3F9F9" stroke="#B9CFCF" strokeWidth={2.5} strokeDasharray="2 7" strokeLinecap="round" />;
         return <path key={`e${i}`} d={d} fill="#FFFFFF" stroke="#9FB8B8" strokeWidth={2.5} strokeDasharray="7 6" />;
       })}
       {slots.map((s, i) => {
         if (s !== 'done' && s !== 'gold') return null;
-        const r = Math.floor(i / size);
-        const c = i % size;
-        const d = piecePath(r, c, size);
+        const r = Math.floor(i / cols);
+        const c = i % cols;
+        const d = piecePath(r, c, rows, cols);
         const gold = s === 'gold';
         return (
           <g key={`p${i}-${s}`} className={`jig-piece${popped[i] ? ' pop' : ''}`}>
-            <path d={d} fill={gold ? `url(#${uid}-gold)` : COLORS[i % COLORS.length]} stroke="#FFFFFF" strokeWidth={3} strokeLinejoin="round" />
+            <path d={d} fill={gold ? `url(#${uid}-gold)` : (color ?? COLORS[i % COLORS.length])} stroke="#FFFFFF" strokeWidth={3} strokeLinejoin="round" />
             <path d={d} fill={`url(#${uid}-shine)`} stroke="none" />
-            {gold ? (
+            {gold && (stars === 'all' || i === lastGold) ? (
+
               <path
                 d={starPath(c * CELL + CELL / 2, r * CELL + CELL / 2, CELL * 0.24)}
                 fill="#FFFFFF"
@@ -163,18 +177,18 @@ export function Jigsaw({ size, slots, px = 132, label, still }: Props) {
         );
       })}
 
-      {complete && <rect className="jig-glow" x={-3} y={-3} width={span + 6} height={span + 6} rx={14} fill="none" stroke="#F0B323" strokeWidth={4} />}
+      {complete && <rect className="jig-glow" x={-3} y={-3} width={spanX + 6} height={spanY + 6} rx={14} fill="none" stroke="#F0B323" strokeWidth={4} />}
 
       {party > 0 && (
         <g key={party} className="jig-confetti" aria-hidden="true">
           {CONFETTI.map((p, k) =>
             p.round ? (
-              <circle key={k} cx={span / 2} cy={span / 2} r={7} fill={p.color} style={{ ['--dx' as string]: `${p.dx}px`, ['--dy' as string]: `${p.dy}px` }} />
+              <circle key={k} cx={spanX / 2} cy={spanY / 2} r={7} fill={p.color} style={{ ['--dx' as string]: `${p.dx}px`, ['--dy' as string]: `${p.dy}px` }} />
             ) : (
               <rect
                 key={k}
-                x={span / 2 - 6}
-                y={span / 2 - 3}
+                x={spanX / 2 - 6}
+                y={spanY / 2 - 3}
                 width={12}
                 height={6}
                 rx={2}

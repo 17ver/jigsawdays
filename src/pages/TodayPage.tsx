@@ -1,7 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, META, pressHabit } from '../db/db';
 import { Jigsaw } from '../components/Jigsaw';
-import { formatThaiDate, weekStartOf } from '../lib/dates';
+import { addDays, formatThaiDate, weekStartOf } from '../lib/dates';
+
+const formatShortThai = (d: string) =>
+  new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
 import {
   dailyPuzzle,
   dayStatus,
@@ -12,6 +15,7 @@ import {
   isWeekly,
   totalPieces,
   weeklyHabitsNeedingToday,
+  weeklyStrip,
   weekProgress,
   type WeekProgress,
 } from '../lib/rules';
@@ -88,17 +92,47 @@ function Banner({
   );
 }
 
-/** แถบความคืบหน้าของนิสัยรายสัปดาห์: ชิ้นเล็กตามเป้า เติมสีเมื่อทำ เป็นทองเมื่อครบ */
-function WeekMeter({ p }: { p: WeekProgress }) {
+const WEEK_COLORS = ['#347886', '#DB3E33', '#7ACDD1', '#8B572A', '#666333', '#F0B323'];
+
+/** ภาพของสัปดาห์: นิสัยรายสัปดาห์ละ 1 แถบ ยาวเท่าเป้า ครบเป้าเป็นชิ้นทอง */
+function WeekBoard({ habits, index, today }: { habits: Habit[]; index: Map<string, HabitLog>; today: string }) {
+  const ws = weekStartOf(today);
+  const we = addDays(ws, 6);
   return (
-    <span className={`week-meter${p.met ? ' met' : ''}`} aria-label={`สัปดาห์นี้ทำแล้ว ${p.done} จาก ${p.target} ครั้ง`}>
-      {Array.from({ length: Math.max(p.target, Math.min(p.done, 7)) }, (_, i) => (
-        <span key={i} className={`week-dot${i < p.done ? ' on' : ''}${i >= p.target ? ' extra' : ''}`} aria-hidden="true" />
-      ))}
-      <span className="week-meter-text">
-        {p.met ? (p.done > p.target ? `ครบเป้า +${p.done - p.target}` : 'ครบเป้า ได้ชิ้นทอง') : `สัปดาห์นี้ ${p.done}/${p.target}`}
-      </span>
-    </span>
+    <div className="card week-board">
+      <div className="week-board-head">
+        <h3 className="card-title">ภาพสัปดาห์นี้</h3>
+        <span className="week-board-dates">
+          {formatShortThai(ws)} – {formatShortThai(we)}
+        </span>
+      </div>
+      <ul className="week-board-list">
+        {habits.map((h, k) => {
+          const { slots, progress } = weeklyStrip(h, index, ws, today);
+          return (
+            <li key={h.id} className="week-board-row">
+              <div className="week-board-name">
+                <strong>{h.name}</strong>
+                <span className={progress.met ? 'week-met' : 'week-count'}>
+                  {progress.met
+                    ? `ครบเป้า ได้ชิ้นทอง${progress.done > progress.target ? ` (+${progress.done - progress.target})` : ''}`
+                    : `ต่อได้ ${progress.done} จาก ${progress.target} ชิ้น`}
+                </span>
+              </div>
+              <Jigsaw
+                rows={1}
+                cols={Math.max(1, slots.length)}
+                slots={slots.length ? slots : ['spare']}
+                px={Math.max(1, slots.length) * 40}
+                color={WEEK_COLORS[k % WEEK_COLORS.length]}
+                stars="last"
+                label={`ภาพสัปดาห์ของ ${h.name} ${progress.done} จาก ${progress.target} ชิ้น${progress.met ? ' ครบเป้า ได้ชิ้นทอง' : ''}`}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -138,7 +172,6 @@ function HabitRow({
       <div className="habit-body">
         <div className="habit-name">{habit.name}</div>
         {habit.cue && <div className="habit-cue">{habit.cue}</div>}
-        {week && <WeekMeter p={week} />}
         <div className="habit-actions">
           <button
             type="button"
@@ -154,7 +187,7 @@ function HabitRow({
                 : 'ทำแบบสั้น (2 นาที)'}
           </button>
           {week && status === 'not-yet' ? (
-            <span className="chip">{week.met ? 'ทำเพิ่มได้' : 'ทำวันไหนก็ได้'}</span>
+            <span className="chip">{week.met ? 'ครบเป้าแล้ว ทำเพิ่มได้' : `สัปดาห์นี้ ${week.done}/${week.target}`}</span>
           ) : (
             <span className={`chip chip-${status}`}>{STATUS_LABEL[status]}</span>
           )}
@@ -178,6 +211,8 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const total = totalPieces(logs);
   const gold = goldPieces(habits, logs, today);
   const ws = weekStartOf(today);
+  const daily = habits.filter((h) => !isWeekly(h));
+  const weekly = habits.filter((h) => isWeekly(h));
 
   const lastBackupAt = typeof lastBackup?.value === 'string' ? new Date(lastBackup.value) : null;
   const daysSinceBackup = lastBackupAt ? (Date.now() - lastBackupAt.getTime()) / 86_400_000 : Infinity;
@@ -232,7 +267,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
           <span className="identity-label">ฉันคือคนที่</span>
           <strong>{typeof identity?.value === 'string' ? identity.value : 'ตั้งตัวตนของคุณ'}</strong>
           <span className="identity-sub">
-            ต่อได้ {puzzle.done} จาก {puzzle.total} ชิ้นวันนี้
+            {puzzle.total > 0 ? `ภาพวันนี้ ต่อได้ ${puzzle.done} จาก ${puzzle.total} ชิ้น` : 'ยังไม่มีนิสัยทุกวัน'}
           </span>
         </div>
         <Jigsaw size={puzzle.size} slots={puzzle.slots} />
@@ -246,18 +281,34 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
         </button>
       )}
 
-      <h2 className="section-title">นิสัยของวันนี้</h2>
-      <ul className="habit-list">
-        {habits.map((h) => (
-          <HabitRow
-            key={h.id}
-            habit={h}
-            log={getLog(index, h.id, today)}
-            today={today}
-            week={isWeekly(h) && h.startDate <= today ? weekProgress(h, index, ws, today) : null}
-          />
-        ))}
-      </ul>
+      {daily.length > 0 && (
+        <>
+          <h2 className="section-title">นิสัยทุกวัน</h2>
+          <ul className="habit-list">
+            {daily.map((h) => (
+              <HabitRow key={h.id} habit={h} log={getLog(index, h.id, today)} today={today} week={null} />
+            ))}
+          </ul>
+        </>
+      )}
+
+      {weekly.length > 0 && (
+        <>
+          <h2 className="section-title">เป้าสัปดาห์นี้</h2>
+          <WeekBoard habits={weekly.filter((h) => h.startDate <= today)} index={index} today={today} />
+          <ul className="habit-list">
+            {weekly.map((h) => (
+              <HabitRow
+                key={h.id}
+                habit={h}
+                log={getLog(index, h.id, today)}
+                today={today}
+                week={h.startDate <= today ? weekProgress(h, index, ws, today) : null}
+              />
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }
