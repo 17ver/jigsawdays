@@ -18,6 +18,7 @@ import {
   weeklyHabitsNeedingToday,
   weeklyStrip,
   weekProgress,
+  type PuzzleSlot,
   type WeekProgress,
 } from '../lib/rules';
 import type { DayStatus, Habit, HabitLog } from '../lib/types';
@@ -230,13 +231,20 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
     io.observe(cardEl);
     return () => io.disconnect();
   }, [cardEl]);
-  // รางวัลทันทีตอนติ๊ก: แถบสั้น ๆ เหนือเมนูล่าง หายเองใน ~2.6 วินาที
-  const [reward, setReward] = useState<{ id: number; title: string; sub?: string; gold?: boolean } | null>(null);
+  // รางวัลทันทีตอนติ๊ก: แถบ +1 ชิ้น ด้านบน (นิ้วไม่บัง) หายเองใน ~2.6 วิ
+  const [reward, setReward] = useState<{ id: number; title: string; sub?: string } | null>(null);
   useEffect(() => {
     if (!reward) return;
     const t = setTimeout(() => setReward(null), 2600);
     return () => clearTimeout(t);
   }, [reward]);
+  // ครบภาพ / ได้ชิ้นทอง: การ์ดกลางจอ แตะเพื่อปิด หรือหายเองใน ~5 วิ
+  const [celebrate, setCelebrate] = useState<Celebration | null>(null);
+  useEffect(() => {
+    if (!celebrate) return;
+    const t = setTimeout(() => setCelebrate(null), 5000);
+    return () => clearTimeout(t);
+  }, [celebrate]);
   const habits = useLiveQuery(() => db.habits.orderBy('order').toArray(), []);
   const logs = useLiveQuery(() => db.logs.toArray(), []);
   const identity = useLiveQuery(() => db.meta.get(META.identity), []);
@@ -260,7 +268,18 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       const p = weekProgress(h, index, ws, viewDate);
       const n = p.done + 1;
       if (!p.met && n >= p.target) {
-        setReward({ id, gold: true, title: 'ได้ชิ้นทอง!', sub: `${h.name} ครบเป้าสัปดาห์นี้ ${p.target}/${p.target}` });
+        setReward(null);
+        setCelebrate({
+          id,
+          gold: true,
+          layout: [p.target],
+          from: weeklyStrip(h, index, ws, viewDate).slots,
+          to: Array(p.target).fill('gold'),
+          eyebrow: 'เป้าสัปดาห์นี้สำเร็จ',
+          title: 'ได้ชิ้นทอง!',
+          line: `${h.name} ครบ ${p.target} ครั้ง ตามที่ตั้งใจไว้`,
+          foot: 'คนที่ทำตามที่ตั้งใจได้จริง คือคุณ',
+        });
       } else {
         setReward({ id, title: '+1 ชิ้น', sub: `${h.name} สัปดาห์นี้ ${Math.min(n, p.target)}/${p.target}` });
       }
@@ -268,11 +287,19 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
     }
     const n = puzzle.done + 1;
     if (puzzle.total > 0 && n >= puzzle.total) {
-      setReward({
+      const who = isToday ? 'วันนี้คุณ' : isYesterday ? 'เมื่อวานคุณ' : 'วันนั้นคุณ';
+      setReward(null);
+      setCelebrate({
         id,
-        gold: true,
-        title: `ครบภาพ${dayWord}!`,
-        sub: identityText ? `อีกหนึ่งหลักฐานว่าฉันคือคนที่${identityText}` : 'เก่งมาก ต่อครบทุกชิ้นแล้ว',
+        layout: puzzle.layout,
+        from: puzzle.slots,
+        to: puzzle.slots.map((x) => (x === 'todo' ? 'done' : x)),
+        eyebrow: `ภาพ${dayWord}สมบูรณ์`,
+        title: 'ครบทุกชิ้นแล้ว!',
+        line: identityText
+          ? `${who}พิสูจน์อีกครั้งว่า คุณคือคนที่${identityText}`
+          : `${who}ทำครบทุกอย่างที่ตั้งใจไว้`,
+        foot: 'ชิ้นเล็ก ๆ ทุกวัน ต่อเป็นตัวตนใหม่',
       });
     } else {
       setReward({ id, title: '+1 ชิ้น', sub: `ภาพ${dayWord} ${n}/${puzzle.total}` });
@@ -437,7 +464,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       )}
       <div className="reward-toast-wrap" role="status" aria-live="polite">
         {reward && (
-          <div key={reward.id} className={`reward-toast${reward.gold ? ' gold' : ''}`}>
+          <div key={reward.id} className="reward-toast">
             <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" className="reward-piece">
               <path
                 d="M4 7h4.2a2.6 2.6 0 1 1 5.2 0H17v4.2a2.6 2.6 0 1 1 0 5.2V20H4z"
@@ -451,6 +478,42 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
           </div>
         )}
       </div>
+      {celebrate && <CelebrateCard key={celebrate.id} c={celebrate} onClose={() => setCelebrate(null)} />}
     </section>
+  );
+}
+
+type Celebration = {
+  id: number;
+  gold?: boolean;
+  layout: number[];
+  from: PuzzleSlot[];
+  to: PuzzleSlot[];
+  eyebrow: string;
+  title: string;
+  line: string;
+  foot: string;
+};
+
+/** การ์ดฉลองกลางจอ: ชิ้นสุดท้ายเด้งลงช่อง + พลุ แล้วขึ้นประโยคตัวตน */
+function CelebrateCard({ c, onClose }: { c: Celebration; onClose: () => void }) {
+  const [slots, setSlots] = useState(c.from);
+  useEffect(() => {
+    const t = setTimeout(() => setSlots(c.to), 180);
+    return () => clearTimeout(t);
+  }, [c]);
+  return (
+    <div className="celebrate-backdrop" onClick={onClose}>
+      <div className={`celebrate-card${c.gold ? ' gold' : ''}`} role="status" aria-live="polite">
+        <span className="celebrate-eyebrow">{c.eyebrow}</span>
+        <Jigsaw layout={c.layout} slots={slots} px={c.layout.length === 1 && c.layout[0] > 2 ? 220 : 150} label="" />
+        <strong className="celebrate-title">{c.title}</strong>
+        <p className="celebrate-line">{c.line}</p>
+        <p className="celebrate-foot">{c.foot}</p>
+        <button type="button" className="celebrate-btn" onClick={onClose}>
+          ไปต่อ
+        </button>
+      </div>
+    </div>
   );
 }

@@ -1377,12 +1377,12 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   outline-offset: 2px;
 }
 
-/* รางวัลทันทีตอนติ๊ก: แถบสั้น ๆ เหนือเมนูล่าง ไม่ต้องกดปิด */
+/* รางวัลทันทีตอนติ๊ก: แถบสั้น ๆ ด้านบน (ใต้แถบจิ๊กซอว์ค้าง) นิ้วไม่บัง ไม่ต้องกดปิด */
 .reward-toast-wrap {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(84px + env(safe-area-inset-bottom));
+  top: calc(72px + env(safe-area-inset-top));
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -1403,18 +1403,9 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   animation: reward-in 2.6s ease both;
 }
 
-.reward-toast.gold {
-  background: #5a4a12;
-  border: 2px solid var(--gold);
-}
-
 .reward-piece {
   flex: none;
   color: var(--teal);
-}
-
-.reward-toast.gold .reward-piece {
-  color: var(--gold);
 }
 
 .reward-text {
@@ -1434,14 +1425,108 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 }
 
 @keyframes reward-in {
-  0% { opacity: 0; transform: translateY(12px) scale(0.96); }
+  0% { opacity: 0; transform: translateY(-12px) scale(0.96); }
   10% { opacity: 1; transform: translateY(0) scale(1); }
   85% { opacity: 1; transform: translateY(0); }
-  100% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 0; transform: translateY(-6px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .reward-toast {
+    animation: none;
+  }
+}
+
+/* การ์ดฉลองกลางจอ: ครบภาพ / ได้ชิ้นทอง */
+.celebrate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(30, 40, 30, 0.45);
+  animation: celebrate-fade 0.25s ease both;
+}
+
+.celebrate-card {
+  width: min(340px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 22px 18px;
+  border-radius: 24px;
+  background: #fff;
+  border: 3px solid var(--teal);
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(20, 30, 20, 0.3);
+  animation: celebrate-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.celebrate-card.gold {
+  border-color: var(--gold);
+}
+
+.celebrate-eyebrow {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--water);
+  letter-spacing: 0.02em;
+}
+
+.celebrate-card.gold .celebrate-eyebrow {
+  color: #8a5f00;
+}
+
+.celebrate-title {
+  margin-top: 6px;
+  font-family: var(--font-head);
+  font-size: 26px;
+  color: var(--olive);
+}
+
+.celebrate-line {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: #2c2c1a;
+}
+
+.celebrate-foot {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.celebrate-btn {
+  margin-top: 8px;
+  min-height: 44px;
+  min-width: 140px;
+  border: none;
+  border-radius: 14px;
+  background: var(--olive);
+  color: #fff;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 16px;
+}
+
+@keyframes celebrate-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes celebrate-pop {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celebrate-backdrop,
+  .celebrate-card {
     animation: none;
   }
 }
