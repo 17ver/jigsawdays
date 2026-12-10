@@ -1,6 +1,6 @@
-// หน้าแอดมิน (เฉพาะบัญชีในตาราง admins): สร้างและดูรหัส Jigsawdays Pro
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { accountStore, adminListCodes, adminMakeCodes, type PassCodeRow } from '../sync/controller';
+// หน้าแอดมิน jigsawdays.com/#admin: เข้าด้วยชื่อผู้ใช้+รหัสผ่าน (ตรวจที่เซิร์ฟเวอร์) แล้วสร้างและดูรหัส Jigsawdays Pro
+import { useEffect, useState } from 'react';
+import { adminListCodes, adminLogin, adminLogout, adminMakeCodes, adminToken, type PassCodeRow } from '../sync/controller';
 
 type Kind = 'pay' | 'yt';
 const KIND_LABEL: Record<Kind, string> = { pay: 'โอน 200', yt: 'YT' };
@@ -28,7 +28,9 @@ async function copy(text: string) {
 }
 
 export function AdminPage({ onBack }: { onBack: () => void }) {
-  const s = useSyncExternalStore(accountStore.subscribe, accountStore.get);
+  const [authed, setAuthed] = useState(() => !!adminToken());
+  const [user, setUser] = useState('');
+  const [pass, setPass] = useState('');
   const [kind, setKind] = useState<Kind>('pay');
   const [who, setWho] = useState('');
   const [busy, setBusy] = useState(false);
@@ -41,11 +43,39 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   const load = () =>
     adminListCodes()
       .then(setRows)
-      .catch(() => setErr('โหลดรายการรหัสไม่สำเร็จ'));
+      .catch(() => {
+        // token หมดอายุ (12 ชม.) → กลับไปหน้าเข้าสู่ระบบ
+        void adminLogout();
+        setAuthed(false);
+      });
 
   useEffect(() => {
-    if (s.isAdmin) void load();
-  }, [s.isAdmin]);
+    if (authed) void load();
+  }, [authed]);
+
+  const login = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await adminLogin(user, pass);
+      if (r === 'ok') {
+        setPass('');
+        setAuthed(true);
+      } else setErr(r === 'locked' ? 'ใส่ผิดหลายครั้ง ระบบล็อกไว้ 15 นาที' : 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+    } catch {
+      setErr('เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const logout = async () => {
+    await adminLogout();
+    setAuthed(false);
+    setRows(null);
+    setFresh([]);
+  };
 
   const make = async () => {
     setBusy(true);
@@ -81,10 +111,36 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
         <h1>แอดมิน: รหัส Pro</h1>
       </header>
 
-      {!s.isAdmin ? (
-        <div className="card">
-          <p>บัญชีนี้ไม่ใช่แอดมิน</p>
-        </div>
+      {!authed ? (
+        <form className="card admin-card" onSubmit={(e) => void login(e)}>
+          <h2 className="card-title">เข้าสู่ระบบแอดมิน</h2>
+          <label className="admin-label" htmlFor="admin-user">
+            ชื่อผู้ใช้
+          </label>
+          <input
+            id="admin-user"
+            className="text-input"
+            autoComplete="username"
+            autoCapitalize="none"
+            value={user}
+            onChange={(e) => setUser(e.target.value)}
+          />
+          <label className="admin-label admin-gap" htmlFor="admin-pass">
+            รหัสผ่าน
+          </label>
+          <input
+            id="admin-pass"
+            className="text-input"
+            type="password"
+            autoComplete="current-password"
+            value={pass}
+            onChange={(e) => setPass(e.target.value)}
+          />
+          <button type="submit" className="primary-btn admin-make" disabled={busy || !user || !pass}>
+            {busy ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}
+          </button>
+          {err && <p className="warn">{err}</p>}
+        </form>
       ) : (
         <>
           <div className="card admin-card">
@@ -170,6 +226,9 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
             )}
           </div>
           <p className="privacy-note">🔒 หน้านี้เห็นแค่รหัสและชื่อ LINE ไม่เห็นนิสัยหรือไดอารี่ของใคร</p>
+          <button type="button" className="link-btn" onClick={() => void logout()}>
+            ออกจากระบบแอดมิน
+          </button>
         </>
       )}
     </section>

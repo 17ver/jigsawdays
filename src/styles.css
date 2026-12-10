@@ -2162,3 +2162,11 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   font-size: 13px;
   color: #4a5a5c;
 }
+.admin-gap {
+  margin-top: 12px;
+}
+.admin-card .text-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}

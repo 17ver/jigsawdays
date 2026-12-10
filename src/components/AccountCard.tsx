@@ -250,7 +250,7 @@ function CodeForm() {
   );
 }
 
-export function AccountCard({ onOpenAdmin }: { onOpenAdmin?: () => void }) {
+export function AccountCard() {
   const s = useSyncExternalStore(accountStore.subscribe, accountStore.get);
   const pending = useLiveQuery(() => db.outbox.count(), []);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -317,11 +317,6 @@ export function AccountCard({ onOpenAdmin }: { onOpenAdmin?: () => void }) {
             </>
           )}
           <p className="privacy-note">🔒 ข้อมูลของคุณเห็นได้เฉพาะคุณ สมาชิกคนอื่นมองไม่เห็น</p>
-          {s.isAdmin && onOpenAdmin && (
-            <button type="button" className="secondary-btn admin-open" onClick={onOpenAdmin}>
-              🔑 หน้าแอดมิน: สร้างรหัส Pro
-            </button>
-          )}
           <div className="account-actions">
             <button type="button" className="link-btn" onClick={() => void signOut()}>
               ออกจากระบบ (ล้างข้อมูลในเครื่องนี้)

@@ -6,7 +6,6 @@ import { makeBackupFile, markBackedUp, readAllData, restoreBackup, shareOrDownlo
 import { BackupError, parseBackup, type BackupFile } from '../lib/backup';
 import { cloudEnabled } from '../config';
 
-const AdminPage = lazy(() => import('./AdminPage').then((m) => ({ default: m.AdminPage })));
 const AccountCard = lazy(() => import('../components/AccountCard').then((m) => ({ default: m.AccountCard })));
 
 type Msg = { kind: 'ok' | 'err'; text: string } | null;
@@ -29,7 +28,6 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
   const file = useMemo(() => (data ? makeBackupFile(data) : null), [data]);
 
   const [msg, setMsg] = useState<Msg>(null);
-  const [showAdmin, setShowAdmin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<BackupFile | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -76,14 +74,6 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
   }
 
   const lastAt = typeof lastBackup?.value === 'string' ? lastBackup.value : null;
-
-  if (showAdmin) {
-    return (
-      <Suspense fallback={<p>กำลังโหลด…</p>}>
-        <AdminPage onBack={() => setShowAdmin(false)} />
-      </Suspense>
-    );
-  }
 
   return (
     <main className="page">
@@ -156,7 +146,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
 
       {cloudEnabled() && (
         <Suspense fallback={null}>
-          <AccountCard onOpenAdmin={() => setShowAdmin(true)} />
+          <AccountCard />
         </Suspense>
       )}
 
