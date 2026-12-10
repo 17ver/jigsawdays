@@ -1,0 +1,84 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { JigsawDB, META, pressHabit, saveDiary, seedIfNeeded } from '../db/db';
+import { readAllData, restoreBackup } from '../db/backup';
+import { BackupError, buildBackup, parseBackup } from '../lib/backup';
+
+let db: JigsawDB;
+let n = 0;
+beforeEach(() => {
+  db = new JigsawDB(`test-${n++}`);
+});
+
+const TODAY = '2026-12-10';
+
+describe('ฐานข้อมูล', () => {
+  it('ใส่ข้อมูลตัวอย่าง 4 นิสัยครั้งเดียว', async () => {
+    await seedIfNeeded(db, TODAY);
+    await seedIfNeeded(db, TODAY);
+    const habits = await db.habits.orderBy('order').toArray();
+    expect(habits.map((h) => h.name)).toEqual(['ดื่มน้ำ 1 แก้ว', 'ยืดเส้น', 'เดิน 10 นาที', 'เขียนไดอารี่']);
+    expect(habits.every((h) => h.startDate === TODAY)).toBe(true);
+    expect((await db.meta.get(META.identity))?.value).toBe('ดูแลสุขภาพของตัวเองทุกวัน');
+  });
+
+  it('กดติ๊กแล้วกดซ้ำ = undo, กดอีกชนิด = เปลี่ยนชนิด (มีได้ 1 log ต่อวัน)', async () => {
+    await pressHabit('a', TODAY, 'full', db);
+    expect(await db.logs.toArray()).toEqual([{ habitId: 'a', date: TODAY, kind: 'full' }]);
+    await pressHabit('a', TODAY, 'short', db);
+    expect(await db.logs.toArray()).toEqual([{ habitId: 'a', date: TODAY, kind: 'short' }]);
+    await pressHabit('a', TODAY, 'short', db);
+    expect(await db.logs.count()).toBe(0);
+  });
+
+  it('บันทึกไดอารี่ → ติ๊กนิสัย "เขียนไดอารี่" อัตโนมัติ', async () => {
+    await seedIfNeeded(db, TODAY);
+    const diaryHabit = (await db.habits.toArray()).find((h) => h.autoFromDiary)!;
+    await saveDiary({ date: TODAY, oneLine: '' }, db);
+    expect(await db.logs.count()).toBe(0); // ไดอารี่ว่างไม่นับ
+    await saveDiary({ date: TODAY, oneLine: 'วันนี้ดี', mood: 4 }, db);
+    expect(await db.logs.get([diaryHabit.id, TODAY])).toEqual({ habitId: diaryHabit.id, date: TODAY, kind: 'full' });
+  });
+});
+
+describe('สำรอง/กู้คืน', () => {
+  it('ส่งออกแล้วกู้คืนในเครื่องใหม่ได้ข้อมูลครบ', async () => {
+    await seedIfNeeded(db, TODAY);
+    const [h0] = await db.habits.orderBy('order').toArray();
+    await pressHabit(h0.id, TODAY, 'short', db);
+    await saveDiary({ date: TODAY, oneLine: 'ทดสอบ', mood: 3, extra: { tomorrow: 'เดินเพิ่ม' } }, db);
+    await db.weeklyReflections.put({ weekStart: '2026-12-07', chosenTweak: 'ลดให้เล็กลง' });
+
+    const json = JSON.stringify(buildBackup(await readAllData(db)));
+
+    const other = new JigsawDB(`test-new-phone-${n++}`);
+    await seedIfNeeded(other, '2027-01-01'); // เครื่องใหม่มีข้อมูลตัวอย่างอยู่แล้ว
+    await restoreBackup(parseBackup(json), other);
+
+    const a = await readAllData(db);
+    const b = await readAllData(other);
+    const sort = <T,>(xs: T[]) => [...xs].sort((x, y) => JSON.stringify(x).localeCompare(JSON.stringify(y)));
+    expect(sort(b.habits)).toEqual(sort(a.habits));
+    expect(sort(b.logs)).toEqual(sort(a.logs));
+    expect(b.diaries).toEqual(a.diaries);
+    expect(b.weeklyReflections).toEqual(a.weeklyReflections);
+    expect(b.identity).toBe(a.identity);
+    // กู้คืนแล้วไม่ seed ทับอีก
+    await seedIfNeeded(other, '2027-01-02');
+    expect(await other.habits.count()).toBe(4);
+  });
+
+  it('ไฟล์ที่ไม่ใช่ไฟล์สำรองถูกปฏิเสธด้วยข้อความภาษาไทย', () => {
+    expect(() => parseBackup('ไม่ใช่ json')).toThrow(BackupError);
+    expect(() => parseBackup('{"app":"other","data":{}}')).toThrow(/ไม่ใช่ไฟล์สำรอง/);
+    expect(() => parseBackup('{"app":"jigsawme","version":99,"data":{}}')).toThrow(/รุ่นใหม่กว่า/);
+    expect(() =>
+      parseBackup('{"app":"jigsawme","version":1,"data":{"logs":[{"habitId":"a","date":"2026-12-10","kind":"x"}]}}'),
+    ).toThrow(BackupError);
+  });
+
+  it('ไฟล์ที่ไม่มีบางตารางก็ยังกู้คืนได้ (ถือว่าว่าง)', () => {
+    const f = parseBackup('{"app":"jigsawme","version":1,"data":{"habits":[]}}');
+    expect(f.data).toEqual({ identity: null, habits: [], logs: [], diaries: [], weeklyReflections: [] });
+  });
+});
