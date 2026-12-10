@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { todayISO, type ISODate } from '../lib/dates';
-import { isWeekly, MAX_HABITS, toggle } from '../lib/rules';
+import { isWeekly, maxForGroup, toggle } from '../lib/rules';
 import type { Diary, Habit, HabitLog, WeeklyReflection } from '../lib/types';
 
 export interface Meta {
@@ -178,12 +178,18 @@ export async function setIdentity(text: string, database: JigsawDB = db) {
 
 export class HabitLimitError extends Error {}
 
-/** เพิ่มหรือแก้นิสัย (เพิ่มใหม่ได้ไม่เกิน MAX_HABITS) */
+/** เพิ่มหรือแก้นิสัย — จำกัดแยกกลุ่ม: ทุกวันไม่เกิน 9, รายสัปดาห์ไม่เกิน 4 */
 export async function saveHabit(habit: Habit, database: JigsawDB = db) {
   await database.transaction('rw', database.habits, database.outbox, async () => {
     const existing = await database.habits.get(habit.id);
-    if (!existing && (await database.habits.count()) >= MAX_HABITS) {
-      throw new HabitLimitError(`ตั้งนิสัยได้สูงสุด ${MAX_HABITS} อย่าง`);
+    const joinsGroup = !existing || isWeekly(existing) !== isWeekly(habit);
+    if (joinsGroup) {
+      const all = await database.habits.toArray();
+      const same = all.filter((h) => h.id !== habit.id && isWeekly(h) === isWeekly(habit)).length;
+      const max = maxForGroup(habit);
+      if (same >= max) {
+        throw new HabitLimitError(`${isWeekly(habit) ? 'นิสัยรายสัปดาห์' : 'นิสัยทุกวัน'}ตั้งได้สูงสุด ${max} อย่าง`);
+      }
     }
     await database.habits.put(habit);
     await track(database, 'habits', habit.id, 'put');

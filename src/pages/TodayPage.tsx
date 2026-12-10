@@ -310,8 +310,8 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
 
       {daily.length > 0 && (
         <>
-          <h2 className="section-title">นิสัยทุกวัน</h2>
-          <ul className="habit-list">
+          <h2 className="section-title tone-daily">นิสัยทุกวัน</h2>
+          <ul className="habit-list tone-daily">
             {daily.map((h) => (
               <HabitRow key={h.id} habit={h} log={getLog(index, h.id, today)} today={today} week={null} />
             ))}
@@ -321,9 +321,9 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
 
       {weekly.length > 0 && (
         <>
-          <h2 className="section-title">เป้าสัปดาห์นี้</h2>
+          <h2 className="section-title tone-weekly">เป้าสัปดาห์นี้</h2>
           <WeekBoard habits={weekly.filter((h) => h.startDate <= today)} index={index} today={today} />
-          <ul className="habit-list">
+          <ul className="habit-list tone-weekly">
             {weekly.map((h) => (
               <HabitRow
                 key={h.id}

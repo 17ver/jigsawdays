@@ -203,7 +203,7 @@ export function Jigsaw({ layout, slots, px = 132, label, still, color, stars = '
         );
       })}
 
-      {complete && <rect className="jig-glow" x={-3} y={-3} width={spanX + 6} height={spanY + 6} rx={14} fill="none" stroke="#F0B323" strokeWidth={4} />}
+      {complete && !still && <rect className="jig-glow" x={-3} y={-3} width={spanX + 6} height={spanY + 6} rx={14} fill="none" stroke="#F0B323" strokeWidth={4} />}
 
       {party > 0 && (
         <g key={party} className="jig-confetti" aria-hidden="true">

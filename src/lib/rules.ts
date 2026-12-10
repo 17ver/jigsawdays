@@ -199,8 +199,15 @@ export function habitsAtRiskOfMissingTwice(
   });
 }
 
-/** ตั้งนิสัยได้สูงสุด 9 อย่าง (จิ๊กซอว์ใหญ่สุด 3×3) */
+/** นิสัยทุกวันตั้งได้สูงสุด 9 อย่าง (ภาพวันนี้ใหญ่สุด 3×3) */
 export const MAX_HABITS = 9;
+/** นิสัยรายสัปดาห์ตั้งได้สูงสุด 4 อย่าง (หมอนัทกำหนด 2026-12-10) — นับแยกจากนิสัยทุกวัน */
+export const MAX_WEEKLY_HABITS = 4;
+
+/** จำนวนสูงสุดของกลุ่มที่นิสัยนี้อยู่ */
+export function maxForGroup(habit: Pick<Habit, 'weeklyTarget'>): number {
+  return isWeekly(habit) ? MAX_WEEKLY_HABITS : MAX_HABITS;
+}
 
 /**
  * รูปภาพจิ๊กซอว์ของวันตามจำนวนชิ้น = จำนวนชิ้นในแต่ละแถว (บนลงล่าง)
