@@ -219,7 +219,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const isYesterday = viewDate === yesterday;
   const isOther = !isToday && !isYesterday;
   const dayWord = isToday ? 'วันนี้' : isYesterday ? 'เมื่อวาน' : 'วันนั้น';
-  const dayTitle = isOther ? 'ย้อนหลัง' : dayWord;
+  const dayTitle = isOther ? formatShortThaiDate(viewDate) : dayWord;
   // แถบจิ๊กซอว์ค้างด้านบน: โชว์เมื่อการ์ดตัวตน (ภาพวันนี้) เลื่อนพ้นจอ
   const [cardEl, setCardEl] = useState<HTMLDivElement | null>(null);
   const [cardHidden, setCardHidden] = useState(false);
@@ -311,7 +311,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const remindBackup = total > 0 && daysSinceBackup > BACKUP_REMIND_DAYS;
 
   return (
-    <section>
+    <section className={isToday ? undefined : 'past-mode'}>
       <div className="brand-row">
         <h2 className="brand">
           <img src="./logo-horizontal.png" alt="Jigsawdays" width="153" height="32" />
@@ -339,7 +339,10 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       <header className="page-head">
         <div>
           <p className="page-date">{formatThaiDate(viewDate)}</p>
-          <h1>{dayTitle}</h1>
+          <h1>
+            {dayTitle}
+            {!isToday && <span className="past-tag">ย้อนหลัง</span>}
+          </h1>
         </div>
         <div className="head-right">
           <span className="total-count">ทำแล้ว {total} ครั้ง</span>
@@ -415,6 +418,9 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
         <div className="banner banner-past" role="status">
           <strong>ติ๊กย้อนหลัง · {formatThaiDate(viewDate)}</strong>
           <span>ทำตอนดึก (เช่น นอนห้าทุ่ม) หรือลืมติ๊ก ติ๊กย้อนได้ ชิ้นจะไปต่อในภาพของวันนั้น</span>
+          <button type="button" className="back-today" onClick={() => setPicked(null)}>
+            กลับไปวันนี้
+          </button>
         </div>
       ) : (
         <Banner habits={habits} logs={logs} today={today} puzzle={puzzle} />

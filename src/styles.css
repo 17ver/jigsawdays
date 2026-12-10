@@ -1551,3 +1551,49 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 .celebrate-close:focus-visible {
   background: #eef3f3;
 }
+
+/* โหมดย้อนหลัง (เมื่อวาน/เลือกวัน): โทนน้ำเงินเข้ม ให้ต่างจาก "วันนี้" (โทนเขียวมะกอก) ชัด ๆ */
+.past-mode .page-head h1 {
+  color: var(--water);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.past-tag {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--water);
+  color: #fff;
+}
+
+.past-mode .identity-card,
+.past-mode .sticky-puzzle,
+.past-mode .day-switch button[aria-pressed='true'],
+.past-mode .day-pick[data-pressed='true'] {
+  background: var(--water);
+}
+
+.past-mode .day-switch {
+  border-color: var(--water);
+}
+
+.past-mode .habit-row {
+  background: #f1f7f8;
+  box-shadow: inset 4px 0 0 var(--water);
+}
+
+.back-today {
+  align-self: flex-start;
+  margin-top: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--olive);
+  background: #fff;
+  color: var(--olive);
+  font-weight: 600;
+  font-size: 15px;
+}
