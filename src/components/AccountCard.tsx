@@ -25,7 +25,7 @@ function daysLeft(until: string): number {
   return Math.max(0, Math.round((end - today) / 86_400_000));
 }
 
-/** วิธีรับรหัส Jigsaw Pass: โอน 222 บาท/ปี หรือเมมเบอร์ YouTube ใช้ฟรี → ขอรหัสทาง LINE @sappaya */
+/** วิธีรับรหัส Jigsawdays Pro: โอน 222 บาท/ปี หรือเมมเบอร์ YouTube ใช้ฟรี → ขอรหัสทาง LINE @sappaya */
 function GetCodeSteps() {
   return (
     <>
@@ -58,7 +58,7 @@ function GetCodeSteps() {
 const STEP_KEY = 'jigsawdays.passStep';
 const STEPS = 4;
 
-/** สมัคร Jigsaw Pass ทีละขั้น (หมอนัทขอ 2026-12-10): อ่านทีละหน้า กดถัดไปเรื่อย ๆ */
+/** สมัคร Jigsawdays Pro ทีละขั้น (หมอนัทขอ 2026-12-10): อ่านทีละหน้า กดถัดไปเรื่อย ๆ */
 function JoinForm() {
   const identity = useLiveQuery(() => db.meta.get(META.identity), []);
   // จำขั้นไว้ เผื่อผู้ใช้สลับไปแอป LINE แล้วกลับมา
@@ -89,7 +89,7 @@ function JoinForm() {
     return (
       <>
         <div className="offer-hero">
-          <span className="offer-badge">Jigsaw Pass</span>
+          <span className="offer-badge">Jigsawdays Pro</span>
           <strong className="offer-title">เปิดได้ทุกเครื่อง ข้อมูลอัปเดตเอง</strong>
           <span className="offer-sub">
             {LEVEL2_PRICE_THB} บาท/ปี (ตกวันละราว 60 สตางค์) · เมมเบอร์ YouTube ใช้ฟรี
@@ -98,7 +98,7 @@ function JoinForm() {
         <button type="button" className="primary-btn" onClick={() => setStep(1)}>
           ดูวิธีสมัคร
         </button>
-        <p className="offer-free">ไม่มี Pass ก็ใช้ฟรีครบทุกอย่างในเครื่องนี้</p>
+        <p className="offer-free">ไม่สมัคร Pro ก็ใช้ฟรีครบทุกอย่างในเครื่องนี้</p>
       </>
     );
   }
@@ -121,7 +121,7 @@ function JoinForm() {
 
       {step === 1 && (
         <>
-          <h3 className="wizard-title">Jigsaw Pass ได้อะไรบ้าง</h3>
+          <h3 className="wizard-title">Jigsawdays Pro ได้อะไรบ้าง</h3>
           <ul className="offer-perks">
             <li>
               <span className="perk-icon" aria-hidden="true">📱</span>
@@ -156,7 +156,7 @@ function JoinForm() {
 
       {step === 2 && (
         <>
-          <h3 className="wizard-title">ขอรหัส Jigsaw Pass</h3>
+          <h3 className="wizard-title">ขอรหัส Jigsawdays Pro</h3>
           <p className="wizard-lead">แอด LINE @sappaya แล้วส่งอย่างใดอย่างหนึ่ง ทีมงานจะส่งรหัสกลับมาให้</p>
           <GetCodeSteps />
           <button type="button" className="primary-btn" onClick={() => setStep(3)}>
@@ -196,7 +196,7 @@ function JoinForm() {
         <>
           <h3 className="wizard-title">เข้าสู่ระบบด้วย LINE</h3>
           <p className="wizard-lead">
-            กดปุ่มด้านล่าง ระบบจะพาไปยืนยันตัวตนที่ LINE แล้วกลับมาที่หน้านี้ จากนั้นกรอกรหัสที่ได้จากทีมงาน ก็เปิดใช้ Jigsaw Pass ได้ทันที
+            กดปุ่มด้านล่าง ระบบจะพาไปยืนยันตัวตนที่ LINE แล้วกลับมาที่หน้านี้ จากนั้นกรอกรหัสที่ได้จากทีมงาน ก็เปิดใช้ Jigsawdays Pro ได้ทันที
           </p>
           <button type="button" className="line-oa-btn line-login" disabled={busy} onClick={join}>
             เข้าสู่ระบบด้วย LINE
@@ -220,7 +220,7 @@ function CodeForm() {
       const until = await redeemCode(code);
       setMsg(
         until
-          ? { kind: 'ok', text: `เปิด Jigsaw Pass แล้ว ใช้ได้ถึง ${fmtDate(until)}` }
+          ? { kind: 'ok', text: `เปิด Jigsawdays Pro แล้ว ใช้ได้ถึง ${fmtDate(until)}` }
           : { kind: 'err', text: 'รหัสไม่ถูกต้อง ถูกใช้ไปแล้ว หรือหมดอายุ ลองตรวจอีกครั้ง หรือทักทีมงานที่ LINE @sappaya' },
       );
     } catch {
@@ -231,7 +231,7 @@ function CodeForm() {
   }
   return (
     <form onSubmit={submit} className="code-form">
-      <label htmlFor="member-code">รหัส Jigsaw Pass (ได้จาก LINE @sappaya)</label>
+      <label htmlFor="member-code">รหัส Jigsawdays Pro (ได้จาก LINE @sappaya)</label>
       <div className="code-row">
         <input
           id="member-code"
@@ -259,7 +259,7 @@ export function AccountCard() {
 
   return (
     <div className="card">
-      <h2 className="card-title">Jigsaw Pass</h2>
+      <h2 className="card-title">Jigsawdays Pro</h2>
       {!s.session && <JoinForm />}
       {s.session && (
         <>
@@ -268,7 +268,7 @@ export function AccountCard() {
           </p>
           {s.isMember && s.memberUntil && (
             <div className={`level2-left${daysLeft(s.memberUntil) <= 30 ? ' soon-end' : ''}`}>
-              <strong>Jigsaw Pass · เหลืออีก {daysLeft(s.memberUntil)} วัน</strong>
+              <strong>Jigsawdays Pro · เหลืออีก {daysLeft(s.memberUntil)} วัน</strong>
               <span>ใช้ได้ถึง {fmtDate(s.memberUntil)}</span>
               {daysLeft(s.memberUntil) <= 30 && (
                 <span>
@@ -286,7 +286,7 @@ export function AccountCard() {
           {!s.isMember && (
             <>
               <h3 className="wizard-title">
-                {s.memberUntil ? 'Pass หมดอายุแล้ว กรอกรหัสใหม่' : 'ขั้นสุดท้าย: กรอกรหัส Jigsaw Pass'}
+                {s.memberUntil ? 'Pro หมดอายุแล้ว กรอกรหัสใหม่' : 'ขั้นสุดท้าย: กรอกรหัส Jigsawdays Pro'}
               </h3>
               <CodeForm />
               <details className="no-code">

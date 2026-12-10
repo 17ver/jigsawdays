@@ -1610,7 +1610,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   margin-left: -4px;
 }
 
-/* ข้อเสนอ Jigsaw Pass */
+/* ข้อเสนอ Jigsawdays Pro */
 .offer-hero {
   display: flex;
   flex-direction: column;
@@ -1734,7 +1734,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   text-align: center;
 }
 
-/* รับรหัส Jigsaw Pass: 222 บาท/ปี หรือ เมมเบอร์ YouTube ฟรี */
+/* รับรหัส Jigsawdays Pro: 222 บาท/ปี หรือ เมมเบอร์ YouTube ฟรี */
 .get-code {
   display: flex;
   align-items: stretch;
@@ -1830,7 +1830,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   color: #6b4b00;
 }
 
-/* ชุดนิสัยแนะนำ (ฟรี ไม่ต้องมี Pass) */
+/* ชุดนิสัยแนะนำ (ฟรี ไม่ต้องสมัคร Pro) */
 .pack-open {
   width: 100%;
   display: flex;
@@ -1951,7 +1951,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   color: var(--muted);
 }
 
-/* สมัคร Jigsaw Pass ทีละขั้น */
+/* สมัคร Jigsawdays Pro ทีละขั้น */
 .wizard-top {
   display: flex;
   align-items: center;
