@@ -142,13 +142,21 @@ function HabitRow({
   log,
   date,
   week,
+  onGain,
 }: {
   habit: Habit;
   log: HabitLog | undefined;
   /** วันที่กำลังดู (วันนี้ หรือเมื่อวานเพื่อติ๊กย้อนหลัง) */
   date: string;
   week: WeekProgress | null;
+  /** เรียกเมื่อการกดนี้ได้ชิ้นใหม่ (ไม่ใช่ยกเลิก หรือสลับเต็ม/สั้น) เพื่อโชว์รางวัลทันที */
+  onGain: (habit: Habit) => void;
 }) {
+  const press = (kind: 'full' | 'short') => {
+    const wasDone = log?.kind === 'full' || log?.kind === 'short';
+    if (!wasDone) onGain(habit);
+    void pressHabit(habit.id, date, kind);
+  };
   // มองวันที่ดูอยู่เหมือน "วันนี้" ที่ยังติ๊กได้ จึงยังไม่ทำ = ยังไม่ได้ทำ (ไม่ใช่ข้าม)
   const status = dayStatus(habit, date, date, log);
   const isFull = log?.kind === 'full';
@@ -162,7 +170,7 @@ function HabitRow({
         aria-pressed={isFull}
         aria-label={isFull ? `ยกเลิก ${habit.name}` : `ทำ ${habit.name} แบบเต็ม`}
         disabled={disabled}
-        onClick={() => pressHabit(habit.id, date, 'full')}
+        onClick={() => press('full')}
       >
         {isFull ? (
           <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
@@ -181,7 +189,7 @@ function HabitRow({
             className={`mini-btn${isShort ? ' on' : ''}`}
             aria-pressed={isShort}
             disabled={disabled}
-            onClick={() => pressHabit(habit.id, date, 'short')}
+            onClick={() => press('short')}
           >
             {isShort
               ? 'ทำแบบสั้นแล้ว · กดเพื่อยกเลิก'
@@ -222,6 +230,13 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
     io.observe(cardEl);
     return () => io.disconnect();
   }, [cardEl]);
+  // รางวัลทันทีตอนติ๊ก: แถบสั้น ๆ เหนือเมนูล่าง หายเองใน ~2.6 วินาที
+  const [reward, setReward] = useState<{ id: number; title: string; sub?: string; gold?: boolean } | null>(null);
+  useEffect(() => {
+    if (!reward) return;
+    const t = setTimeout(() => setReward(null), 2600);
+    return () => clearTimeout(t);
+  }, [reward]);
   const habits = useLiveQuery(() => db.habits.orderBy('order').toArray(), []);
   const logs = useLiveQuery(() => db.logs.toArray(), []);
   const identity = useLiveQuery(() => db.meta.get(META.identity), []);
@@ -237,6 +252,32 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const earliest = habits.reduce<ISODate | undefined>((m, h) => (!m || h.startDate < m ? h.startDate : m), undefined);
   const daily = habits.filter((h) => !isWeekly(h));
   const weekly = habits.filter((h) => isWeekly(h));
+
+  const identityText = typeof identity?.value === 'string' ? identity.value.trim() : '';
+  const onGain = (h: Habit) => {
+    const id = Date.now();
+    if (isWeekly(h)) {
+      const p = weekProgress(h, index, ws, viewDate);
+      const n = p.done + 1;
+      if (!p.met && n >= p.target) {
+        setReward({ id, gold: true, title: 'ได้ชิ้นทอง!', sub: `${h.name} ครบเป้าสัปดาห์นี้ ${p.target}/${p.target}` });
+      } else {
+        setReward({ id, title: '+1 ชิ้น', sub: `${h.name} สัปดาห์นี้ ${Math.min(n, p.target)}/${p.target}` });
+      }
+      return;
+    }
+    const n = puzzle.done + 1;
+    if (puzzle.total > 0 && n >= puzzle.total) {
+      setReward({
+        id,
+        gold: true,
+        title: `ครบภาพ${dayWord}!`,
+        sub: identityText ? `อีกหนึ่งหลักฐานว่าฉันคือคนที่${identityText}` : 'เก่งมาก ต่อครบทุกชิ้นแล้ว',
+      });
+    } else {
+      setReward({ id, title: '+1 ชิ้น', sub: `ภาพ${dayWord} ${n}/${puzzle.total}` });
+    }
+  };
 
   const lastBackupAt = typeof lastBackup?.value === 'string' ? new Date(lastBackup.value) : null;
   const daysSinceBackup = lastBackupAt ? (Date.now() - lastBackupAt.getTime()) / 86_400_000 : Infinity;
@@ -363,7 +404,14 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
           <h2 className="section-title tone-daily">นิสัยทุกวัน</h2>
           <ul className="habit-list tone-daily">
             {daily.map((h) => (
-              <HabitRow key={h.id} habit={h} log={getLog(index, h.id, viewDate)} date={viewDate} week={null} />
+              <HabitRow
+                key={h.id}
+                habit={h}
+                log={getLog(index, h.id, viewDate)}
+                date={viewDate}
+                week={null}
+                onGain={onGain}
+              />
             ))}
           </ul>
         </>
@@ -381,11 +429,28 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
                 log={getLog(index, h.id, viewDate)}
                 date={viewDate}
                 week={h.startDate <= viewDate ? weekProgress(h, index, ws, viewDate) : null}
+                onGain={onGain}
               />
             ))}
           </ul>
         </>
       )}
+      <div className="reward-toast-wrap" role="status" aria-live="polite">
+        {reward && (
+          <div key={reward.id} className={`reward-toast${reward.gold ? ' gold' : ''}`}>
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" className="reward-piece">
+              <path
+                d="M4 7h4.2a2.6 2.6 0 1 1 5.2 0H17v4.2a2.6 2.6 0 1 1 0 5.2V20H4z"
+                fill="currentColor"
+              />
+            </svg>
+            <span className="reward-text">
+              <strong>{reward.title}</strong>
+              {reward.sub && <span>{reward.sub}</span>}
+            </span>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
