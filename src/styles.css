@@ -2019,3 +2019,66 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* ป้าย Jigsawdays Pro หน้าวันนี้ */
+.pro-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid #b9dfe1;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1f4e57;
+  font-family: var(--font-body);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.pro-badge strong {
+  font-family: var(--font-head);
+  font-weight: 600;
+}
+.pro-mark {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--olive);
+  color: #fff;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.pro-badge.soon-end {
+  border-color: #f0d58a;
+  background: #fdf0cc;
+  color: #6b4b00;
+}
+
+.renew-box {
+  margin: 16px 0 4px;
+  padding: 14px;
+  border: 1px solid #f0d58a;
+  border-radius: 14px;
+  background: #fffaf0;
+}
+.renew-box h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-head);
+  font-size: 17px;
+  color: #6b4b00;
+}
+.renew-box p {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+.renew-box .no-code {
+  margin-top: 10px;
+}
+.privacy-note {
+  margin-top: 14px;
+}
