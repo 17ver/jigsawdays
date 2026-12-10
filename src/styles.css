@@ -1610,7 +1610,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   margin-left: -4px;
 }
 
-/* ข้อเสนอ สัปปายะ Space (ชวนสมัครเมมเบอร์ YouTube) */
+/* ข้อเสนอ Jigsaw Pass */
 .offer-hero {
   display: flex;
   flex-direction: column;
@@ -1949,4 +1949,73 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   margin: 10px 0 0;
   font-size: 12px;
   color: var(--muted);
+}
+
+/* สมัคร Jigsaw Pass ทีละขั้น */
+.wizard-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.wizard-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.wizard-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.wizard-dot.on {
+  background: var(--olive);
+}
+
+.wizard-count span:last-child {
+  margin-left: 4px;
+}
+
+.wizard-title {
+  margin: 4px 0 10px;
+  font-size: 20px;
+  color: var(--olive);
+}
+
+.wizard-lead {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+.wizard .primary-btn {
+  margin-top: 8px;
+}
+
+.line-oa-btn.line-login {
+  width: 100%;
+  border: none;
+}
+
+.line-oa-btn.line-login:disabled {
+  opacity: 0.6;
+}
+
+.no-code {
+  margin-top: 12px;
+}
+
+.no-code summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--water);
+  font-weight: 600;
+  cursor: pointer;
 }

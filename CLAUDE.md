@@ -16,7 +16,7 @@
 - ทุกการเขียนข้อมูลต้องเรียก `track()` ใน transaction เดียวกัน (รวมตาราง `outbox`) เพื่อให้ซิงก์ได้
 - ต้องมีปุ่ม ส่งออก/นำเข้า JSON เพื่อสำรองข้อมูล (เบราว์เซอร์อาจล้างข้อมูลได้)
 - เรียก `navigator.storage.persist()` ตอนเปิดแอปครั้งแรก เพื่อลดโอกาสเบราว์เซอร์ล้างข้อมูล
-- ไม่ใส่ analytics; ข้อมูลออกนอกเครื่องเฉพาะเมมเบอร์ที่ยินยอม PDPA แล้ว (`public/privacy.html`)
+- ไม่ใส่ analytics; ข้อมูลออกนอกเครื่องเฉพาะผู้ใช้ Jigsaw Pass ที่ยินยอม PDPA แล้ว (`public/privacy.html`); ไม่ใช้คำว่า "สัปปายะ Space" ในแอป (หมอนัทสั่งตัด 2026-12-10); สมัคร Pass เป็นขั้นตอนทีละหน้า 4 ขั้น (ได้อะไร → ขอรหัสทาง LINE → ตั้งใจ+ยินยอม → ล็อกอิน LINE) แล้วกรอกรหัส
 - Deploy: GitHub Pages ผ่าน GitHub Actions (`.github/workflows/deploy.yml`) ทุกครั้งที่ merge เข้า main → https://jigsawdays.com (โดเมนจดที่ Cloudflare, DNS ชี้ไป GitHub Pages; ตั้ง Custom domain ใน Settings → Pages ไม่ต้องมีไฟล์ CNAME เพราะ deploy ด้วย Actions) — build ใช้ `base: './'` จึงใช้ได้ทั้งที่รากโดเมนและใต้ path
 
 ## กฎการนับ (สำคัญ ห้ามแก้เอง)

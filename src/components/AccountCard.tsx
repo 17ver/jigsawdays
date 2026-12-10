@@ -55,8 +55,18 @@ function GetCodeSteps() {
   );
 }
 
+const STEP_KEY = 'jigsawdays.passStep';
+const STEPS = 4;
+
+/** สมัคร Jigsaw Pass ทีละขั้น (หมอนัทขอ 2026-12-10): อ่านทีละหน้า กดถัดไปเรื่อย ๆ */
 function JoinForm() {
   const identity = useLiveQuery(() => db.meta.get(META.identity), []);
+  // จำขั้นไว้ เผื่อผู้ใช้สลับไปแอป LINE แล้วกลับมา
+  const [step, setStepRaw] = useState<number>(() => Number(sessionStorage.getItem(STEP_KEY)) || 0);
+  const setStep = (n: number) => {
+    sessionStorage.setItem(STEP_KEY, String(n));
+    setStepRaw(n);
+  };
   const [committed, setCommitted] = useState(false);
   const [consent, setConsent] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -67,6 +77,7 @@ function JoinForm() {
     setBusy(true);
     setErr(null);
     try {
+      sessionStorage.removeItem(STEP_KEY);
       await signInWithLine();
     } catch {
       setErr('เปิดหน้า LINE ไม่สำเร็จ ลองใหม่อีกครั้ง');
@@ -74,71 +85,126 @@ function JoinForm() {
     }
   }
 
+  if (step === 0) {
+    return (
+      <>
+        <div className="offer-hero">
+          <span className="offer-badge">Jigsaw Pass</span>
+          <strong className="offer-title">เปิดได้ทุกเครื่อง ข้อมูลอัปเดตเอง</strong>
+          <span className="offer-sub">
+            {LEVEL2_PRICE_THB} บาท/ปี (ตกวันละราว 60 สตางค์) · เมมเบอร์ YouTube ใช้ฟรี
+          </span>
+        </div>
+        <button type="button" className="primary-btn" onClick={() => setStep(1)}>
+          ดูวิธีสมัคร
+        </button>
+        <p className="offer-free">ไม่มี Pass ก็ใช้ฟรีครบทุกอย่างในเครื่องนี้</p>
+      </>
+    );
+  }
+
   return (
-    <>
-      <div className="offer-hero">
-        <span className="offer-badge">Jigsaw Pass</span>
-        <strong className="offer-title">เปิดได้ทุกเครื่อง ข้อมูลอัปเดตเอง</strong>
-        <span className="offer-sub">
-          {LEVEL2_PRICE_THB} บาท/ปี (ตกวันละราว 60 สตางค์) · เมมเบอร์ YouTube ใช้ฟรี
+    <div className="wizard">
+      <div className="wizard-top">
+        <button type="button" className="link-btn" onClick={() => setStep(step - 1)}>
+          ‹ ย้อนกลับ
+        </button>
+        <span className="wizard-count" aria-label={`ขั้นที่ ${step} จาก ${STEPS}`}>
+          {Array.from({ length: STEPS }, (_, i) => (
+            <span key={i} className={`wizard-dot${i < step ? ' on' : ''}`} />
+          ))}
+          <span>
+            ขั้นที่ {step}/{STEPS}
+          </span>
         </span>
       </div>
-      <ul className="offer-perks">
-        <li>
-          <span className="perk-icon" aria-hidden="true">📱</span>
-          <span>
-            <strong>ข้อมูลตามไปทุกเครื่อง</strong>
-            <span>มือถือ แท็บเล็ต คอม เปลี่ยนเครื่องก็ต่อจิ๊กซอว์ต่อได้ทันที</span>
-          </span>
-        </li>
-        <li>
-          <span className="perk-icon" aria-hidden="true">☁️</span>
-          <span>
-            <strong>ไม่ต้องคอยสำรองไฟล์เอง</strong>
-            <span>ติ๊กแล้วซิงก์ให้อัตโนมัติ ใช้ต่อยาว ๆ ได้อย่างสบายใจ</span>
-          </span>
-        </li>
-        <li>
-          <span className="perk-icon" aria-hidden="true">🧩</span>
-          <span>
-            <strong>
-              ชาเลนจ์กลุ่มกับคอมมูนิตี้ <em className="soon">เร็ว ๆ นี้</em>
-            </strong>
-            <span>ต่อภาพใหญ่ร่วมกันทั้งกลุ่ม เห็นแค่ตัวเลขรวม ไม่มีใครเห็นนิสัยของคุณ</span>
-          </span>
-        </li>
-      </ul>
-      <h3 className="offer-join-title">รับรหัส Jigsaw Pass</h3>
-      <GetCodeSteps />
-      <p className="privacy-note">
-        🔒 นิสัย บันทึก และไดอารี่ของคุณเป็นของคุณคนเดียว สมาชิกคนอื่นมองไม่เห็นแน่นอน
-        ระบบให้แต่ละบัญชีเปิดได้เฉพาะข้อมูลของตัวเอง ชาเลนจ์กลุ่มจะแสดงแค่ตัวเลขรวมของกลุ่ม
-      </p>
-      <h3 className="offer-join-title">เข้าร่วมด้วย LINE แล้วกรอกรหัส</h3>
-      <div className="pledge">
-        <span className="identity-label">ฉันคือคนที่</span>
-        <strong>{idText}</strong>
-      </div>
-      <label className="check-row">
-        <input type="checkbox" checked={committed} onChange={(e) => setCommitted(e.target.checked)} />
-        <span>ฉันตั้งใจจะเป็นคนแบบนี้ และจะต่อจิ๊กซอว์ทุกวัน</span>
-      </label>
-      <label className="check-row">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>
-          ฉันยินยอมให้จัดเก็บข้อมูลนิสัยและไดอารี่ของฉัน (ซึ่งอาจเป็นข้อมูลด้านสุขภาพ) ไว้บนคลาวด์อย่างปลอดภัย เพื่อใช้ซิงก์ข้อมูลระหว่างอุปกรณ์และร่วมกิจกรรมของชุมชน ตาม{' '}
-          <a href="./privacy.html" target="_blank" rel="noopener">
-            นโยบายความเป็นส่วนตัว
-          </a>{' '}
-          และขอถอนความยินยอมได้ทุกเมื่อ
-        </span>
-      </label>
-      <button type="button" className="primary-btn" disabled={!committed || !consent || busy} onClick={join}>
-        เข้าร่วมสัปปายะ Space ด้วย LINE
-      </button>
-      {err && <p className="msg msg-err">{err}</p>}
-      <p className="offer-free">ไม่มี Pass ก็ใช้ฟรีครบทุกอย่างในเครื่องนี้ ไม่ต้องสมัครก็ได้</p>
-    </>
+
+      {step === 1 && (
+        <>
+          <h3 className="wizard-title">Jigsaw Pass ได้อะไรบ้าง</h3>
+          <ul className="offer-perks">
+            <li>
+              <span className="perk-icon" aria-hidden="true">📱</span>
+              <span>
+                <strong>ข้อมูลตามไปทุกเครื่อง</strong>
+                <span>มือถือ แท็บเล็ต คอม เปลี่ยนเครื่องก็ต่อจิ๊กซอว์ต่อได้ทันที</span>
+              </span>
+            </li>
+            <li>
+              <span className="perk-icon" aria-hidden="true">☁️</span>
+              <span>
+                <strong>ไม่ต้องคอยสำรองไฟล์เอง</strong>
+                <span>ติ๊กแล้วซิงก์ให้อัตโนมัติ</span>
+              </span>
+            </li>
+            <li>
+              <span className="perk-icon" aria-hidden="true">🧩</span>
+              <span>
+                <strong>
+                  ชาเลนจ์กลุ่ม <em className="soon">เร็ว ๆ นี้</em>
+                </strong>
+                <span>ต่อภาพใหญ่ร่วมกัน เห็นแค่ตัวเลขรวม</span>
+              </span>
+            </li>
+          </ul>
+          <p className="privacy-note">🔒 นิสัยและไดอารี่ของคุณ คนอื่นมองไม่เห็นแน่นอน</p>
+          <button type="button" className="primary-btn" onClick={() => setStep(2)}>
+            ถัดไป
+          </button>
+        </>
+      )}
+
+      {step === 2 && (
+        <>
+          <h3 className="wizard-title">ขอรหัส Jigsaw Pass</h3>
+          <p className="wizard-lead">แอด LINE @sappaya แล้วส่งอย่างใดอย่างหนึ่ง ทีมงานจะส่งรหัสกลับมาให้</p>
+          <GetCodeSteps />
+          <button type="button" className="primary-btn" onClick={() => setStep(3)}>
+            ส่งแล้ว ไปขั้นถัดไป
+          </button>
+        </>
+      )}
+
+      {step === 3 && (
+        <>
+          <h3 className="wizard-title">ตั้งใจและยินยอม</h3>
+          <div className="pledge">
+            <span className="identity-label">ฉันคือคนที่</span>
+            <strong>{idText}</strong>
+          </div>
+          <label className="check-row">
+            <input type="checkbox" checked={committed} onChange={(e) => setCommitted(e.target.checked)} />
+            <span>ฉันตั้งใจจะเป็นคนแบบนี้ และจะต่อจิ๊กซอว์ทุกวัน</span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <span>
+              ฉันยินยอมให้เก็บข้อมูลนิสัยและไดอารี่ (ซึ่งอาจเป็นข้อมูลด้านสุขภาพ) ไว้บนคลาวด์อย่างปลอดภัย เพื่อซิงก์ระหว่างเครื่อง ตาม{' '}
+              <a href="./privacy.html" target="_blank" rel="noopener">
+                นโยบายความเป็นส่วนตัว
+              </a>{' '}
+              และขอถอนความยินยอมได้ทุกเมื่อ
+            </span>
+          </label>
+          <button type="button" className="primary-btn" disabled={!committed || !consent} onClick={() => setStep(4)}>
+            ถัดไป
+          </button>
+        </>
+      )}
+
+      {step === 4 && (
+        <>
+          <h3 className="wizard-title">เข้าสู่ระบบด้วย LINE</h3>
+          <p className="wizard-lead">
+            กดปุ่มด้านล่าง ระบบจะพาไปยืนยันตัวตนที่ LINE แล้วกลับมาที่หน้านี้ จากนั้นกรอกรหัสที่ได้จากทีมงาน ก็เปิดใช้ Jigsaw Pass ได้ทันที
+          </p>
+          <button type="button" className="line-oa-btn line-login" disabled={busy} onClick={join}>
+            เข้าสู่ระบบด้วย LINE
+          </button>
+          {err && <p className="msg msg-err">{err}</p>}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -193,7 +259,7 @@ export function AccountCard() {
 
   return (
     <div className="card">
-      <h2 className="card-title">สัปปายะ Space</h2>
+      <h2 className="card-title">Jigsaw Pass</h2>
       {!s.session && <JoinForm />}
       {s.session && (
         <>
@@ -219,11 +285,14 @@ export function AccountCard() {
           <p className="privacy-note">🔒 ข้อมูลของคุณเห็นได้เฉพาะคุณ สมาชิกคนอื่นมองไม่เห็น</p>
           {!s.isMember && (
             <>
-              <p>
-                {s.memberUntil ? 'Jigsaw Pass หมดอายุแล้ว ขอรหัสใหม่ได้เลย' : 'อีกขั้นเดียว'} กรอกรหัส Jigsaw Pass เพื่อเปิดการซิงก์
-              </p>
+              <h3 className="wizard-title">
+                {s.memberUntil ? 'Pass หมดอายุแล้ว กรอกรหัสใหม่' : 'ขั้นสุดท้าย: กรอกรหัส Jigsaw Pass'}
+              </h3>
               <CodeForm />
-              <GetCodeSteps />
+              <details className="no-code">
+                <summary>ยังไม่มีรหัส? ดูวิธีขอรหัส</summary>
+                <GetCodeSteps />
+              </details>
             </>
           )}
           {s.isMember && (
