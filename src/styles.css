@@ -1270,3 +1270,32 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 .habit-list.tone-weekly .habit-row {
   border-left: 5px solid var(--gold);
 }
+
+/* ปุ่มเปิดใช้เป้ารายสัปดาห์ (ซ่อนไว้เป็นทางเลือก) */
+.weekly-optin {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 16px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  border: 2px dashed var(--gold);
+  background: #fff;
+  color: #26261a;
+  text-align: left;
+}
+
+.weekly-optin strong {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 16px;
+  color: #6b4a0c;
+}
+
+.weekly-optin span {
+  font-size: 13px;
+  color: var(--muted);
+}

@@ -157,45 +157,28 @@ function HabitForm({
       <h2 className="card-title">{title}</h2>
       <label className="field">
         <span className="field-label">ฉันจะ</span>
-        <input className="text-input" value={d.name} onChange={set('name')} placeholder="เช่น ดื่มน้ำ 1 แก้ว" maxLength={60} required />
+        <input className="text-input" value={d.name} onChange={set('name')} placeholder={d.weeklyTarget !== null ? "เช่น ออกกำลังกาย 30 นาที" : "เช่น ดื่มน้ำ 1 แก้ว"} maxLength={60} required />
       </label>
-      <fieldset className="field">
-        <legend className="field-label">บ่อยแค่ไหน</legend>
-        <div className="freq-row">
-          <button type="button" className="freq-btn" aria-pressed={d.weeklyTarget === null} onClick={() => setD({ ...d, weeklyTarget: null })}>
-            ทุกวัน
-          </button>
-          <button
-            type="button"
-            className="freq-btn"
-            aria-pressed={d.weeklyTarget !== null}
-            onClick={() => setD({ ...d, weeklyTarget: d.weeklyTarget ?? DEFAULT_WEEKLY_TARGET })}
-          >
-            ตั้งเป้ารายสัปดาห์
-          </button>
-        </div>
-        {d.weeklyTarget !== null && (
-          <>
-            <div className="freq-row" role="group" aria-label="จำนวนครั้งต่อสัปดาห์" style={{ marginTop: 8 }}>
-              {Array.from({ length: MAX_WEEKLY_TARGET - MIN_WEEKLY_TARGET + 1 }, (_, i) => i + MIN_WEEKLY_TARGET).map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  className="freq-btn"
-                  aria-pressed={d.weeklyTarget === n}
-                  aria-label={`สัปดาห์ละ ${n} ครั้ง`}
-                  onClick={() => setD({ ...d, weeklyTarget: n })}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-            <span className="field-hint">
-              สัปดาห์ละ {d.weeklyTarget} ครั้ง ทำวันไหนก็ได้ วันที่ไม่ทำเป็นวันพัก ไม่ทำให้ภาพวันนั้นขาด ทำครบเป้าในสัปดาห์ได้ชิ้นทอง
-            </span>
-          </>
-        )}
-      </fieldset>
+      {d.weeklyTarget !== null && (
+        <fieldset className="field">
+          <legend className="field-label">สัปดาห์ละกี่ครั้ง</legend>
+          <div className="freq-row" role="group" aria-label="จำนวนครั้งต่อสัปดาห์">
+            {Array.from({ length: MAX_WEEKLY_TARGET - MIN_WEEKLY_TARGET + 1 }, (_, i) => i + MIN_WEEKLY_TARGET).map((n) => (
+              <button
+                key={n}
+                type="button"
+                className="freq-btn"
+                aria-pressed={d.weeklyTarget === n}
+                aria-label={`สัปดาห์ละ ${n} ครั้ง`}
+                onClick={() => setD({ ...d, weeklyTarget: n })}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <span className="field-hint">ทำวันไหนก็ได้ วันที่ไม่ทำเป็นวันพัก ทำครบเป้าในสัปดาห์ได้ชิ้นทอง</span>
+        </fieldset>
+      )}
       <div className="field">
         <label className="field-label" htmlFor="habit-cue">
           ทำตอนไหน <span className="optional-tag">ไม่ใส่ก็ได้</span>
@@ -329,7 +312,9 @@ function Zone({
   setEditing,
   save,
   today,
+  onCancelNew,
 }: {
+  onCancelNew?: () => void;
   weekly: boolean;
   list: Habit[];
   editing: Editing;
@@ -404,7 +389,10 @@ function Zone({
           initial={emptyDraft(today, weekly)}
           title={weekly ? 'นิสัยรายสัปดาห์ใหม่' : 'นิสัยทุกวันใหม่'}
           onSave={save}
-          onCancel={() => setEditing(null)}
+          onCancel={() => {
+            setEditing(null);
+            onCancelNew?.();
+          }}
         />
       ) : (
         <button type="button" className="zone-add" disabled={full} onClick={() => setEditing(newKey)}>
@@ -419,6 +407,8 @@ export function HabitsPage() {
   const today = useToday();
   const habits = useLiveQuery(() => db.habits.orderBy('order').toArray(), []);
   const [editing, setEditing] = useState<Editing>(null);
+  // เป้ารายสัปดาห์เป็นทางเลือก: ซ่อนโซนไว้จนกว่าจะมีนิสัยรายสัปดาห์ หรือกดเปิดเอง
+  const [showWeekly, setShowWeekly] = useState(false);
 
   if (!habits) return null;
   const daily = habits.filter((h) => !isWeekly(h));
@@ -454,7 +444,8 @@ export function HabitsPage() {
       <header className="page-head">
         <div>
           <p className="page-date">
-            ทุกวัน {daily.length}/{MAX_HABITS} · รายสัปดาห์ {weekly.length}/{MAX_WEEKLY_HABITS}
+            ทุกวัน {daily.length}/{MAX_HABITS}
+            {weekly.length > 0 && ` · รายสัปดาห์ ${weekly.length}/${MAX_WEEKLY_HABITS}`}
           </p>
           <h1>นิสัย</h1>
         </div>
@@ -465,7 +456,29 @@ export function HabitsPage() {
       <p className="field-hint center habits-tip">เริ่มน้อย ๆ แล้วค่อยเพิ่ม ทำได้สม่ำเสมอสำคัญกว่าทำได้เยอะ</p>
 
       <Zone weekly={false} list={daily} editing={editing} setEditing={setEditing} save={save} today={today} />
-      <Zone weekly list={weekly} editing={editing} setEditing={setEditing} save={save} today={today} />
+      {weekly.length > 0 || showWeekly || editing === 'new-weekly' ? (
+        <Zone
+          weekly
+          list={weekly}
+          editing={editing}
+          setEditing={setEditing}
+          save={save}
+          today={today}
+          onCancelNew={() => weekly.length === 0 && setShowWeekly(false)}
+        />
+      ) : (
+        <button
+          type="button"
+          className="weekly-optin"
+          onClick={() => {
+            setShowWeekly(true);
+            setEditing('new-weekly');
+          }}
+        >
+          <strong>+ ตั้งเป้ารายสัปดาห์</strong>
+          <span>ไม่บังคับ · เช่น ออกกำลังกายสัปดาห์ละ 3 ครั้ง</span>
+        </button>
+      )}
     </section>
   );
 }
