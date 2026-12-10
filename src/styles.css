@@ -625,3 +625,119 @@ button:disabled {
     display: none;
   }
 }
+
+/* หน้า "นิสัย" */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.field-label {
+  font-family: var(--font-head);
+  font-weight: 600;
+  color: var(--olive-dark);
+}
+
+.field .text-input {
+  letter-spacing: normal;
+  font-family: var(--font-body, inherit);
+  width: 100%;
+}
+
+.field-hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.field-hint.center {
+  text-align: center;
+  margin: 8px 0 14px;
+}
+
+.identity-big {
+  font-family: var(--font-head);
+  font-size: 20px;
+  font-weight: 600;
+  margin: 2px 0 12px;
+  color: var(--olive-dark);
+}
+
+.optional-fields {
+  margin-bottom: 8px;
+}
+
+.optional-fields summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--water);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-habit-btn {
+  margin-bottom: 14px;
+}
+
+.add-habit-btn:disabled,
+.primary-btn:disabled {
+  opacity: 0.55;
+}
+
+.habit-manage-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.habit-card-main {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.habit-no {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #12343b;
+  font-family: var(--font-head);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.habit-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-left: 44px;
+}
+
+.habit-card-actions .icon-btn {
+  border: 2px solid var(--line);
+  font-size: 18px;
+}
+
+.habit-card-actions .icon-btn:disabled {
+  opacity: 0.35;
+}
+
+.habit-card-actions .link-btn {
+  margin-left: auto;
+  padding: 0 8px;
+}
+
+.habits-jigsaw {
+  display: inline-flex;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--olive);
+}

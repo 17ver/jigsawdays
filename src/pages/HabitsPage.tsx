@@ -1,0 +1,307 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useState, type FormEvent } from 'react';
+import { db, deleteHabit, HabitLimitError, META, moveHabit, newId, saveHabit, setIdentity } from '../db/db';
+import { Jigsaw } from '../components/Jigsaw';
+import { gridSizeFor, MAX_HABITS } from '../lib/rules';
+import type { Habit } from '../lib/types';
+import { useToday } from '../useToday';
+
+const CUE_PREFIX = 'หลังจาก';
+const stripCue = (cue: string) => (cue.startsWith(CUE_PREFIX) ? cue.slice(CUE_PREFIX.length) : cue).trim();
+
+interface Draft {
+  name: string;
+  cue: string;
+  miniVersion: string;
+  place: string;
+  bundle: string;
+  startDate: string;
+}
+
+const emptyDraft = (today: string): Draft => ({ name: '', cue: '', miniVersion: '', place: '', bundle: '', startDate: today });
+
+const toDraft = (h: Habit): Draft => ({
+  name: h.name,
+  cue: stripCue(h.cue),
+  miniVersion: h.miniVersion,
+  place: h.place ?? '',
+  bundle: h.bundle ?? '',
+  startDate: h.startDate,
+});
+
+function IdentityCard() {
+  const identity = useLiveQuery(() => db.meta.get(META.identity), []);
+  const current = typeof identity?.value === 'string' ? identity.value : '';
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState('');
+
+  if (!editing) {
+    return (
+      <div className="card">
+        <span className="identity-label">ฉันคือคนที่</span>
+        <p className="identity-big">{current || 'ยังไม่ได้ตั้ง'}</p>
+        <button
+          type="button"
+          className="secondary-btn"
+          onClick={() => {
+            setText(current);
+            setEditing(true);
+          }}
+        >
+          แก้ตัวตน
+        </button>
+      </div>
+    );
+  }
+  return (
+    <form
+      className="card"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!text.trim()) return;
+        await setIdentity(text);
+        setEditing(false);
+      }}
+    >
+      <label className="field">
+        <span className="field-label">ฉันคือคนที่…</span>
+        <input
+          className="text-input"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="เช่น ดูแลสุขภาพของตัวเองทุกวัน"
+          maxLength={80}
+          autoFocus
+        />
+      </label>
+      <div className="confirm-actions">
+        <button type="button" className="secondary-btn" onClick={() => setEditing(false)}>
+          ยกเลิก
+        </button>
+        <button type="submit" className="primary-btn" disabled={!text.trim()}>
+          บันทึก
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function HabitForm({
+  initial,
+  title,
+  onSave,
+  onCancel,
+}: {
+  initial: Draft;
+  title: string;
+  onSave: (d: Draft) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [d, setD] = useState(initial);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof Draft) => (e: { target: { value: string } }) => setD({ ...d, [k]: e.target.value });
+  const ready = d.name.trim() && d.cue.trim() && d.miniVersion.trim() && d.startDate;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!ready) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await onSave(d);
+    } catch (x) {
+      setErr(x instanceof HabitLimitError ? x.message : 'บันทึกไม่สำเร็จ ลองอีกครั้ง');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="card habit-form" onSubmit={submit}>
+      <h2 className="card-title">{title}</h2>
+      <label className="field">
+        <span className="field-label">ฉันจะ</span>
+        <input className="text-input" value={d.name} onChange={set('name')} placeholder="เช่น ดื่มน้ำ 1 แก้ว" maxLength={60} required />
+      </label>
+      <label className="field">
+        <span className="field-label">หลังจาก</span>
+        <input className="text-input" value={d.cue} onChange={set('cue')} placeholder="เช่น ตื่นนอน" maxLength={60} required />
+        <span className="field-hint">ผูกกับสิ่งที่ทำอยู่แล้วทุกวัน จะได้ไม่ลืม</span>
+      </label>
+      <label className="field">
+        <span className="field-label">เริ่มแบบ 2 นาที</span>
+        <input
+          className="text-input"
+          value={d.miniVersion}
+          onChange={set('miniVersion')}
+          placeholder="เช่น จิบน้ำ 1 อึก"
+          maxLength={60}
+          required
+        />
+        <span className="field-hint">แบบที่ง่ายจนไม่มีข้ออ้าง ทำแล้วได้ 1 ชิ้นเท่ากับแบบเต็ม</span>
+      </label>
+      <details className="optional-fields" open={!!(d.place || d.bundle)}>
+        <summary>เพิ่มเติม (ไม่บังคับ)</summary>
+        <label className="field">
+          <span className="field-label">ที่</span>
+          <input className="text-input" value={d.place} onChange={set('place')} placeholder="เช่น ห้องครัว" maxLength={60} />
+        </label>
+        <label className="field">
+          <span className="field-label">ทำคู่กับ</span>
+          <input className="text-input" value={d.bundle} onChange={set('bundle')} placeholder="เช่น ฟังเพลงที่ชอบ" maxLength={60} />
+        </label>
+        <label className="field">
+          <span className="field-label">เริ่มนับตั้งแต่วันที่</span>
+          <input className="text-input" type="date" value={d.startDate} onChange={set('startDate')} required />
+        </label>
+      </details>
+      {err && <p className="msg msg-err">{err}</p>}
+      <div className="confirm-actions">
+        <button type="button" className="secondary-btn" onClick={onCancel} disabled={busy}>
+          ยกเลิก
+        </button>
+        <button type="submit" className="primary-btn" disabled={!ready || busy}>
+          บันทึก
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function HabitCard({
+  habit,
+  index,
+  count,
+  onEdit,
+}: {
+  habit: Habit;
+  index: number;
+  count: number;
+  onEdit: () => void;
+}) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  return (
+    <li className="card habit-card">
+      <div className="habit-card-main">
+        <span className="habit-no" aria-hidden="true">
+          {index + 1}
+        </span>
+        <div className="habit-body">
+          <div className="habit-name">ฉันจะ{habit.name}</div>
+          <div className="habit-cue">{habit.cue}</div>
+          <div className="habit-cue">แบบ 2 นาที: {habit.miniVersion}</div>
+          {(habit.place || habit.bundle) && (
+            <div className="habit-cue">
+              {habit.place && <>ที่ {habit.place} </>}
+              {habit.bundle && <>· ทำคู่กับ {habit.bundle}</>}
+            </div>
+          )}
+        </div>
+      </div>
+      {!confirmDelete ? (
+        <div className="habit-card-actions">
+          <button type="button" className="icon-btn" aria-label={`เลื่อน ${habit.name} ขึ้น`} disabled={index === 0} onClick={() => moveHabit(habit.id, -1)}>
+            ↑
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={`เลื่อน ${habit.name} ลง`}
+            disabled={index === count - 1}
+            onClick={() => moveHabit(habit.id, 1)}
+          >
+            ↓
+          </button>
+          <button type="button" className="secondary-btn" onClick={onEdit}>
+            แก้ไข
+          </button>
+          <button type="button" className="link-btn danger" onClick={() => setConfirmDelete(true)}>
+            ลบ
+          </button>
+        </div>
+      ) : (
+        <div className="confirm" role="alertdialog" aria-label={`ยืนยันลบ ${habit.name}`}>
+          <strong>ลบ “{habit.name}”?</strong>
+          <p className="warn">บันทึกการทำทั้งหมดของนิสัยนี้จะหายไปด้วย กู้คืนไม่ได้</p>
+          <div className="confirm-actions">
+            <button type="button" className="secondary-btn" onClick={() => setConfirmDelete(false)}>
+              ยกเลิก
+            </button>
+            <button type="button" className="danger-btn" onClick={() => deleteHabit(habit.id)}>
+              ลบเลย
+            </button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+export function HabitsPage() {
+  const today = useToday();
+  const habits = useLiveQuery(() => db.habits.orderBy('order').toArray(), []);
+  const [editing, setEditing] = useState<Habit | 'new' | null>(null);
+
+  if (!habits) return null;
+  const count = habits.length;
+  const full = count >= MAX_HABITS;
+  const size = gridSizeFor(count);
+
+  const save = async (d: Draft) => {
+    const base: Habit =
+      editing && editing !== 'new'
+        ? editing
+        : { id: newId(), name: '', cue: '', miniVersion: '', startDate: today, order: count ? Math.max(...habits.map((h) => h.order)) + 1 : 0 };
+    await saveHabit({
+      ...base,
+      name: d.name.trim(),
+      cue: `${CUE_PREFIX}${d.cue.trim()}`,
+      miniVersion: d.miniVersion.trim(),
+      place: d.place.trim() || undefined,
+      bundle: d.bundle.trim() || undefined,
+      startDate: d.startDate,
+    });
+    setEditing(null);
+  };
+
+  return (
+    <section>
+      <header className="page-head">
+        <div>
+          <p className="page-date">
+            {count} จาก {MAX_HABITS} นิสัย · จิ๊กซอว์ {size}×{size}
+          </p>
+          <h1>นิสัย</h1>
+        </div>
+        <span className="habits-jigsaw">
+          <Jigsaw size={size} slots={Array.from({ length: size * size }, (_, i) => (i < count ? 'todo' : 'spare'))} px={64} label={`จิ๊กซอว์ ${size}×${size}`} />
+        </span>
+      </header>
+
+      <IdentityCard />
+
+      {editing === 'new' ? (
+        <HabitForm initial={emptyDraft(today)} title="นิสัยใหม่" onSave={save} onCancel={() => setEditing(null)} />
+      ) : (
+        <button type="button" className="primary-btn add-habit-btn" disabled={full} onClick={() => setEditing('new')}>
+          {full ? `ครบ ${MAX_HABITS} นิสัยแล้ว` : '+ เพิ่มนิสัย'}
+        </button>
+      )}
+      {!full && count >= 4 && editing !== 'new' && (
+        <p className="field-hint center">เริ่มน้อย ๆ แล้วค่อยเพิ่ม ทำได้สม่ำเสมอสำคัญกว่าทำได้เยอะ</p>
+      )}
+
+      <ul className="habit-manage-list">
+        {habits.map((h, i) =>
+          editing !== 'new' && editing?.id === h.id ? (
+            <li key={h.id}>
+              <HabitForm initial={toDraft(h)} title="แก้นิสัย" onSave={save} onCancel={() => setEditing(null)} />
+            </li>
+          ) : (
+            <HabitCard key={h.id} habit={h} index={i} count={count} onEdit={() => setEditing(h)} />
+          ),
+        )}
+      </ul>
+    </section>
+  );
+}

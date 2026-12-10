@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { JigsawDB, META, pressHabit, saveDiary, seedIfNeeded } from '../db/db';
+import { deleteHabit, HabitLimitError, JigsawDB, META, moveHabit, pressHabit, saveDiary, saveHabit, seedIfNeeded, setIdentity } from '../db/db';
 import { readAllData, restoreBackup } from '../db/backup';
 import { BackupError, buildBackup, parseBackup } from '../lib/backup';
 
@@ -85,5 +85,42 @@ describe('สำรอง/กู้คืน', () => {
   it('ไฟล์ที่ไม่มีบางตารางก็ยังกู้คืนได้ (ถือว่าว่าง)', () => {
     const f = parseBackup('{"app":"jigsawdays","version":1,"data":{"habits":[]}}');
     expect(f.data).toEqual({ identity: null, habits: [], logs: [], diaries: [], weeklyReflections: [] });
+  });
+});
+
+describe('จัดการนิสัย', () => {
+  const mk = (i: number) => ({ id: `x${i}`, name: `n${i}`, cue: 'c', miniVersion: 'm', startDate: TODAY, order: i });
+
+  it('เพิ่มได้ถึง 9 นิสัย อันที่ 10 ถูกปฏิเสธ แต่แก้ของเดิมได้', async () => {
+    for (let i = 0; i < 9; i++) await saveHabit(mk(i), db);
+    await expect(saveHabit(mk(9), db)).rejects.toBeInstanceOf(HabitLimitError);
+    await saveHabit({ ...mk(0), name: 'แก้แล้ว' }, db);
+    expect((await db.habits.get('x0'))?.name).toBe('แก้แล้ว');
+    expect(await db.habits.count()).toBe(9);
+  });
+
+  it('ลบนิสัยแล้วบันทึกการทำของนิสัยนั้นหายด้วย และส่งขึ้นซิงก์', async () => {
+    await saveHabit(mk(0), db);
+    await saveHabit(mk(1), db);
+    await pressHabit('x0', TODAY, 'full', db);
+    await pressHabit('x1', TODAY, 'full', db);
+    await deleteHabit('x0', db);
+    expect(await db.habits.count()).toBe(1);
+    expect(await db.logs.count()).toBe(1);
+    expect((await db.outbox.get(['habits', 'x0']))?.op).toBe('delete');
+    expect((await db.outbox.get(['logs', `x0|${TODAY}`]))?.op).toBe('delete');
+  });
+
+  it('เลื่อนลำดับนิสัย', async () => {
+    for (let i = 0; i < 3; i++) await saveHabit(mk(i), db);
+    await moveHabit('x2', -1, db);
+    expect((await db.habits.orderBy('order').toArray()).map((h) => h.id)).toEqual(['x0', 'x2', 'x1']);
+    await moveHabit('x0', -1, db);
+    expect((await db.habits.orderBy('order').toArray()).map((h) => h.id)).toEqual(['x0', 'x2', 'x1']);
+  });
+
+  it('แก้ตัวตนได้ และตัดช่องว่าง', async () => {
+    await setIdentity('  นอนให้พอ  ', db);
+    expect((await db.meta.get(META.identity))?.value).toBe('นอนให้พอ');
   });
 });

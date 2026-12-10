@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { todayISO, type ISODate } from '../lib/dates';
-import { toggle } from '../lib/rules';
+import { MAX_HABITS, toggle } from '../lib/rules';
 import type { Diary, Habit, HabitLog, WeeklyReflection } from '../lib/types';
 
 export interface Meta {
@@ -164,6 +164,59 @@ export async function saveDiary(diary: Diary, database: JigsawDB = db) {
       if (existing?.kind === 'full' || existing?.kind === 'short') continue;
       await database.logs.put({ habitId: h.id, date: diary.date, kind: 'full' });
       await track(database, 'logs', logKey(h.id, diary.date), 'put');
+    }
+  });
+}
+
+/** ตั้ง/แก้ข้อความตัวตน "ฉันคือคนที่…" */
+export async function setIdentity(text: string, database: JigsawDB = db) {
+  await database.transaction('rw', database.meta, database.outbox, async () => {
+    await database.meta.put({ key: META.identity, value: text.trim() });
+    await track(database, 'meta', META.identity, 'put');
+  });
+}
+
+export class HabitLimitError extends Error {}
+
+/** เพิ่มหรือแก้นิสัย (เพิ่มใหม่ได้ไม่เกิน MAX_HABITS) */
+export async function saveHabit(habit: Habit, database: JigsawDB = db) {
+  await database.transaction('rw', database.habits, database.outbox, async () => {
+    const existing = await database.habits.get(habit.id);
+    if (!existing && (await database.habits.count()) >= MAX_HABITS) {
+      throw new HabitLimitError(`ตั้งนิสัยได้สูงสุด ${MAX_HABITS} อย่าง`);
+    }
+    await database.habits.put(habit);
+    await track(database, 'habits', habit.id, 'put');
+  });
+}
+
+/** ลบนิสัยพร้อมบันทึกการทำทั้งหมดของนิสัยนั้น */
+export async function deleteHabit(habitId: string, database: JigsawDB = db) {
+  await database.transaction('rw', database.habits, database.logs, database.outbox, async () => {
+    const logs = await database.logs.where('habitId').equals(habitId).toArray();
+    for (const l of logs) {
+      await database.logs.delete([l.habitId, l.date]);
+      await track(database, 'logs', logKey(l.habitId, l.date), 'delete');
+    }
+    await database.habits.delete(habitId);
+    await track(database, 'habits', habitId, 'delete');
+  });
+}
+
+/** เลื่อนลำดับนิสัยขึ้น (-1) หรือลง (+1) */
+export async function moveHabit(habitId: string, dir: -1 | 1, database: JigsawDB = db) {
+  await database.transaction('rw', database.habits, database.outbox, async () => {
+    const list = await database.habits.orderBy('order').toArray();
+    const i = list.findIndex((h) => h.id === habitId);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    for (let k = 0; k < list.length; k++) {
+      if (list[k].order !== k) {
+        list[k] = { ...list[k], order: k };
+        await database.habits.put(list[k]);
+        await track(database, 'habits', list[k].id, 'put');
+      }
     }
   });
 }
