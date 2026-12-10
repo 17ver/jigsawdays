@@ -81,7 +81,10 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
         <button type="button" className="back-btn" onClick={onBack}>
           ‹ กลับ
         </button>
-        <h1>บัญชีและข้อมูล</h1>
+        <div>
+          <h1>Sync &amp; Share</h1>
+          <p className="page-date">ซิงก์ข้ามเครื่อง และแชร์ไฟล์สำรองข้อมูล</p>
+        </div>
       </header>
 
       {cloudEnabled() && (
