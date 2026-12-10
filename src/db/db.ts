@@ -15,6 +15,7 @@ export class JigsawDB extends Dexie {
   weeklyReflections!: Table<WeeklyReflection, string>;
   meta!: Table<Meta, string>;
 
+  // ชื่อฐานข้อมูลคงเป็น 'jigsawme' (ชื่อเดิมของแอป) เพื่อไม่ให้ข้อมูลที่มีอยู่หาย
   constructor(name = 'jigsawme') {
     super(name);
     this.version(1).stores({

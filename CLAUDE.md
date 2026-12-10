@@ -1,4 +1,6 @@
-# Jigsawme — CLAUDE.md
+# Jigsawdays — CLAUDE.md
+
+(ชื่อเดิม Jigsawme; repo ตอนนี้ชื่อ `17ver/jigsawdays`; ฐานข้อมูล IndexedDB ยังชื่อ `jigsawme` เพื่อไม่ให้ข้อมูลเดิมหาย)
 
 แอปเว็บ (PWA) บันทึกนิสัยตาม Atomic Habits ของ James Clear + ไดอารี่สั้น ๆ
 เจ้าของ: หมอนัท (ภาษาไทยเป็นหลัก) — ตอบและเขียนข้อความใน UI เป็นภาษาไทย
@@ -13,7 +15,7 @@
 - ต้องมีปุ่ม ส่งออก/นำเข้า JSON เพื่อสำรองข้อมูล (เบราว์เซอร์อาจล้างข้อมูลได้)
 - เรียก `navigator.storage.persist()` ตอนเปิดแอปครั้งแรก เพื่อลดโอกาสเบราว์เซอร์ล้างข้อมูล
 - ไม่ใส่ analytics, ไม่ส่งข้อมูลผู้ใช้ออกนอกเครื่อง
-- Deploy: GitHub Pages / Vercel / Netlify (HTTPS จำเป็นสำหรับ PWA)
+- Deploy: GitHub Pages ผ่าน GitHub Actions (`.github/workflows/deploy.yml`) ทุกครั้งที่ merge เข้า main → https://jigsawdays.com (โดเมนจดที่ Cloudflare, DNS ชี้ไป GitHub Pages; ตั้ง Custom domain ใน Settings → Pages ไม่ต้องมีไฟล์ CNAME เพราะ deploy ด้วย Actions) — build ใช้ `base: './'` จึงใช้ได้ทั้งที่รากโดเมนและใต้ path
 
 ## กฎการนับ (สำคัญ ห้ามแก้เอง)
 1. 1 นิสัย × 1 วัน = 1 ชิ้นสูงสุด
@@ -48,12 +50,12 @@
 
 ## สำรอง/กู้คืนข้อมูล (สำหรับเปลี่ยนเครื่อง)
 - เข้าจากปุ่มไอคอนสำรอง (มุมขวาบนของหน้า "วันนี้") → หน้า "สำรองและกู้คืน"
-- **แชร์ไฟล์สำรองข้อมูล**: สร้างไฟล์ `jigsawme-backup-YYYY-MM-DD.json` แล้วเปิดเมนูแชร์ของเครื่อง (Web Share API แบบแนบไฟล์) ให้ผู้ใช้ส่งเก็บไว้เอง เช่น LINE ของตัวเอง อีเมล iCloud/Files
+- **แชร์ไฟล์สำรองข้อมูล**: สร้างไฟล์ `jigsawdays-backup-YYYY-MM-DD.json` แล้วเปิดเมนูแชร์ของเครื่อง (Web Share API แบบแนบไฟล์) ให้ผู้ใช้ส่งเก็บไว้เอง เช่น LINE ของตัวเอง อีเมล iCloud/Files
   - ถ้าเบราว์เซอร์แชร์ไฟล์ไม่ได้ (`navigator.canShare({files})` เป็นเท็จ หรือ share ล้มเหลวที่ไม่ใช่การกดยกเลิก) → ดาวน์โหลดไฟล์แทน
   - ไฟล์ถูกเตรียมไว้ล่วงหน้าตอนเปิดหน้า เพื่อให้ `navigator.share` ถูกเรียกทันทีจากการกด (iOS ต้องการ user gesture)
   - ไม่ใส่ `text` ใน share data (iOS จะบันทึกข้อความเป็นไฟล์ .txt แยก)
 - **กู้คืนจากไฟล์สำรอง**: เลือกไฟล์ .json → ตรวจรูปแบบ (`parseBackup`) → แสดงสรุปและยืนยัน → แทนที่ข้อมูลทั้งหมดในเครื่องใน transaction เดียว (ล้มเหลว = ข้อมูลเดิมยังอยู่)
-- รูปแบบไฟล์: `{ app: 'jigsawme', version: 1, exportedAt, data: { identity, habits, logs, diaries, weeklyReflections } }` — ถ้าเปลี่ยนโครงสร้างให้เพิ่ม version และรองรับไฟล์รุ่นเก่า
+- รูปแบบไฟล์: `{ app: 'jigsawdays', version: 1, exportedAt, data: { identity, habits, logs, diaries, weeklyReflections } }` — ถ้าเปลี่ยนโครงสร้างให้เพิ่ม version และรองรับไฟล์รุ่นเก่า (ไฟล์ที่ `app: 'jigsawme'` จากชื่อเดิมยังกู้คืนได้)
 - จำเวลาสำรองล่าสุด (meta `lastBackupAt`) และขึ้นแถบเตือนในหน้า "วันนี้" ถ้ามีข้อมูลแต่ไม่ได้สำรองเกิน 7 วัน
 - ทั้งหมดนี้ไม่ส่งข้อมูลออกนอกเครื่องโดยแอปเอง ผู้ใช้เป็นคนเลือกปลายทางเก็บไฟล์
 

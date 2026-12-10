@@ -102,7 +102,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
 
       <div className="card">
         <h2 className="card-title">กู้คืนจากไฟล์สำรอง</h2>
-        <p>เลือกไฟล์ jigsawme-backup-….json ที่เคยเก็บไว้ (เปิดจาก LINE/อีเมลแล้วบันทึกลง Files ก่อน)</p>
+        <p>เลือกไฟล์ jigsawdays-backup-….json ที่เคยเก็บไว้ (เปิดจาก LINE/อีเมลแล้วบันทึกลง Files ก่อน)</p>
         <input
           ref={inputRef}
           type="file"

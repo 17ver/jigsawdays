@@ -70,7 +70,7 @@ export async function shareOrDownload(file: File): Promise<ShareOutcome> {
   const data: ShareData = {
     files: [file],
     // ไม่ใส่ text: บน iOS ข้อความจะถูกแชร์แยกเป็นไฟล์ .txt อีกไฟล์ใน "บันทึกไปยังไฟล์"
-    title: 'Jigsawme สำรองข้อมูล',
+    title: 'Jigsawdays สำรองข้อมูล',
   };
   if (typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] }) && navigator.share) {
     try {

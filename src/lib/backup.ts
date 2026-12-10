@@ -1,7 +1,9 @@
 // รูปแบบไฟล์สำรองข้อมูล (JSON) — ฟังก์ชันล้วน ทดสอบได้โดยไม่ต้องมีเบราว์เซอร์
 import type { Diary, Habit, HabitLog, WeeklyReflection } from './types';
 
-export const BACKUP_APP = 'jigsawme';
+export const BACKUP_APP = 'jigsawdays';
+/** ชื่อเดิมของแอป — ยังรับไฟล์สำรองที่สร้างก่อนเปลี่ยนชื่อ */
+const LEGACY_BACKUP_APPS = ['jigsawme'];
 export const BACKUP_VERSION = 1;
 
 export interface BackupData {
@@ -24,7 +26,7 @@ export function buildBackup(data: BackupData, now: Date = new Date()): BackupFil
 }
 
 export function backupFileName(today: string): string {
-  return `jigsawme-backup-${today}.json`;
+  return `jigsawdays-backup-${today}.json`;
 }
 
 export class BackupError extends Error {}
@@ -46,10 +48,10 @@ export function parseBackup(text: string): BackupFile {
   try {
     raw = JSON.parse(text);
   } catch {
-    throw new BackupError('ไฟล์นี้ไม่ใช่ไฟล์สำรองของ Jigsawme (อ่าน JSON ไม่ได้)');
+    throw new BackupError('ไฟล์นี้ไม่ใช่ไฟล์สำรองของ Jigsawdays (อ่าน JSON ไม่ได้)');
   }
-  if (!isObj(raw) || raw.app !== BACKUP_APP || !isObj(raw.data)) {
-    throw new BackupError('ไฟล์นี้ไม่ใช่ไฟล์สำรองของ Jigsawme');
+  if (!isObj(raw) || !(raw.app === BACKUP_APP || LEGACY_BACKUP_APPS.includes(String(raw.app))) || !isObj(raw.data)) {
+    throw new BackupError('ไฟล์นี้ไม่ใช่ไฟล์สำรองของ Jigsawdays');
   }
   if (typeof raw.version !== 'number' || raw.version > BACKUP_VERSION) {
     throw new BackupError('ไฟล์สำรองนี้มาจากแอปรุ่นใหม่กว่า กรุณาเปิดแอปเวอร์ชันล่าสุดก่อน');

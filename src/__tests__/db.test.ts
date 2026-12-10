@@ -77,8 +77,13 @@ describe('สำรอง/กู้คืน', () => {
     ).toThrow(BackupError);
   });
 
-  it('ไฟล์ที่ไม่มีบางตารางก็ยังกู้คืนได้ (ถือว่าว่าง)', () => {
+  it('ยังรับไฟล์สำรองที่สร้างตอนแอปชื่อ Jigsawme', () => {
     const f = parseBackup('{"app":"jigsawme","version":1,"data":{"habits":[]}}');
+    expect(f.app).toBe('jigsawdays');
+  });
+
+  it('ไฟล์ที่ไม่มีบางตารางก็ยังกู้คืนได้ (ถือว่าว่าง)', () => {
+    const f = parseBackup('{"app":"jigsawdays","version":1,"data":{"habits":[]}}');
     expect(f.data).toEqual({ identity: null, habits: [], logs: [], diaries: [], weeklyReflections: [] });
   });
 });

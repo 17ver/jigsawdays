@@ -1,4 +1,4 @@
-// กฎการนับของ Jigsawme — ฟังก์ชันล้วน แยกจาก UI/ฐานข้อมูล (ดู CLAUDE.md "กฎการนับ")
+// กฎการนับของ Jigsawdays — ฟังก์ชันล้วน แยกจาก UI/ฐานข้อมูล (ดู CLAUDE.md "กฎการนับ")
 import { addDays, daysInclusive, weekDays, type ISODate } from './dates';
 import type { DayStatus, Habit, HabitLog, LogKind } from './types';
 
