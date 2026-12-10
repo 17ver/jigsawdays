@@ -24,6 +24,7 @@ import {
 import type { DayStatus, Habit, HabitLog } from '../lib/types';
 import type { ISODate } from '../lib/dates';
 import { useToday } from '../useToday';
+import { usePro } from '../sync/usePro';
 
 const STATUS_LABEL: Record<DayStatus, string> = {
   done: 'ทำแล้ว',
@@ -210,6 +211,7 @@ function HabitRow({
 }
 
 export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
+  const pro = usePro();
   const today = useToday();
   // ติ๊กย้อนหลังได้ (นิสัยที่ทำตอนดึก เช่น นอนห้าทุ่ม หรือลืมติ๊ก): ปุ่มลัด วันนี้/เมื่อวาน + เลือกวันในอดีต
   const [picked, setPicked] = useState<ISODate | null>(null);
@@ -336,6 +338,21 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
           <span>Sync &amp; Share</span>
         </button>
       </div>
+      {pro && (
+        <button
+          type="button"
+          className={`pro-badge${pro.daysLeft <= 30 ? ' soon-end' : ''}`}
+          onClick={onOpenBackup}
+          aria-label={`ใช้ Jigsawdays Pro อยู่ เหลืออีก ${pro.daysLeft} วัน แตะเพื่อดูรายละเอียด`}
+        >
+          <span className="pro-mark" aria-hidden="true">
+            PRO
+          </span>
+          <span>
+            ใช้ <strong>Jigsawdays Pro</strong> อยู่ · {pro.daysLeft <= 30 ? `เหลือ ${pro.daysLeft} วัน ต่ออายุได้` : 'ซิงก์ทุกเครื่องแล้ว'}
+          </span>
+        </button>
+      )}
       <header className="page-head">
         <div>
           <p className="page-date">{formatThaiDate(viewDate)}</p>

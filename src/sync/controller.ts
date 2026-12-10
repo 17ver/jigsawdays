@@ -224,3 +224,60 @@ export async function deleteCloudData() {
 export async function pendingCount() {
   return db.outbox.count();
 }
+
+export interface PassCodeRow {
+  code: string;
+  note: string | null;
+  days: number;
+  created_at: string;
+  used_at: string | null;
+  used_by_name: string | null;
+  member_until: string | null;
+}
+
+// แอดมิน: เข้าด้วยชื่อผู้ใช้+รหัสผ่าน (ตรวจที่เซิร์ฟเวอร์, migration 005) ได้ token 12 ชม. เก็บใน sessionStorage
+const ADMIN_KEY = 'jigsawdays.adminToken';
+export const adminToken = () => sessionStorage.getItem(ADMIN_KEY);
+
+/** คืน 'ok' | 'wrong' | 'locked' */
+export async function adminLogin(user: string, pass: string): Promise<'ok' | 'wrong' | 'locked'> {
+  const { data, error } = await sb().rpc('admin_login', { p_user: user, p_pass: pass });
+  if (error) {
+    if (error.message.includes('locked')) return 'locked';
+    throw error;
+  }
+  if (!data) return 'wrong';
+  sessionStorage.setItem(ADMIN_KEY, data as string);
+  return 'ok';
+}
+
+export async function adminLogout() {
+  const t = adminToken();
+  sessionStorage.removeItem(ADMIN_KEY);
+  if (t) await sb().rpc('admin_logout', { p_token: t });
+}
+
+function needToken(): string {
+  const t = adminToken();
+  if (!t) throw new Error('not admin');
+  return t;
+}
+
+/** แอดมิน: สร้างรหัส Jigsawdays Pro ใช้ครั้งเดียว 1 ปี */
+export async function adminMakeCodes(count: number, note: string, days: 30 | 365 = 365): Promise<string[]> {
+  const { data, error } = await sb().rpc('admin_make_pass_codes', {
+    p_token: needToken(),
+    p_count: count,
+    p_note: note,
+    p_days: days,
+  });
+  if (error) throw error;
+  return ((data as { code: string }[] | null) ?? []).map((r) => r.code);
+}
+
+/** แอดมิน: รหัสล่าสุดและผู้ใช้ */
+export async function adminListCodes(): Promise<PassCodeRow[]> {
+  const { data, error } = await sb().rpc('admin_list_pass_codes', { p_token: needToken(), p_limit: 300 });
+  if (error) throw error;
+  return (data as PassCodeRow[] | null) ?? [];
+}

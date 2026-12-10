@@ -1734,7 +1734,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   text-align: center;
 }
 
-/* รับรหัส Jigsawdays Pro: 200 บาท/ปี หรือ เมมเบอร์ YouTube ฟรี */
+/* รับรหัส Jigsawdays Pro: 250 บาท/ปี หรือ เมมเบอร์ YouTube ฟรี */
 .get-code {
   display: flex;
   align-items: stretch;
@@ -2018,4 +2018,155 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   color: var(--water);
   font-weight: 600;
   cursor: pointer;
+}
+
+/* ป้าย Jigsawdays Pro หน้าวันนี้ */
+.pro-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid #b9dfe1;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1f4e57;
+  font-family: var(--font-body);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.pro-badge strong {
+  font-family: var(--font-head);
+  font-weight: 600;
+}
+.pro-mark {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--olive);
+  color: #fff;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.pro-badge.soon-end {
+  border-color: #f0d58a;
+  background: #fdf0cc;
+  color: #6b4b00;
+}
+
+.renew-box {
+  margin: 16px 0 4px;
+  padding: 14px;
+  border: 1px solid #f0d58a;
+  border-radius: 14px;
+  background: #fffaf0;
+}
+.renew-box h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-head);
+  font-size: 17px;
+  color: #6b4b00;
+}
+.renew-box p {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+.renew-box .no-code {
+  margin-top: 10px;
+}
+.privacy-note {
+  margin-top: 14px;
+}
+
+/* หน้าแอดมิน: รหัส Pro */
+.admin-open {
+  width: 100%;
+  margin-top: 4px;
+}
+.admin-card .card-title {
+  margin-bottom: 10px;
+}
+.admin-kind {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.admin-kind button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid #b9dfe1;
+  border-radius: 12px;
+  background: #fff;
+  color: #1f4e57;
+  font-family: var(--font-head);
+  font-size: 15px;
+  cursor: pointer;
+}
+.admin-kind button[aria-checked='true'],
+.admin-kind button[aria-selected='true'] {
+  background: #1f4e57;
+  border-color: #1f4e57;
+  color: #fff;
+}
+.admin-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.admin-make {
+  width: 100%;
+  margin-top: 12px;
+}
+.admin-fresh {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #fdf0cc;
+}
+.admin-code {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #3d2c00;
+  text-align: center;
+}
+.admin-code.small {
+  display: block;
+  font-size: 17px;
+  text-align: left;
+}
+.admin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.admin-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid #e3eeee;
+}
+.admin-meta {
+  display: block;
+  font-size: 13px;
+  color: #4a5a5c;
+}
+.admin-gap {
+  margin-top: 12px;
+}
+.admin-card .text-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
 }

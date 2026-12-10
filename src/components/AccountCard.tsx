@@ -25,7 +25,7 @@ function daysLeft(until: string): number {
   return Math.max(0, Math.round((end - today) / 86_400_000));
 }
 
-/** วิธีรับรหัส Jigsawdays Pro: โอน 200 บาท/ปี หรือเมมเบอร์ YouTube ใช้ฟรี → ขอรหัสทาง LINE @sappaya */
+/** วิธีรับรหัส Jigsawdays Pro: โอน 250 บาท/ปี หรือเมมเบอร์ YouTube ใช้ฟรี → ขอรหัสทาง LINE @sappaya */
 function GetCodeSteps() {
   return (
     <>
@@ -264,36 +264,13 @@ export function AccountCard() {
       {s.session && (
         <>
           <p className="facts-line">
-            เข้าร่วมแล้วในชื่อ <strong>{s.displayName ?? 'LINE'}</strong>
+            เข้าสู่ระบบด้วย LINE: <strong>{s.displayName ?? 'LINE'}</strong>
           </p>
           {s.isMember && s.memberUntil && (
             <div className={`level2-left${daysLeft(s.memberUntil) <= 30 ? ' soon-end' : ''}`}>
               <strong>Jigsawdays Pro · เหลืออีก {daysLeft(s.memberUntil)} วัน</strong>
               <span>ใช้ได้ถึง {fmtDate(s.memberUntil)}</span>
-              {daysLeft(s.memberUntil) <= 30 && (
-                <span>
-                  ใกล้หมดแล้ว ขอรหัสใหม่ทาง{' '}
-                  <a href={LINE_OA_URL} target="_blank" rel="noopener">
-                    LINE @sappaya
-                  </a>{' '}
-                  แล้วกรอกด้านล่าง วันที่เหลือจะต่อให้ ไม่หาย
-                </span>
-              )}
             </div>
-          )}
-          {s.isMember && s.memberUntil && daysLeft(s.memberUntil) <= 30 && <CodeForm />}
-          <p className="privacy-note">🔒 ข้อมูลของคุณเห็นได้เฉพาะคุณ สมาชิกคนอื่นมองไม่เห็น</p>
-          {!s.isMember && (
-            <>
-              <h3 className="wizard-title">
-                {s.memberUntil ? 'Pro หมดอายุแล้ว กรอกรหัสใหม่' : 'ขั้นสุดท้าย: กรอกรหัส Jigsawdays Pro'}
-              </h3>
-              <CodeForm />
-              <details className="no-code">
-                <summary>ยังไม่มีรหัส? ดูวิธีขอรหัส</summary>
-                <GetCodeSteps />
-              </details>
-            </>
           )}
           {s.isMember && (
             <div className="sync-row">
@@ -313,6 +290,33 @@ export function AccountCard() {
               </button>
             </div>
           )}
+          {s.isMember && s.memberUntil && daysLeft(s.memberUntil) <= 30 && (
+            <div className="renew-box">
+              <h3>ต่ออายุอีก 1 ปี</h3>
+              <p>
+                ขอรหัสใหม่ทาง LINE @sappaya (โอน {LEVEL2_PRICE_THB} บาท หรือเมมเบอร์ YouTube ใช้ฟรี) แล้วกรอกด้านล่าง
+                วันที่เหลืออยู่จะต่อให้ ไม่หาย
+              </p>
+              <CodeForm />
+              <details className="no-code">
+                <summary>ดูวิธีขอรหัส</summary>
+                <GetCodeSteps />
+              </details>
+            </div>
+          )}
+          {!s.isMember && (
+            <>
+              <h3 className="wizard-title">
+                {s.memberUntil ? 'Pro หมดอายุแล้ว กรอกรหัสใหม่' : 'ขั้นสุดท้าย: กรอกรหัส Jigsawdays Pro'}
+              </h3>
+              <CodeForm />
+              <details className="no-code">
+                <summary>ยังไม่มีรหัส? ดูวิธีขอรหัส</summary>
+                <GetCodeSteps />
+              </details>
+            </>
+          )}
+          <p className="privacy-note">🔒 ข้อมูลของคุณเห็นได้เฉพาะคุณ สมาชิกคนอื่นมองไม่เห็น</p>
           <div className="account-actions">
             <button type="button" className="link-btn" onClick={() => void signOut()}>
               ออกจากระบบ (ล้างข้อมูลในเครื่องนี้)
