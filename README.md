@@ -3,6 +3,13 @@
 แอปบันทึกนิสัย (Atomic Habits) + ไดอารี่สั้น ๆ แบบ PWA เก็บข้อมูลในเครื่องผู้ใช้เท่านั้น ไม่ต้องล็อกอิน
 รายละเอียดสเปกอยู่ที่ [CLAUDE.md](CLAUDE.md)
 
+## เปิดใช้งานออนไลน์
+
+https://17ver.github.io/jigsawme/
+
+deploy อัตโนมัติด้วย GitHub Actions ทุกครั้งที่ merge เข้า `main` (ไฟล์ `.github/workflows/deploy.yml`)
+ครั้งแรกต้องตั้ง Settings → Pages → Source เป็น **GitHub Actions**
+
 ## รันในเครื่อง
 
 ต้องมี Node.js 20 ขึ้นไป

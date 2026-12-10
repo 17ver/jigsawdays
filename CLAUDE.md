@@ -13,7 +13,7 @@
 - ต้องมีปุ่ม ส่งออก/นำเข้า JSON เพื่อสำรองข้อมูล (เบราว์เซอร์อาจล้างข้อมูลได้)
 - เรียก `navigator.storage.persist()` ตอนเปิดแอปครั้งแรก เพื่อลดโอกาสเบราว์เซอร์ล้างข้อมูล
 - ไม่ใส่ analytics, ไม่ส่งข้อมูลผู้ใช้ออกนอกเครื่อง
-- Deploy: GitHub Pages / Vercel / Netlify (HTTPS จำเป็นสำหรับ PWA)
+- Deploy: GitHub Pages ผ่าน GitHub Actions (`.github/workflows/deploy.yml`) ทุกครั้งที่ merge เข้า main → https://17ver.github.io/jigsawme/ (HTTPS จำเป็นสำหรับ PWA)
 
 ## กฎการนับ (สำคัญ ห้ามแก้เอง)
 1. 1 นิสัย × 1 วัน = 1 ชิ้นสูงสุด
