@@ -1,8 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { db, META } from '../db/db';
 import { makeBackupFile, markBackedUp, readAllData, restoreBackup, shareOrDownload } from '../db/backup';
 import { BackupError, parseBackup, type BackupFile } from '../lib/backup';
+import { cloudEnabled } from '../config';
+
+const AccountCard = lazy(() => import('../components/AccountCard').then((m) => ({ default: m.AccountCard })));
 
 type Msg = { kind: 'ok' | 'err'; text: string } | null;
 
@@ -77,10 +80,17 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
         <button type="button" className="back-btn" onClick={onBack}>
           ‹ กลับ
         </button>
-        <h1>สำรองและกู้คืน</h1>
+        <h1>บัญชีและข้อมูล</h1>
       </header>
 
+      {cloudEnabled() && (
+        <Suspense fallback={null}>
+          <AccountCard />
+        </Suspense>
+      )}
+
       <div className="card">
+        <h2 className="card-title">สำรองไฟล์</h2>
         <p className="lead">
           ข้อมูลของคุณเก็บอยู่ในเครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นเซิร์ฟเวอร์ใด ๆ
           ถ้าจะเปลี่ยนเครื่องหรือกลัวข้อมูลหาย ให้แชร์ไฟล์สำรองไปเก็บไว้ เช่น ส่งเข้า LINE ของตัวเอง อีเมล หรือบันทึกลง iCloud/Files

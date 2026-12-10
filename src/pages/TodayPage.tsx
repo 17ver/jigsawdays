@@ -112,17 +112,18 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
 
   return (
     <section>
+      <h2 className="brand">
+        <img src="./logo-horizontal.png" alt="Jigsawdays" width="153" height="32" />
+        <span className="by-line">by Sappaya</span>
+      </h2>
       <header className="page-head">
         <div>
-          <h2 className="brand">
-            <img src="./logo-horizontal.png" alt="Jigsawdays" width="153" height="32" />
-          </h2>
           <p className="page-date">{formatThaiDate(today)}</p>
           <h1>วันนี้</h1>
         </div>
         <div className="head-right">
           <span className="total-count">ทำแล้ว {total} ครั้ง</span>
-          <button type="button" className="icon-btn" aria-label="สำรองและกู้คืนข้อมูล" onClick={onOpenBackup}>
+          <button type="button" className="icon-btn" aria-label="บัญชีและสำรองข้อมูล" onClick={onOpenBackup}>
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path
                 d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"

@@ -1,0 +1,184 @@
+// ซิงก์ข้อมูลในเครื่อง (Dexie) กับคลาวด์ — แยกจาก Supabase เพื่อทดสอบได้
+// หลักการ: เก็บการเปลี่ยนแปลงไว้ใน outbox → ส่งขึ้น (push) → ดึงของใหม่ลงมา (pull)
+// ชนกันใช้ "อันล่าสุดชนะ" ตามเวลาที่แก้ในเครื่อง (client_ts) ซึ่งคลาวด์ตัดสินด้วย trigger
+import { db as defaultDb, logKey, META, track, type JigsawDB, type OutboxEntry, type SyncTable } from '../db/db';
+
+export interface RemoteRow {
+  tbl: SyncTable;
+  key: string;
+  data: unknown;
+  deleted: boolean;
+  client_ts: number;
+  updated_at?: string;
+}
+
+export interface Remote {
+  /** upsert แถวของผู้ใช้ปัจจุบัน */
+  push(rows: RemoteRow[]): Promise<void>;
+  /** แถวที่ updated_at > since เรียงจากเก่าไปใหม่ */
+  pull(since: string | null): Promise<RemoteRow[]>;
+  /** มีข้อมูลบนคลาวด์อยู่แล้วหรือไม่ */
+  hasAnyData(): Promise<boolean>;
+  /** ลบข้อมูลทั้งหมดของผู้ใช้บนคลาวด์ */
+  deleteAll(): Promise<void>;
+}
+
+const BATCH = 200;
+
+async function readRecord(database: JigsawDB, tbl: SyncTable, key: string): Promise<unknown | undefined> {
+  switch (tbl) {
+    case 'habits':
+      return database.habits.get(key);
+    case 'logs': {
+      const [habitId, date] = key.split('|');
+      return database.logs.get([habitId, date]);
+    }
+    case 'diaries':
+      return database.diaries.get(key);
+    case 'weeklyReflections':
+      return database.weeklyReflections.get(key);
+    case 'meta':
+      return key === META.identity ? (await database.meta.get(key))?.value : undefined;
+  }
+}
+
+async function writeRecord(database: JigsawDB, row: RemoteRow) {
+  const { tbl, key, deleted, data } = row;
+  switch (tbl) {
+    case 'habits':
+      return deleted ? database.habits.delete(key) : database.habits.put(data as never);
+    case 'logs': {
+      const [habitId, date] = key.split('|');
+      return deleted ? database.logs.delete([habitId, date]) : database.logs.put(data as never);
+    }
+    case 'diaries':
+      return deleted ? database.diaries.delete(key) : database.diaries.put(data as never);
+    case 'weeklyReflections':
+      return deleted ? database.weeklyReflections.delete(key) : database.weeklyReflections.put(data as never);
+    case 'meta':
+      if (key !== META.identity) return;
+      return deleted ? database.meta.delete(key) : database.meta.put({ key, value: data });
+  }
+}
+
+/** ส่ง outbox ขึ้นคลาวด์ */
+export async function push(remote: Remote, database: JigsawDB = defaultDb) {
+  for (;;) {
+    const entries = await database.outbox.orderBy('ts').limit(BATCH).toArray();
+    if (entries.length === 0) return;
+    const rows: RemoteRow[] = [];
+    for (const e of entries) {
+      const data = e.op === 'put' ? await readRecord(database, e.tbl, e.key) : undefined;
+      // record ถูกลบไปแล้วหลังจด put → ส่งเป็นการลบ
+      const deleted = e.op === 'delete' || data === undefined;
+      rows.push({ tbl: e.tbl, key: e.key, data: deleted ? null : data, deleted, client_ts: e.ts });
+    }
+    await remote.push(rows);
+    // ลบเฉพาะรายการที่ไม่ถูกแก้ซ้ำระหว่างส่ง
+    await database.transaction('rw', database.outbox, async () => {
+      for (const e of entries) {
+        const cur = await database.outbox.get([e.tbl, e.key]);
+        if (cur && cur.ts === e.ts) await database.outbox.delete([e.tbl, e.key]);
+      }
+    });
+    if (entries.length < BATCH) return;
+  }
+}
+
+/** ดึงของใหม่จากคลาวด์ลงเครื่อง (ไม่ทับสิ่งที่เพิ่งแก้ในเครื่องแต่ยังไม่ได้ส่ง) */
+export async function pull(remote: Remote, database: JigsawDB = defaultDb) {
+  const cursor = (await database.meta.get(META.syncCursor))?.value as string | undefined;
+  const rows = await remote.pull(cursor ?? null);
+  if (rows.length === 0) return 0;
+  await database.transaction(
+    'rw',
+    [database.habits, database.logs, database.diaries, database.weeklyReflections, database.meta, database.outbox],
+    async () => {
+      for (const row of rows) {
+        const pending: OutboxEntry | undefined = await database.outbox.get([row.tbl, row.key]);
+        if (pending && pending.ts > row.client_ts) continue; // ในเครื่องใหม่กว่า รอส่งขึ้น
+        if (pending) await database.outbox.delete([row.tbl, row.key]);
+        await writeRecord(database, row);
+      }
+      const last = rows[rows.length - 1].updated_at;
+      if (last) await database.meta.put({ key: META.syncCursor, value: last });
+      await database.meta.put({ key: META.seeded, value: true });
+    },
+  );
+  return rows.length;
+}
+
+export async function syncOnce(remote: Remote, database: JigsawDB = defaultDb) {
+  await push(remote, database);
+  await pull(remote, database);
+}
+
+/** ในเครื่องมีแค่ข้อมูลตัวอย่างที่ยังไม่เคยใช้ (ไม่มีบันทึกการทำ/ไดอารี่) */
+async function isUntouched(database: JigsawDB) {
+  return (await database.logs.count()) === 0 && (await database.diaries.count()) === 0 && (await database.weeklyReflections.count()) === 0;
+}
+
+async function clearLocal(database: JigsawDB) {
+  await Promise.all([
+    database.habits.clear(),
+    database.logs.clear(),
+    database.diaries.clear(),
+    database.weeklyReflections.clear(),
+    database.outbox.clear(),
+    database.meta.delete(META.identity),
+    database.meta.delete(META.syncCursor),
+  ]);
+}
+
+/**
+ * เมื่อเครื่องนี้เพิ่งผูกกับบัญชี:
+ * - ถ้าบนคลาวด์มีข้อมูลแล้ว และในเครื่องยังไม่เคยใช้ → ใช้ข้อมูลจากคลาวด์แทน (กันนิสัยตัวอย่างซ้ำ)
+ * - ไม่อย่างนั้น → ส่งข้อมูลทั้งหมดในเครื่องขึ้นไปรวมกับคลาวด์
+ */
+export async function attachAccount(remote: Remote, userId: string, database: JigsawDB = defaultDb) {
+  const current = (await database.meta.get(META.syncUser))?.value;
+  if (current === userId) return syncOnce(remote, database);
+
+  const remoteHasData = await remote.hasAnyData();
+  const untouched = await isUntouched(database);
+  await database.transaction(
+    'rw',
+    [database.habits, database.logs, database.diaries, database.weeklyReflections, database.meta, database.outbox],
+    async () => {
+      if (remoteHasData && untouched) {
+        await clearLocal(database);
+      } else {
+        await database.outbox.clear();
+        await database.meta.delete(META.syncCursor);
+        for (const k of await database.habits.toCollection().primaryKeys()) await track(database, 'habits', k, 'put');
+        for (const l of await database.logs.toArray()) await track(database, 'logs', logKey(l.habitId, l.date), 'put');
+        for (const k of await database.diaries.toCollection().primaryKeys()) await track(database, 'diaries', k, 'put');
+        for (const k of await database.weeklyReflections.toCollection().primaryKeys())
+          await track(database, 'weeklyReflections', k, 'put');
+        if (await database.meta.get(META.identity)) await track(database, 'meta', META.identity, 'put');
+      }
+      await database.meta.put({ key: META.syncUser, value: userId });
+    },
+  );
+  await syncOnce(remote, database);
+}
+
+/** ออกจากระบบ: ส่งของค้างขึ้นก่อน แล้วล้างข้อมูลในเครื่อง (กันคนอื่นที่ใช้เครื่องนี้เห็น) */
+export async function detachAccount(remote: Remote | null, database: JigsawDB = defaultDb) {
+  if (remote) {
+    try {
+      await push(remote, database);
+    } catch {
+      /* ออฟไลน์ก็ออกจากระบบได้ */
+    }
+  }
+  await database.transaction(
+    'rw',
+    [database.habits, database.logs, database.diaries, database.weeklyReflections, database.meta, database.outbox],
+    async () => {
+      await clearLocal(database);
+      await database.meta.delete(META.syncUser);
+      await database.meta.delete(META.seeded);
+    },
+  );
+}

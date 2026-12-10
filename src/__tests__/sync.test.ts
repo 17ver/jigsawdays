@@ -1,0 +1,143 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { JigsawDB, pressHabit, saveDiary, seedIfNeeded } from '../db/db';
+import { restoreBackup, readAllData } from '../db/backup';
+import { attachAccount, detachAccount, syncOnce, type Remote, type RemoteRow } from '../sync/engine';
+import { buildBackup, parseBackup } from '../lib/backup';
+
+/** คลาวด์จำลอง: เหมือน Supabase + trigger LWW */
+class FakeRemote implements Remote {
+  rows = new Map<string, Required<RemoteRow>>();
+  private clock = 0;
+  async push(rows: RemoteRow[]) {
+    for (const r of rows) {
+      const id = `${r.tbl}|${r.key}`;
+      const old = this.rows.get(id);
+      if (old && r.client_ts < old.client_ts) continue;
+      this.rows.set(id, { ...r, updated_at: String(++this.clock).padStart(10, '0') });
+    }
+  }
+  async pull(since: string | null) {
+    return [...this.rows.values()]
+      .filter((r) => since === null || r.updated_at > since)
+      .sort((a, b) => a.updated_at.localeCompare(b.updated_at));
+  }
+  async hasAnyData() {
+    return [...this.rows.values()].some((r) => !r.deleted);
+  }
+  async deleteAll() {
+    this.rows.clear();
+  }
+}
+
+let n = 0;
+const newDb = () => new JigsawDB(`sync-${n++}`);
+const TODAY = '2026-12-10';
+const sorted = <T,>(xs: T[]) => [...xs].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+async function snapshot(db: JigsawDB) {
+  const d = await readAllData(db);
+  return { ...d, habits: sorted(d.habits), logs: sorted(d.logs), diaries: sorted(d.diaries) };
+}
+
+let remote: FakeRemote;
+beforeEach(() => {
+  remote = new FakeRemote();
+});
+
+describe('ซิงก์ข้ามเครื่อง', () => {
+  it('เครื่องแรกที่ล็อกอินส่งข้อมูลขึ้น เครื่องที่สอง (ยังไม่เคยใช้) ได้ข้อมูลเดียวกัน ไม่มีนิสัยตัวอย่างซ้ำ', async () => {
+    const phone = newDb();
+    await seedIfNeeded(phone, TODAY);
+    const [h] = await phone.habits.orderBy('order').toArray();
+    await pressHabit(h.id, TODAY, 'short', phone);
+    await attachAccount(remote, 'u1', phone);
+
+    const laptop = newDb();
+    await seedIfNeeded(laptop, TODAY); // มีนิสัยตัวอย่าง 4 อันของตัวเอง
+    await attachAccount(remote, 'u1', laptop);
+
+    expect(await laptop.habits.count()).toBe(4);
+    expect(await snapshot(laptop)).toEqual(await snapshot(phone));
+  });
+
+  it('ติ๊ก / undo / ไดอารี่ ในเครื่องหนึ่ง ไปโผล่อีกเครื่อง', async () => {
+    const a = newDb();
+    const b = newDb();
+    await seedIfNeeded(a, TODAY);
+    await attachAccount(remote, 'u1', a);
+    await attachAccount(remote, 'u1', b);
+    const habits = await b.habits.orderBy('order').toArray();
+
+    await pressHabit(habits[1].id, TODAY, 'full', b);
+    await saveDiary({ date: TODAY, oneLine: 'ดีมาก' }, b);
+    await syncOnce(remote, b);
+    await syncOnce(remote, a);
+    expect(await snapshot(a)).toEqual(await snapshot(b));
+    expect(await a.logs.count()).toBe(2); // ยืดเส้น + เขียนไดอารี่อัตโนมัติ
+
+    await pressHabit(habits[1].id, TODAY, 'full', a); // undo ในเครื่อง a
+    await syncOnce(remote, a);
+    await syncOnce(remote, b);
+    expect(await b.logs.get([habits[1].id, TODAY])).toBeUndefined();
+  });
+
+  it('แก้ชนกัน: อันที่แก้ทีหลังชนะ และไม่ทับของในเครื่องที่ยังไม่ได้ส่ง', async () => {
+    const a = newDb();
+    const b = newDb();
+    await seedIfNeeded(a, TODAY);
+    await attachAccount(remote, 'u1', a);
+    await attachAccount(remote, 'u1', b);
+    const [h] = await a.habits.orderBy('order').toArray();
+
+    await pressHabit(h.id, TODAY, 'full', a);
+    await new Promise((r) => setTimeout(r, 5));
+    await pressHabit(h.id, TODAY, 'short', b); // ทีหลัง
+    await syncOnce(remote, b);
+    await syncOnce(remote, a); // a ส่ง full ที่เก่ากว่า → คลาวด์ไม่รับ แล้วดึง short ลงมา
+    await syncOnce(remote, b);
+    expect((await a.logs.get([h.id, TODAY]))?.kind).toBe('short');
+    expect((await b.logs.get([h.id, TODAY]))?.kind).toBe('short');
+  });
+
+  it('เครื่องที่มีข้อมูลจริงอยู่แล้วตอนล็อกอิน จะรวมกับคลาวด์ ไม่ถูกลบ', async () => {
+    const a = newDb();
+    await seedIfNeeded(a, TODAY);
+    await attachAccount(remote, 'u1', a);
+    const b = newDb();
+    await seedIfNeeded(b, TODAY);
+    const [hb] = await b.habits.orderBy('order').toArray();
+    await pressHabit(hb.id, TODAY, 'full', b); // b ใช้งานจริงแล้ว
+    await attachAccount(remote, 'u1', b);
+    await syncOnce(remote, a);
+    expect(await b.habits.count()).toBe(8);
+    expect(await a.habits.count()).toBe(8);
+    expect(await a.logs.get([hb.id, TODAY])).toBeTruthy();
+  });
+
+  it('กู้คืนจากไฟล์ตอนล็อกอินอยู่ → คลาวด์และอีกเครื่องตรงกับไฟล์', async () => {
+    const a = newDb();
+    const b = newDb();
+    await seedIfNeeded(a, TODAY);
+    await attachAccount(remote, 'u1', a);
+    await attachAccount(remote, 'u1', b);
+
+    const other = newDb();
+    await seedIfNeeded(other, '2026-01-01');
+    const file = parseBackup(JSON.stringify(buildBackup(await readAllData(other))));
+    await restoreBackup(file, a);
+    await syncOnce(remote, a);
+    await syncOnce(remote, b);
+    expect(await snapshot(b)).toEqual(await snapshot(other));
+  });
+
+  it('ออกจากระบบล้างข้อมูลในเครื่อง แต่ข้อมูลยังอยู่บนคลาวด์', async () => {
+    const a = newDb();
+    await seedIfNeeded(a, TODAY);
+    await attachAccount(remote, 'u1', a);
+    const before = await snapshot(a);
+    await detachAccount(remote, a);
+    expect(await a.habits.count()).toBe(0);
+    await attachAccount(remote, 'u1', a);
+    expect(await snapshot(a)).toEqual(before);
+  });
+});

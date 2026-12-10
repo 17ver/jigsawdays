@@ -13,11 +13,14 @@ import '@fontsource/maitree/latin-600.css';
 import './styles.css';
 import { App } from './App';
 import { requestPersistentStorage, seedIfNeeded } from './db/db';
+import { cloudEnabled } from './config';
 
 async function start() {
   await seedIfNeeded();
   // ขอเก็บข้อมูลถาวร (ไม่รอผล เพื่อไม่ให้หน้าแรกช้า)
   void requestPersistentStorage();
+  // โหลดระบบบัญชี/ซิงก์แยกไฟล์ เฉพาะเมื่อเปิดใช้คลาวด์ (แอปหลักเบาลง)
+  if (cloudEnabled()) void import('./sync/controller').then((m) => m.initAccount());
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

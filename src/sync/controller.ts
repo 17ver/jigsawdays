@@ -1,0 +1,226 @@
+// ตัวควบคุมบัญชี + ซิงก์ ที่หน้าจอใช้ (สถานะเป็น store เดียว)
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
+import { cloudEnabled, LINE_PROVIDER, SUPABASE_ANON_KEY, SUPABASE_URL } from '../config';
+import { db, META, onLocalChange } from '../db/db';
+import { attachAccount, detachAccount, syncOnce, type Remote, type RemoteRow } from './engine';
+
+export type SyncPhase = 'idle' | 'syncing' | 'error' | 'offline';
+
+export interface AccountState {
+  enabled: boolean;
+  ready: boolean;
+  session: Session | null;
+  displayName: string | null;
+  memberUntil: string | null; // YYYY-MM-DD
+  isMember: boolean;
+  phase: SyncPhase;
+  lastSyncedAt: number | null;
+  error: string | null;
+}
+
+let state: AccountState = {
+  enabled: cloudEnabled(),
+  ready: !cloudEnabled(),
+  session: null,
+  displayName: null,
+  memberUntil: null,
+  isMember: false,
+  phase: 'idle',
+  lastSyncedAt: null,
+  error: null,
+};
+const listeners = new Set<() => void>();
+function set(patch: Partial<AccountState>) {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l());
+}
+export const accountStore = {
+  get: () => state,
+  subscribe: (l: () => void) => {
+    listeners.add(l);
+    return () => listeners.delete(l);
+  },
+};
+
+let client: SupabaseClient | null = null;
+function sb(): SupabaseClient {
+  if (!client) {
+    client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true, autoRefreshToken: true },
+    });
+  }
+  return client;
+}
+
+function makeRemote(c: SupabaseClient, userId: string): Remote {
+  return {
+    async push(rows: RemoteRow[]) {
+      const { error } = await c
+        .from('records')
+        .upsert(rows.map((r) => ({ ...r, user_id: userId })), { onConflict: 'user_id,tbl,key' });
+      if (error) throw error;
+    },
+    async pull(since) {
+      const out: RemoteRow[] = [];
+      let cursor = since;
+      for (;;) {
+        let q = c.from('records').select('tbl,key,data,deleted,client_ts,updated_at').order('updated_at').limit(1000);
+        if (cursor) q = q.gt('updated_at', cursor);
+        const { data, error } = await q;
+        if (error) throw error;
+        out.push(...(data as RemoteRow[]));
+        if (!data || data.length < 1000) return out;
+        cursor = data[data.length - 1].updated_at as string;
+      }
+    },
+    async hasAnyData() {
+      const { count, error } = await c
+        .from('records')
+        .select('key', { count: 'exact', head: true })
+        .eq('deleted', false);
+      if (error) throw error;
+      return (count ?? 0) > 0;
+    },
+    async deleteAll() {
+      const { error } = await c.from('records').delete().eq('user_id', userId);
+      if (error) throw error;
+    },
+  };
+}
+
+const CONSENT_KEY = 'jigsawdays.pendingConsent';
+
+async function loadProfile() {
+  const s = state.session;
+  if (!s) return;
+  const { data } = await sb().from('profiles').select('member_until').eq('user_id', s.user.id).maybeSingle();
+  const until = (data?.member_until as string | undefined) ?? null;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
+  set({ memberUntil: until, isMember: !!until && until >= today });
+}
+
+let syncing: Promise<void> | null = null;
+let attached = false;
+
+/** ซิงก์เดี๋ยวนี้ (เฉพาะเมมเบอร์ที่ล็อกอินอยู่) */
+export async function syncNow(): Promise<void> {
+  if (!state.session || !state.isMember) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    set({ phase: 'offline' });
+    return;
+  }
+  if (syncing) return syncing;
+  const remote = makeRemote(sb(), state.session.user.id);
+  syncing = (async () => {
+    set({ phase: 'syncing', error: null });
+    try {
+      if (!attached) {
+        await attachAccount(remote, state.session!.user.id);
+        attached = true;
+      } else {
+        await syncOnce(remote);
+      }
+      set({ phase: 'idle', lastSyncedAt: Date.now() });
+    } catch (e) {
+      set({ phase: 'error', error: e instanceof Error ? e.message : String(e) });
+    } finally {
+      syncing = null;
+    }
+  })();
+  return syncing;
+}
+
+let debounce: ReturnType<typeof setTimeout> | undefined;
+function scheduleSync(ms = 1500) {
+  clearTimeout(debounce);
+  debounce = setTimeout(() => void syncNow(), ms);
+}
+
+async function onSession(session: Session | null) {
+  const meta = session?.user.user_metadata ?? {};
+  set({
+    session,
+    displayName: (meta.name || meta.full_name || meta.nickname || null) as string | null,
+  });
+  if (!session) {
+    set({ memberUntil: null, isMember: false });
+    return;
+  }
+  const pending = localStorage.getItem(CONSENT_KEY);
+  if (pending) {
+    await sb().rpc('record_consent', { p_display_name: state.displayName ?? '' });
+    localStorage.removeItem(CONSENT_KEY);
+  }
+  await loadProfile();
+  // ถ้าเครื่องนี้เคยผูกกับบัญชีอื่น ให้ถือว่ายังไม่ได้ผูก
+  const syncUser = (await db.meta.get(META.syncUser))?.value;
+  attached = syncUser === session.user.id;
+  void syncNow();
+}
+
+/** เรียกครั้งเดียวตอนเปิดแอป */
+export async function initAccount() {
+  if (!state.enabled) return;
+  const c = sb();
+  const { data } = await c.auth.getSession();
+  await onSession(data.session);
+  set({ ready: true });
+  c.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+      if (session?.user.id !== state.session?.user.id) void onSession(session);
+    } else if (session) {
+      set({ session });
+    }
+  });
+  onLocalChange(() => scheduleSync());
+  window.addEventListener('online', () => void syncNow());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void syncNow();
+  });
+}
+
+/** เข้าร่วมด้วย LINE (จดการยินยอมไว้ก่อน แล้วไปหน้า LINE) */
+export async function signInWithLine() {
+  localStorage.setItem(CONSENT_KEY, new Date().toISOString());
+  const redirectTo = window.location.origin + window.location.pathname;
+  const { error } = await sb().auth.signInWithOAuth({ provider: LINE_PROVIDER as never, options: { redirectTo } });
+  if (error) {
+    localStorage.removeItem(CONSENT_KEY);
+    throw error;
+  }
+}
+
+/** กรอกรหัสเมมเบอร์ → คืนวันหมดอายุ หรือ null ถ้ารหัสไม่ถูก/หมดอายุ */
+export async function redeemCode(code: string): Promise<string | null> {
+  const { data, error } = await sb().rpc('redeem_member_code', { p_code: code });
+  if (error) throw error;
+  await loadProfile();
+  if (data) void syncNow();
+  return (data as string | null) ?? null;
+}
+
+export async function signOut() {
+  const s = state.session;
+  const remote = s && state.isMember ? makeRemote(sb(), s.user.id) : null;
+  await detachAccount(remote);
+  attached = false;
+  await sb().auth.signOut();
+  set({ session: null, memberUntil: null, isMember: false, lastSyncedAt: null, phase: 'idle' });
+}
+
+/** ลบข้อมูลทั้งหมดบนคลาวด์ (ข้อมูลในเครื่องยังอยู่) แล้วออกจากระบบ */
+export async function deleteCloudData() {
+  const s = state.session;
+  if (!s) return;
+  await makeRemote(sb(), s.user.id).deleteAll();
+  await db.meta.delete(META.syncUser);
+  await db.meta.delete(META.syncCursor);
+  await db.outbox.clear();
+  attached = false;
+  await sb().auth.signOut();
+  set({ session: null, memberUntil: null, isMember: false, lastSyncedAt: null, phase: 'idle' });
+}
+
+export async function pendingCount() {
+  return db.outbox.count();
+}

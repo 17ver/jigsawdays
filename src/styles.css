@@ -86,8 +86,20 @@ button:disabled {
 }
 
 .brand {
-  margin: 0 0 6px;
-  line-height: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 8px 0 0;
+  line-height: 1;
+}
+
+.by-line {
+  white-space: nowrap;
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  padding-bottom: 2px;
 }
 
 .brand img {
@@ -103,12 +115,14 @@ button:disabled {
 }
 
 .head-right {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 .total-count {
+  white-space: nowrap;
   font-family: var(--font-head);
   font-weight: 600;
   font-size: 14px;
@@ -467,4 +481,97 @@ button:disabled {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+.pledge {
+  background: var(--olive);
+  color: #fff;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 8px 0 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.pledge strong {
+  font-family: var(--font-head);
+  font-size: 18px;
+}
+
+.check-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 10px 0;
+  min-height: 44px;
+}
+
+.check-row input {
+  width: 22px;
+  height: 22px;
+  margin-top: 3px;
+  flex-shrink: 0;
+  accent-color: var(--olive);
+}
+
+.check-row a {
+  color: var(--water);
+}
+
+.code-form label {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.code-row,
+.sync-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.text-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  padding: 8px 12px;
+  font-size: 17px;
+  font-family: var(--font-head);
+  letter-spacing: 1px;
+}
+
+.text-input:focus {
+  border-color: var(--water);
+  outline: none;
+}
+
+.facts-line {
+  margin-top: 0;
+}
+
+.account-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.link-btn {
+  min-height: 44px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--water);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.link-btn.danger {
+  color: var(--red-text);
 }
