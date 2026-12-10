@@ -1056,3 +1056,11 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 .week-board-row svg {
   flex-shrink: 0;
 }
+
+.section-hint {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--muted);
+  margin-left: 6px;
+}
