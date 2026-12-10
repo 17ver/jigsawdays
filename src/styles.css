@@ -575,3 +575,13 @@ button:disabled {
 .link-btn.danger {
   color: var(--red-text);
 }
+
+.privacy-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #e3f3f4;
+  color: #1f4f5c;
+  font-size: 14px;
+  line-height: 1.5;
+}
