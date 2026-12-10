@@ -25,7 +25,7 @@ function daysLeft(until: string): number {
   return Math.max(0, Math.round((end - today) / 86_400_000));
 }
 
-/** วิธีรับรหัส Jigsawdays Pro: โอน 200 บาท/ปี หรือเมมเบอร์ YouTube ใช้ฟรี → ขอรหัสทาง LINE @sappaya */
+/** วิธีรับรหัส Jigsawdays Pro: โอน 250 บาท/ปี หรือเมมเบอร์ YouTube ใช้ฟรี → ขอรหัสทาง LINE @sappaya */
 function GetCodeSteps() {
   return (
     <>

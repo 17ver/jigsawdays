@@ -228,6 +228,7 @@ export async function pendingCount() {
 export interface PassCodeRow {
   code: string;
   note: string | null;
+  days: number;
   created_at: string;
   used_at: string | null;
   used_by_name: string | null;
@@ -263,8 +264,13 @@ function needToken(): string {
 }
 
 /** แอดมิน: สร้างรหัส Jigsawdays Pro ใช้ครั้งเดียว 1 ปี */
-export async function adminMakeCodes(count: number, note: string): Promise<string[]> {
-  const { data, error } = await sb().rpc('admin_make_pass_codes', { p_token: needToken(), p_count: count, p_note: note });
+export async function adminMakeCodes(count: number, note: string, days: 30 | 365 = 365): Promise<string[]> {
+  const { data, error } = await sb().rpc('admin_make_pass_codes', {
+    p_token: needToken(),
+    p_count: count,
+    p_note: note,
+    p_days: days,
+  });
   if (error) throw error;
   return ((data as { code: string }[] | null) ?? []).map((r) => r.code);
 }

@@ -102,27 +102,33 @@ end;
 $$;
 revoke all on function public.make_pass_codes(int, text, int) from public, anon, authenticated;
 
--- สร้างรหัสจากหน้าแอดมิน (ครั้งละไม่เกิน 20)
-create or replace function public.admin_make_pass_codes(p_token text, p_count int, p_note text)
+drop function if exists public.admin_make_pass_codes(text, int, text);
+drop function if exists public.admin_list_pass_codes(text, int);
+
+-- สร้างรหัสจากหน้าแอดมิน (ครั้งละไม่เกิน 50): 365 วัน หรือรหัสทดลอง 30 วัน (แจกตอนบรรยาย)
+create or replace function public.admin_make_pass_codes(p_token text, p_count int, p_note text, p_days int default 365)
 returns table (code text) language plpgsql security definer set search_path = '' as $$
 begin
   if not public.admin_check(p_token) then
     raise exception 'not admin';
   end if;
-  return query select m.code from public.make_pass_codes(least(greatest(p_count, 1), 20), left(p_note, 120), 365) m;
+  if p_days not in (30, 365) then
+    raise exception 'days must be 30 or 365';
+  end if;
+  return query select m.code from public.make_pass_codes(least(greatest(p_count, 1), 50), left(p_note, 120), p_days) m;
 end;
 $$;
 
 -- ดูรหัสล่าสุด + ใครใช้ (ชื่อ LINE) + Pro ถึงวันไหน (ไม่เห็นข้อมูลนิสัย/ไดอารี่ของใคร)
 create or replace function public.admin_list_pass_codes(p_token text, p_limit int default 200)
-returns table (code text, note text, created_at timestamptz, used_at timestamptz, used_by_name text, member_until date)
+returns table (code text, note text, days int, created_at timestamptz, used_at timestamptz, used_by_name text, member_until date)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.admin_check(p_token) then
     raise exception 'not admin';
   end if;
   return query
-    select c.code, c.note, c.created_at, c.used_at, p.display_name, p.member_until
+    select c.code, c.note, c.days, c.created_at, c.used_at, p.display_name, p.member_until
     from public.pass_codes c
     left join public.profiles p on p.user_id = c.used_by
     order by c.created_at desc
@@ -131,9 +137,9 @@ end;
 $$;
 
 revoke all on function public.admin_login(text, text), public.admin_logout(text),
-  public.admin_make_pass_codes(text, int, text), public.admin_list_pass_codes(text, int) from public;
+  public.admin_make_pass_codes(text, int, text, int), public.admin_list_pass_codes(text, int) from public;
 grant execute on function public.admin_login(text, text), public.admin_logout(text),
-  public.admin_make_pass_codes(text, int, text), public.admin_list_pass_codes(text, int) to anon, authenticated;
+  public.admin_make_pass_codes(text, int, text, int), public.admin_list_pass_codes(text, int) to anon, authenticated;
 
 -- ตัดรหัสรายเดือน (member_codes) ออก (หมอนัทสั่ง 2026-12-10): ใช้ได้เฉพาะรหัสจากทีมงาน 365 วัน ใช้ครั้งเดียว
 -- คนที่กรอกรหัสรายเดือนไปแล้ว ยังใช้ได้ถึงวันหมดอายุเดิม แล้วกรอกรหัสใหม่ต่อได้ (วันที่เหลือไม่หาย)
