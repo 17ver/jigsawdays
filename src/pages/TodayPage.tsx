@@ -139,15 +139,17 @@ function WeekBoard({ habits, index, today }: { habits: Habit[]; index: Map<strin
 function HabitRow({
   habit,
   log,
-  today,
+  date,
   week,
 }: {
   habit: Habit;
   log: HabitLog | undefined;
-  today: string;
+  /** วันที่กำลังดู (วันนี้ หรือเมื่อวานเพื่อติ๊กย้อนหลัง) */
+  date: string;
   week: WeekProgress | null;
 }) {
-  const status = dayStatus(habit, today, today, log);
+  // มองวันที่ดูอยู่เหมือน "วันนี้" ที่ยังติ๊กได้ จึงยังไม่ทำ = ยังไม่ได้ทำ (ไม่ใช่ข้าม)
+  const status = dayStatus(habit, date, date, log);
   const isFull = log?.kind === 'full';
   const isShort = log?.kind === 'short';
   const disabled = status === 'before-start';
@@ -159,7 +161,7 @@ function HabitRow({
         aria-pressed={isFull}
         aria-label={isFull ? `ยกเลิก ${habit.name}` : `ทำ ${habit.name} แบบเต็ม`}
         disabled={disabled}
-        onClick={() => pressHabit(habit.id, today, 'full')}
+        onClick={() => pressHabit(habit.id, date, 'full')}
       >
         {isFull ? (
           <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
@@ -178,7 +180,7 @@ function HabitRow({
             className={`mini-btn${isShort ? ' on' : ''}`}
             aria-pressed={isShort}
             disabled={disabled}
-            onClick={() => pressHabit(habit.id, today, 'short')}
+            onClick={() => pressHabit(habit.id, date, 'short')}
           >
             {isShort
               ? 'ทำแบบสั้นแล้ว · กดเพื่อยกเลิก'
@@ -199,6 +201,10 @@ function HabitRow({
 
 export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const today = useToday();
+  // ติ๊กย้อนหลังได้ 1 วัน (นิสัยที่ทำตอนดึก เช่น นอนห้าทุ่ม หรือลืมติ๊ก)
+  const [viewYesterday, setViewYesterday] = useState(false);
+  const viewDate = viewYesterday ? addDays(today, -1) : today;
+  const dayWord = viewYesterday ? 'เมื่อวาน' : 'วันนี้';
   // แถบจิ๊กซอว์ค้างด้านบน: โชว์เมื่อการ์ดตัวตน (ภาพวันนี้) เลื่อนพ้นจอ
   const [cardEl, setCardEl] = useState<HTMLDivElement | null>(null);
   const [cardHidden, setCardHidden] = useState(false);
@@ -218,10 +224,10 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   if (!habits || !logs) return null;
 
   const index = indexLogs(logs);
-  const puzzle = dailyPuzzle(habits, index, today, today);
+  const puzzle = dailyPuzzle(habits, index, viewDate, today);
   const total = totalPieces(logs);
   const gold = goldPieces(habits, logs, today);
-  const ws = weekStartOf(today);
+  const ws = weekStartOf(viewDate);
   const daily = habits.filter((h) => !isWeekly(h));
   const weekly = habits.filter((h) => isWeekly(h));
 
@@ -257,8 +263,8 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       </div>
       <header className="page-head">
         <div>
-          <p className="page-date">{formatThaiDate(today)}</p>
-          <h1>วันนี้</h1>
+          <p className="page-date">{formatThaiDate(viewDate)}</p>
+          <h1>{dayWord}</h1>
         </div>
         <div className="head-right">
           <span className="total-count">ทำแล้ว {total} ครั้ง</span>
@@ -279,11 +285,13 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
         aria-hidden={!cardHidden}
         tabIndex={cardHidden ? 0 : -1}
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        aria-label={`ภาพวันนี้ ต่อได้ ${puzzle.done} จาก ${puzzle.total} ชิ้น แตะเพื่อขึ้นไปด้านบน`}
+        aria-label={`ภาพ${dayWord} ต่อได้ ${puzzle.done} จาก ${puzzle.total} ชิ้น แตะเพื่อขึ้นไปด้านบน`}
       >
-        <Jigsaw layout={puzzle.layout} slots={puzzle.slots} px={52} label="" />
+        <Jigsaw key={viewDate} layout={puzzle.layout} slots={puzzle.slots} px={52} label="" />
         <span className="sticky-puzzle-text">
-          <strong>ภาพวันนี้ {puzzle.done}/{puzzle.total}</strong>
+          <strong>
+            ภาพ{dayWord} {puzzle.done}/{puzzle.total}
+          </strong>
           <span>{puzzle.total > 0 && puzzle.done === puzzle.total ? 'ครบภาพแล้ว' : 'ต่อไปเรื่อย ๆ'}</span>
         </span>
         {gold > 0 && <span className="sticky-gold">★ {gold}</span>}
@@ -294,13 +302,34 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
           <span className="identity-label">ฉันคือคนที่</span>
           <strong>{typeof identity?.value === 'string' ? identity.value : 'ตั้งตัวตนของคุณ'}</strong>
           <span className="identity-sub">
-            {puzzle.total > 0 ? `ภาพวันนี้ ต่อได้ ${puzzle.done} จาก ${puzzle.total} ชิ้น` : 'ยังไม่มีนิสัยทุกวัน'}
+            {puzzle.total > 0 ? `ภาพ${dayWord} ต่อได้ ${puzzle.done} จาก ${puzzle.total} ชิ้น` : 'ยังไม่มีนิสัยทุกวัน'}
           </span>
         </div>
-        <Jigsaw layout={puzzle.layout} slots={puzzle.slots} />
+        <Jigsaw
+          key={viewDate}
+          layout={puzzle.layout}
+          slots={puzzle.slots}
+          label={`จิ๊กซอว์${dayWord} ${puzzle.done} จาก ${puzzle.total} ชิ้น`}
+        />
       </div>
 
-      <Banner habits={habits} logs={logs} today={today} puzzle={puzzle} />
+      <div className="day-switch" role="group" aria-label="เลือกวันที่จะติ๊ก">
+        <button type="button" aria-pressed={!viewYesterday} onClick={() => setViewYesterday(false)}>
+          วันนี้
+        </button>
+        <button type="button" aria-pressed={viewYesterday} onClick={() => setViewYesterday(true)}>
+          เมื่อวาน
+        </button>
+      </div>
+
+      {viewYesterday ? (
+        <div className="banner banner-past" role="status">
+          <strong>ติ๊กของเมื่อวาน</strong>
+          <span>ทำตอนดึก (เช่น นอนห้าทุ่ม) หรือลืมติ๊ก ติ๊กย้อนได้ 1 วัน ชิ้นจะไปต่อในภาพของเมื่อวาน</span>
+        </div>
+      ) : (
+        <Banner habits={habits} logs={logs} today={today} puzzle={puzzle} />
+      )}
 
       {remindBackup && (
         <button type="button" className="backup-remind" onClick={onOpenBackup}>
@@ -313,7 +342,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
           <h2 className="section-title tone-daily">นิสัยทุกวัน</h2>
           <ul className="habit-list tone-daily">
             {daily.map((h) => (
-              <HabitRow key={h.id} habit={h} log={getLog(index, h.id, today)} today={today} week={null} />
+              <HabitRow key={h.id} habit={h} log={getLog(index, h.id, viewDate)} date={viewDate} week={null} />
             ))}
           </ul>
         </>
@@ -322,15 +351,15 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       {weekly.length > 0 && (
         <>
           <h2 className="section-title tone-weekly">เป้าสัปดาห์นี้</h2>
-          <WeekBoard habits={weekly.filter((h) => h.startDate <= today)} index={index} today={today} />
+          <WeekBoard habits={weekly.filter((h) => h.startDate <= viewDate)} index={index} today={viewDate} />
           <ul className="habit-list tone-weekly">
             {weekly.map((h) => (
               <HabitRow
                 key={h.id}
                 habit={h}
-                log={getLog(index, h.id, today)}
-                today={today}
-                week={h.startDate <= today ? weekProgress(h, index, ws, today) : null}
+                log={getLog(index, h.id, viewDate)}
+                date={viewDate}
+                week={h.startDate <= viewDate ? weekProgress(h, index, ws, viewDate) : null}
               />
             ))}
           </ul>
