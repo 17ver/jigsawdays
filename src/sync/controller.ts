@@ -13,6 +13,7 @@ export interface AccountState {
   displayName: string | null;
   memberUntil: string | null; // YYYY-MM-DD
   isMember: boolean;
+  isAdmin: boolean;
   phase: SyncPhase;
   lastSyncedAt: number | null;
   error: string | null;
@@ -25,6 +26,7 @@ let state: AccountState = {
   displayName: null,
   memberUntil: null,
   isMember: false,
+  isAdmin: false,
   phase: 'idle',
   lastSyncedAt: null,
   error: null,
@@ -97,6 +99,9 @@ async function loadProfile() {
   const until = (data?.member_until as string | undefined) ?? null;
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
   set({ memberUntil: until, isMember: !!until && until >= today });
+  // แอดมิน (migration 005) — ถ้ายังไม่ได้รันก็แค่ไม่ใช่แอดมิน
+  const admin = await sb().rpc('is_admin');
+  set({ isAdmin: !admin.error && admin.data === true });
 }
 
 let syncing: Promise<void> | null = null;
@@ -205,7 +210,7 @@ export async function signOut() {
   await detachAccount(remote);
   attached = false;
   await sb().auth.signOut();
-  set({ session: null, memberUntil: null, isMember: false, lastSyncedAt: null, phase: 'idle' });
+  set({ session: null, memberUntil: null, isMember: false, isAdmin: false, lastSyncedAt: null, phase: 'idle' });
 }
 
 /** ลบข้อมูลทั้งหมดบนคลาวด์ (ข้อมูลในเครื่องยังอยู่) แล้วออกจากระบบ */
@@ -218,9 +223,32 @@ export async function deleteCloudData() {
   await db.outbox.clear();
   attached = false;
   await sb().auth.signOut();
-  set({ session: null, memberUntil: null, isMember: false, lastSyncedAt: null, phase: 'idle' });
+  set({ session: null, memberUntil: null, isMember: false, isAdmin: false, lastSyncedAt: null, phase: 'idle' });
 }
 
 export async function pendingCount() {
   return db.outbox.count();
+}
+
+export interface PassCodeRow {
+  code: string;
+  note: string | null;
+  created_at: string;
+  used_at: string | null;
+  used_by_name: string | null;
+  member_until: string | null;
+}
+
+/** แอดมิน: สร้างรหัส Jigsawdays Pro ใช้ครั้งเดียว 1 ปี */
+export async function adminMakeCodes(count: number, note: string): Promise<string[]> {
+  const { data, error } = await sb().rpc('admin_make_pass_codes', { p_count: count, p_note: note });
+  if (error) throw error;
+  return ((data as { code: string }[] | null) ?? []).map((r) => r.code);
+}
+
+/** แอดมิน: รหัสล่าสุดและผู้ใช้ */
+export async function adminListCodes(): Promise<PassCodeRow[]> {
+  const { data, error } = await sb().rpc('admin_list_pass_codes', { p_limit: 300 });
+  if (error) throw error;
+  return (data as PassCodeRow[] | null) ?? [];
 }

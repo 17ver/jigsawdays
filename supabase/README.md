@@ -19,3 +19,12 @@ Table Editor → `member_codes` → Insert row: `code` = รหัสใหม�
 - ดูรหัสที่ยังไม่ถูกใช้: `select code, note from public.pass_codes where used_by is null order by created_at;`
 - รหัสใช้ได้ครั้งเดียว กรอกแล้วได้ 365 วันนับจากวันกรอก (ถ้ายังไม่หมดอายุ จะต่อจากวันหมดอายุเดิม)
 - รหัสรายเดือนแบบเดิม (`member_codes`) ยังใช้ได้
+
+## หน้าแอดมินในแอป (migration 005)
+สร้าง/ดูรหัสได้จากแอปเลย ไม่ต้องเข้า SQL Editor: Sync & Share → ปุ่ม "🔑 หน้าแอดมิน: สร้างรหัส Pro" (เห็นเฉพาะแอดมิน)
+1. รัน `005_admin.sql` ใน SQL Editor
+2. ตั้งตัวเองเป็นแอดมินครั้งเดียว (ต้องล็อกอิน LINE ในแอปมาก่อน):
+   `insert into public.admins (user_id) select user_id from public.profiles where display_name = 'ชื่อ LINE ของหมอ';`
+   (เช็กก่อนด้วย `select user_id, display_name from public.profiles;`)
+3. เปิดแอปใหม่ ปุ่มแอดมินจะขึ้นในการ์ด Jigsawdays Pro
+หน้าแอดมินเห็นแค่รหัส หมายเหตุ ชื่อ LINE ของคนที่ใช้ และวันหมดอายุ ไม่เห็นนิสัย/ไดอารี่ของใคร

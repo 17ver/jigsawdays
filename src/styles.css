@@ -2082,3 +2082,83 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 .privacy-note {
   margin-top: 14px;
 }
+
+/* หน้าแอดมิน: รหัส Pro */
+.admin-open {
+  width: 100%;
+  margin-top: 4px;
+}
+.admin-card .card-title {
+  margin-bottom: 10px;
+}
+.admin-kind {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.admin-kind button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid #b9dfe1;
+  border-radius: 12px;
+  background: #fff;
+  color: #1f4e57;
+  font-family: var(--font-head);
+  font-size: 15px;
+  cursor: pointer;
+}
+.admin-kind button[aria-checked='true'],
+.admin-kind button[aria-selected='true'] {
+  background: #1f4e57;
+  border-color: #1f4e57;
+  color: #fff;
+}
+.admin-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.admin-make {
+  width: 100%;
+  margin-top: 12px;
+}
+.admin-fresh {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #fdf0cc;
+}
+.admin-code {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #3d2c00;
+  text-align: center;
+}
+.admin-code.small {
+  display: block;
+  font-size: 17px;
+  text-align: left;
+}
+.admin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.admin-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid #e3eeee;
+}
+.admin-meta {
+  display: block;
+  font-size: 13px;
+  color: #4a5a5c;
+}
