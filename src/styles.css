@@ -902,3 +902,19 @@ fieldset.field legend {
   border-color: var(--water);
   color: #fff;
 }
+
+/* iOS Safari: ช่องวันที่มีความกว้างในตัวเอง ทำให้ล้นจอ — บังคับให้พอดีกล่อง */
+input[type='date'].text-input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  color: var(--ink);
+}
+
+input[type='date'].text-input::-webkit-date-and-time-value {
+  text-align: left;
+}
