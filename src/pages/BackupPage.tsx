@@ -77,7 +77,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
 
   return (
     <main className="page">
-      <header className="page-head">
+      <header className="page-head sub-head">
         <button type="button" className="back-btn" onClick={onBack}>
           ‹ กลับ
         </button>
