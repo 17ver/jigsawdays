@@ -114,6 +114,12 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
     <section>
       <header className="page-head">
         <div>
+          <p className="brand">
+            <img src="./icon.svg" alt="" width="28" height="28" />
+            <span>
+              Jigsaw<span className="brand-days">days</span>
+            </span>
+          </p>
           <p className="page-date">{formatThaiDate(today)}</p>
           <h1>วันนี้</h1>
         </div>
