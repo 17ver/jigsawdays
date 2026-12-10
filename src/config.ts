@@ -6,3 +6,6 @@ export const SUPABASE_ANON_KEY = 'sb_publishable_UEKb-ZZmnU6vFFD7XiLSWg_ftpTsN9o
 export const LINE_PROVIDER = 'custom:line';
 
 export const cloudEnabled = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+/** ลิงก์สมัครเมมเบอร์ช่อง YouTube Nosickhandup ของสัปปายะ (หน้า /join ของช่อง) — ว่าง = ซ่อนปุ่มสมัคร */
+export const YOUTUBE_JOIN_URL = 'https://www.youtube.com/@Nosickhandup/join';
