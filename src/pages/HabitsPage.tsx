@@ -357,7 +357,7 @@ export function HabitsPage() {
           <h1>นิสัย</h1>
         </div>
         <span className="habits-jigsaw">
-          <Jigsaw size={size} slots={Array.from({ length: size * size }, (_, i) => (i < count ? 'todo' : 'spare'))} px={64} label={`จิ๊กซอว์ ${size}×${size}`} />
+          <Jigsaw size={size} slots={Array.from({ length: size * size }, (_, i) => (i < count ? 'todo' : 'spare'))} px={64} still label={`จิ๊กซอว์ ${size}×${size}`} />
         </span>
       </header>
 

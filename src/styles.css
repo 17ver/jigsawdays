@@ -918,3 +918,73 @@ input[type='date'].text-input {
 input[type='date'].text-input::-webkit-date-and-time-value {
   text-align: left;
 }
+
+/* ---------- จิ๊กซอว์: ชิ้นเด้งลงช่อง + ฉลองเมื่อครบภาพ ---------- */
+.jig-piece {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.jig-piece.pop {
+  animation: jig-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes jig-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-28%) scale(1.25) rotate(-10deg);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.jig-glow {
+  opacity: 0.9;
+  animation: jig-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes jig-glow {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.jig-confetti > * {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: jig-burst 1.2s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes jig-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1) rotate(200deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jig-piece.pop,
+  .jig-glow,
+  .jig-confetti > * {
+    animation: none;
+  }
+  .jig-confetti {
+    display: none;
+  }
+}
