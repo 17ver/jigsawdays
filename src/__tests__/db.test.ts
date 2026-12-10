@@ -99,6 +99,15 @@ describe('จัดการนิสัย', () => {
     expect(await db.habits.count()).toBe(9);
   });
 
+  it('นับแยกกลุ่ม: ทุกวันเต็ม 9 แล้วยังเพิ่มรายสัปดาห์ได้อีก 4', async () => {
+    for (let i = 0; i < 9; i++) await saveHabit(mk(i), db);
+    for (let i = 10; i < 14; i++) await saveHabit({ ...mk(i), weeklyTarget: 3 }, db);
+    await expect(saveHabit({ ...mk(14), weeklyTarget: 2 }, db)).rejects.toThrow(/รายสัปดาห์ตั้งได้สูงสุด 4/);
+    // เปลี่ยนนิสัยทุกวันเป็นรายสัปดาห์ ไม่ได้เพราะกลุ่มรายสัปดาห์เต็ม
+    await expect(saveHabit({ ...mk(0), weeklyTarget: 3 }, db)).rejects.toBeInstanceOf(HabitLimitError);
+    expect(await db.habits.count()).toBe(13);
+  });
+
   it('ลบนิสัยแล้วบันทึกการทำของนิสัยนั้นหายด้วย และส่งขึ้นซิงก์', async () => {
     await saveHabit(mk(0), db);
     await saveHabit(mk(1), db);
