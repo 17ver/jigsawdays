@@ -14,7 +14,7 @@ export default defineConfig({
       manifest: {
         name: 'Jigsawdays',
         short_name: 'Jigsawdays',
-        description: 'บันทึกนิสัยทีละชิ้น ต่อเป็นจิ๊กซอว์ของตัวเอง',
+        description: 'บันทึกนิสัยทีละชิ้น ต่อเป็นจิ๊กซอว์ของตัวเอง — by Sappaya',
         lang: 'th',
         theme_color: '#666333',
         background_color: '#EAF6F6',

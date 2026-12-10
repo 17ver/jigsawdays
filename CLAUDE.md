@@ -11,10 +11,12 @@
 
 ## Stack (ห้ามเปลี่ยนโดยไม่ถามก่อน)
 - Vite + React + TypeScript, PWA ด้วย vite-plugin-pwa (ติดตั้งลงหน้าจอ iPhone/Android/คอม ได้)
-- เก็บข้อมูลในเครื่อง (local-first) ด้วย IndexedDB (Dexie) — ยังไม่มี backend/ล็อกอินใน MVP
+- เก็บข้อมูลในเครื่อง (local-first) ด้วย IndexedDB (Dexie) — ใช้ได้ฟรีไม่ต้องล็อกอิน
+- ซิงก์ข้ามเครื่อง **เฉพาะเมมเบอร์** (หมอนัทอนุมัติ 2026-12-10): Supabase + ล็อกอิน LINE (Custom OIDC `custom:line`) + รหัสเมมเบอร์ YouTube รายเดือน (`member_codes`) — ดู `supabase/README.md`, โค้ด `src/sync/` (engine = outbox + อันล่าสุดชนะตาม client_ts), ค่าเชื่อมต่อ `src/config.ts` (ว่าง = ปิดระบบคลาวด์)
+- ทุกการเขียนข้อมูลต้องเรียก `track()` ใน transaction เดียวกัน (รวมตาราง `outbox`) เพื่อให้ซิงก์ได้
 - ต้องมีปุ่ม ส่งออก/นำเข้า JSON เพื่อสำรองข้อมูล (เบราว์เซอร์อาจล้างข้อมูลได้)
 - เรียก `navigator.storage.persist()` ตอนเปิดแอปครั้งแรก เพื่อลดโอกาสเบราว์เซอร์ล้างข้อมูล
-- ไม่ใส่ analytics, ไม่ส่งข้อมูลผู้ใช้ออกนอกเครื่อง
+- ไม่ใส่ analytics; ข้อมูลออกนอกเครื่องเฉพาะเมมเบอร์ที่ยินยอม PDPA แล้ว (`public/privacy.html`)
 - Deploy: GitHub Pages ผ่าน GitHub Actions (`.github/workflows/deploy.yml`) ทุกครั้งที่ merge เข้า main → https://jigsawdays.com (โดเมนจดที่ Cloudflare, DNS ชี้ไป GitHub Pages; ตั้ง Custom domain ใน Settings → Pages ไม่ต้องมีไฟล์ CNAME เพราะ deploy ด้วย Actions) — build ใช้ `base: './'` จึงใช้ได้ทั้งที่รากโดเมนและใต้ path
 
 ## กฎการนับ (สำคัญ ห้ามแก้เอง)
@@ -60,7 +62,7 @@
 - ทั้งหมดนี้ไม่ส่งข้อมูลออกนอกเครื่องโดยแอปเอง ผู้ใช้เป็นคนเลือกปลายทางเก็บไฟล์
 
 ## ไม่อยู่ใน MVP (ห้ามทำก่อนถูกสั่ง)
-ซิงค์ข้ามเครื่อง/ล็อกอิน, แจ้งเตือน push, สถิติขั้นสูง, ธีมมืด, หลายภาษา
+แจ้งเตือน push, สถิติขั้นสูง, ธีมมืด, หลายภาษา
 
 ## วิธีทำงาน
 - คำสั่ง: `npm run dev` / `npm test` / `npm run build`
