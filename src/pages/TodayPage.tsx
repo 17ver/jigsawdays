@@ -195,7 +195,7 @@ function HabitRow({
             {isShort
               ? 'ทำแบบสั้นแล้ว · กดเพื่อยกเลิก'
               : habit.miniVersion
-                ? `ทำแค่: ${habit.miniVersion}`
+                ? `หากไม่ไหว: ${habit.miniVersion}`
                 : 'ทำแบบสั้น (2 นาที)'}
           </button>
           {week && status === 'not-yet' ? (
