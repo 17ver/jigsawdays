@@ -233,6 +233,10 @@ export interface PassCodeRow {
   used_at: string | null;
   used_by_name: string | null;
   member_until: string | null;
+  /** รหัสทดลองใช้ร่วมทั้งห้อง (migration 006) */
+  shared?: boolean;
+  redeem_until?: string | null;
+  uses?: number;
 }
 
 // แอดมิน: เข้าด้วยชื่อผู้ใช้+รหัสผ่าน (ตรวจที่เซิร์ฟเวอร์, migration 005) ได้ token 12 ชม. เก็บใน sessionStorage
@@ -263,13 +267,14 @@ function needToken(): string {
   return t;
 }
 
-/** แอดมิน: สร้างรหัส Jigsawdays Pro ใช้ครั้งเดียว 1 ปี */
-export async function adminMakeCodes(count: number, note: string, days: 30 | 365 = 365): Promise<string[]> {
+/** แอดมิน: สร้างรหัส Jigsawdays Pro — 365 วัน = ใช้ครั้งเดียว; 30 วัน = 1 รหัสใช้ร่วมทั้งห้อง กรอกได้ภายใน openDays วัน */
+export async function adminMakeCodes(count: number, note: string, days: 30 | 365 = 365, openDays = 7): Promise<string[]> {
   const { data, error } = await sb().rpc('admin_make_pass_codes', {
     p_token: needToken(),
     p_count: count,
     p_note: note,
     p_days: days,
+    ...(days === 30 ? { p_open_days: openDays } : {}),
   });
   if (error) throw error;
   return ((data as { code: string }[] | null) ?? []).map((r) => r.code);
