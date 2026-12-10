@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  // ใช้ path แบบ relative เพื่อให้ deploy ใต้โฟลเดอร์ย่อยได้ (เช่น GitHub Pages /jigsawme/)
+  // ใช้ path แบบ relative เพื่อให้ deploy ใต้โฟลเดอร์ย่อยได้ (GitHub Pages /jigsawme/ หรือโดเมนของตัวเองที่ราก)
   base: './',
   plugins: [
     react(),
@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Jigsawme',
-        short_name: 'Jigsawme',
+        name: 'Jigsawdays',
+        short_name: 'Jigsawdays',
         description: 'บันทึกนิสัยทีละชิ้น ต่อเป็นจิ๊กซอว์ของตัวเอง',
         lang: 'th',
         theme_color: '#666333',
