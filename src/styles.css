@@ -860,7 +860,7 @@ button:disabled {
 
 fieldset.field {
   border: none;
-  margin: 0;
+  margin: 0 0 12px;
   padding: 0;
   min-width: 0;
 }
@@ -868,4 +868,37 @@ fieldset.field {
 fieldset.field legend {
   padding: 0;
   margin-bottom: 6px;
+}
+
+/* ---------- ตัวอย่างให้แตะเลือกในฟอร์มนิสัย ---------- */
+.optional-tag {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: 4px;
+}
+
+.suggest-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.suggest-chip {
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1.5px solid var(--teal);
+  background: #f1fafa;
+  color: #22545e;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 4px 12px;
+}
+
+.suggest-chip[aria-pressed='true'] {
+  background: var(--water);
+  border-color: var(--water);
+  color: #fff;
 }
