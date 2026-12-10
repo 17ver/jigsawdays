@@ -741,3 +741,131 @@ button:disabled {
   border-radius: 14px;
   background: var(--olive);
 }
+
+/* ---------- นิสัยรายสัปดาห์ + ชิ้นทอง ---------- */
+.head-right:has(.gold-count) {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.gold-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 13px;
+  color: #5c4310;
+  background: #fdf0cc;
+  border: 1.5px solid var(--gold);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.gold-count svg {
+  color: var(--brown);
+}
+
+.banner-gold {
+  background: linear-gradient(135deg, #fde6a3, #fdf0cc);
+  border-left-color: var(--brown);
+}
+
+.week-meter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 2px;
+}
+
+.week-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1.5px dashed #9fb8b8;
+  background: #fff;
+}
+
+.week-dot.on {
+  border: 1.5px solid var(--water);
+  background: var(--teal);
+}
+
+.week-meter.met .week-dot.on {
+  background: var(--gold);
+  border-color: var(--brown);
+}
+
+.week-dot.extra.on {
+  background: #fdf0cc;
+  border-style: solid;
+  border-color: var(--gold);
+}
+
+.week-meter-text {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--water);
+}
+
+.week-meter.met .week-meter-text {
+  color: #7a4a20;
+}
+
+.chip-rest {
+  color: var(--muted);
+  border-style: dashed;
+}
+
+.freq-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.freq-btn {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 15px;
+  padding: 6px 12px;
+}
+
+.freq-btn[aria-pressed='true'] {
+  background: var(--water);
+  border-color: var(--water);
+  color: #fff;
+}
+
+.freq-tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5c4310;
+  background: #fdf0cc;
+  border-radius: 999px;
+  padding: 1px 8px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+fieldset.field {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+fieldset.field legend {
+  padding: 0;
+  margin-bottom: 6px;
+}

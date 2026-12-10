@@ -124,3 +124,22 @@ describe('จัดการนิสัย', () => {
     expect((await db.meta.get(META.identity))?.value).toBe('นอนให้พอ');
   });
 });
+
+describe('ไฟล์สำรอง: เป้ารายสัปดาห์', () => {
+  it('เก็บ weeklyTarget ไว้ และไม่รับค่าที่ผิด', () => {
+    const f = parseBackup(
+      JSON.stringify({
+        app: 'jigsawdays',
+        version: 1,
+        data: {
+          habits: [
+            { id: 'a', name: 'ออกกำลังกาย', startDate: '2026-12-01', weeklyTarget: 3 },
+            { id: 'b', name: 'x', startDate: '2026-12-01', weeklyTarget: 9 },
+          ],
+        },
+      }),
+    );
+    expect(f.data.habits[0].weeklyTarget).toBe(3);
+    expect(f.data.habits[1].weeklyTarget).toBeUndefined();
+  });
+});

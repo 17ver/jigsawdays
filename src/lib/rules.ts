@@ -1,5 +1,5 @@
 // กฎการนับของ Jigsawdays — ฟังก์ชันล้วน แยกจาก UI/ฐานข้อมูล (ดู CLAUDE.md "กฎการนับ")
-import { addDays, daysInclusive, weekDays, type ISODate } from './dates';
+import { addDays, daysInclusive, weekDays, weekStartOf, type ISODate } from './dates';
 import type { DayStatus, Habit, HabitLog, LogKind } from './types';
 
 /** แบบเต็มหรือแบบ 2 นาที = ได้ 1 ชิ้นเท่ากัน */
@@ -12,6 +12,16 @@ export function piecesFor(log: HabitLog | undefined): 0 | 1 {
   return log && isDoneKind(log.kind) ? 1 : 0;
 }
 
+/** ตั้งเป้ารายสัปดาห์ได้ 1–6 ครั้ง (7 = ทุกวัน ใช้นิสัยแบบปกติ) */
+export const MIN_WEEKLY_TARGET = 1;
+export const MAX_WEEKLY_TARGET = 6;
+
+/** นิสัยรายสัปดาห์ = มีเป้า 1–6 ครั้ง/สัปดาห์ */
+export function isWeekly(habit: Pick<Habit, 'weeklyTarget'>): boolean {
+  const t = habit.weeklyTarget;
+  return typeof t === 'number' && t >= MIN_WEEKLY_TARGET && t <= MAX_WEEKLY_TARGET;
+}
+
 /**
  * สถานะรายวันของนิสัย
  * - ก่อนวันเริ่ม → before-start
@@ -19,9 +29,10 @@ export function piecesFor(log: HabitLog | undefined): 0 | 1 {
  * - กดข้ามไว้ → skipped
  * - วันนี้หรืออนาคตที่ยังไม่ทำ → not-yet (วันนี้ที่ยังไม่ทำไม่ใช่ "ข้าม")
  * - วันที่ผ่านไปแล้วและไม่ได้ทำ → skipped
+ *   ยกเว้นนิสัยรายสัปดาห์ → rest (วันพัก ไม่ใช่การพลาด วัดผลกันที่เป้าของสัปดาห์)
  */
 export function dayStatus(
-  habit: Pick<Habit, 'startDate'>,
+  habit: Pick<Habit, 'startDate' | 'weeklyTarget'>,
   date: ISODate,
   today: ISODate,
   log: HabitLog | undefined,
@@ -30,7 +41,63 @@ export function dayStatus(
   if (log && isDoneKind(log.kind)) return 'done';
   if (log?.kind === 'skipped') return 'skipped';
   if (date >= today) return 'not-yet';
-  return 'skipped';
+  return isWeekly(habit) ? 'rest' : 'skipped';
+}
+
+export interface WeekProgress {
+  /** จำนวนวันที่ทำแล้วในสัปดาห์ (ถึงวันนี้) */
+  done: number;
+  /** เป้าของสัปดาห์นี้ (ถ้าเริ่มกลางสัปดาห์ เป้าไม่เกินจำนวนวันที่เหลือ) */
+  target: number;
+  /** ครบเป้า = ได้ชิ้นทอง */
+  met: boolean;
+  /** วันที่ยังทำได้ในสัปดาห์ นับวันนี้ด้วยถ้ายังไม่ได้ทำ */
+  daysLeft: number;
+}
+
+/**
+ * ความคืบหน้าของนิสัยรายสัปดาห์ในสัปดาห์ที่เริ่ม weekStart
+ * - นับวันที่ทำ (เต็มหรือ 2 นาที) วันละไม่เกิน 1 ครั้ง ไม่นับก่อนวันเริ่ม/อนาคต
+ * - เป้า = min(เป้าที่ตั้ง, จำนวนวันในสัปดาห์ตั้งแต่วันเริ่มนิสัย)
+ */
+export function weekProgress(
+  habit: Pick<Habit, 'id' | 'startDate' | 'weeklyTarget'>,
+  logs: HabitLog[] | Map<string, HabitLog>,
+  weekStart: ISODate,
+  today: ISODate,
+): WeekProgress {
+  const index = logs instanceof Map ? logs : indexLogs(logs);
+  const days = weekDays(weekStart);
+  const goal = isWeekly(habit) ? habit.weeklyTarget! : 7;
+  const from = habit.startDate > days[0] ? habit.startDate : days[0];
+  const target = Math.min(goal, daysInclusive(from, days[6]));
+  let done = 0;
+  let daysLeft = 0;
+  for (const d of days) {
+    if (d < habit.startDate) continue;
+    const isDone = d <= today && isDoneKind(getLog(index, habit.id, d)?.kind);
+    if (isDone) done++;
+    else if (d >= today) daysLeft++;
+  }
+  return { done, target, met: target > 0 && done >= target, daysLeft };
+}
+
+/**
+ * ชิ้นทอง = รางวัลพิเศษเมื่อทำนิสัยรายสัปดาห์ครบเป้าของสัปดาห์นั้น (สัปดาห์ละ 1 ชิ้นต่อนิสัย)
+ * นับทุกสัปดาห์ตั้งแต่เริ่มนิสัยจนถึงสัปดาห์นี้ — คำนวณจาก log ไม่ต้องเก็บแยก
+ */
+export function goldPieces(habits: Pick<Habit, 'id' | 'startDate' | 'weeklyTarget'>[], logs: HabitLog[], today: ISODate): number {
+  const index = indexLogs(logs);
+  let gold = 0;
+  for (const h of habits) {
+    if (!isWeekly(h)) continue;
+    const weeks = new Set<string>();
+    for (const l of logs) {
+      if (l.habitId === h.id && isDoneKind(l.kind) && l.date >= h.startDate && l.date <= today) weeks.add(weekStartOf(l.date));
+    }
+    for (const w of weeks) if (weekProgress(h, index, w, today).met) gold++;
+  }
+  return gold;
 }
 
 export type ToggleResult = { action: 'put'; kind: LogKind } | { action: 'delete' };
@@ -79,7 +146,7 @@ export function getLog(index: Map<string, HabitLog>, habitId: string, date: ISOD
 
 /** คะแนนรายสัปดาห์ "ต่อจิ๊กซอว์ได้ X จาก Y ชิ้น" */
 export function weeklyScore(
-  habits: Pick<Habit, 'id' | 'startDate'>[],
+  habits: Pick<Habit, 'id' | 'startDate' | 'weeklyTarget'>[],
   logs: HabitLog[],
   weekStart: ISODate,
   today: ISODate,
@@ -91,6 +158,13 @@ export function weeklyScore(
   let pieces = 0;
   let possible = 0;
   for (const h of habits) {
+    if (isWeekly(h)) {
+      // นิสัยรายสัปดาห์: ตัวหาร = เป้าของสัปดาห์ ทำเกินเป้าไม่ทำให้เกิน 100%
+      const p = weekProgress(h, index, weekStart, today);
+      possible += p.target;
+      pieces += Math.min(p.done, p.target);
+      continue;
+    }
     possible += denominatorFor(h, from, to, today);
     for (const d of days) {
       if (d < h.startDate || d > today) continue; // ไม่นับก่อนเริ่ม/อนาคต
@@ -108,6 +182,7 @@ export function totalPieces(logs: HabitLog[]): number {
 /**
  * "never miss twice": นิสัยที่เมื่อวานพลาด และวันนี้ยังไม่ได้ทำ
  * ใช้ชวนให้ทำแบบ 2 นาทีวันนี้ เพื่อไม่พลาดสองวันติด
+ * (นิสัยรายสัปดาห์ไม่นับ เพราะวันที่ไม่ได้ทำคือวันพัก)
  */
 export function habitsAtRiskOfMissingTwice(
   habits: Habit[],
@@ -117,6 +192,7 @@ export function habitsAtRiskOfMissingTwice(
   const index = indexLogs(logs);
   const yesterday = addDays(today, -1);
   return habits.filter((h) => {
+    if (isWeekly(h)) return false;
     const y = dayStatus(h, yesterday, today, getLog(index, h.id, yesterday));
     const t = dayStatus(h, today, today, getLog(index, h.id, today));
     return y === 'skipped' && t !== 'done';
@@ -133,12 +209,32 @@ export function gridSizeFor(habitCount: number): 1 | 2 | 3 {
   return 3;
 }
 
-/** ชิ้นจิ๊กซอว์ของวัน: done = ต่อแล้ว, todo = ยังไม่ได้ต่อ, spare = ช่องเกิน (ไม่มีนิสัย ไม่นับ) */
-export type PuzzleSlot = 'done' | 'todo' | 'spare';
+/**
+ * นิสัยรายสัปดาห์ที่ต้องทำทุกวันที่เหลือถึงจะครบเป้า และวันนี้ยังไม่ได้ทำ
+ * ใช้ชวนเบา ๆ ว่า "วันนี้ทำแบบ 2 นาทีก็นับ"
+ */
+export function weeklyHabitsNeedingToday(habits: Habit[], logs: HabitLog[], today: ISODate): Habit[] {
+  const index = indexLogs(logs);
+  const ws = weekStartOf(today);
+  return habits.filter((h) => {
+    if (!isWeekly(h) || h.startDate > today) return false;
+    if (isDoneKind(getLog(index, h.id, today)?.kind)) return false;
+    const p = weekProgress(h, index, ws, today);
+    return !p.met && p.target - p.done >= p.daysLeft && p.daysLeft > 0;
+  });
+}
+
+/**
+ * ชิ้นจิ๊กซอว์ของวัน:
+ * done = ต่อแล้ว, todo = ยังไม่ได้ต่อ, spare = ช่องเกิน (ไม่มีนิสัย ไม่นับ),
+ * rest = นิสัยรายสัปดาห์ที่วันนี้ยังไม่ได้ทำ (ไม่นับในภาพวันนี้ วันพักจึงไม่ทำให้ภาพไม่ครบ),
+ * gold = นิสัยรายสัปดาห์ที่ทำวันนี้และสัปดาห์นี้ครบเป้าแล้ว (ชิ้นทอง)
+ */
+export type PuzzleSlot = 'done' | 'todo' | 'spare' | 'rest' | 'gold';
 
 /**
  * ภาพจิ๊กซอว์ของวัน — นิสัยละ 1 ชิ้นตามลำดับ (สูงสุด 9)
- * ตัวหารของวันนี้ = จำนวนนิสัยทั้งหมด (ช่องเกินไม่นับ)
+ * ตัวหารของวันนี้ = นิสัยทุกวันทั้งหมด + นิสัยรายสัปดาห์ที่ทำวันนั้น (ช่องเกิน/วันพักไม่นับ)
  */
 export function dailyPuzzle(
   habits: Habit[],
@@ -150,11 +246,19 @@ export function dailyPuzzle(
   const inPuzzle = habits.slice(0, MAX_HABITS);
   const size = gridSizeFor(inPuzzle.length);
   const slots: PuzzleSlot[] = [];
+  const ws = weekStartOf(date);
   for (let i = 0; i < size * size; i++) {
     const h = inPuzzle[i];
-    if (!h) slots.push('spare');
-    else slots.push(dayStatus(h, date, today, getLog(index, h.id, date)) === 'done' ? 'done' : 'todo');
+    if (!h) {
+      slots.push('spare');
+      continue;
+    }
+    const isDone = dayStatus(h, date, today, getLog(index, h.id, date)) === 'done';
+    if (!isWeekly(h)) slots.push(isDone ? 'done' : 'todo');
+    else if (!isDone) slots.push('rest');
+    else slots.push(weekProgress(h, index, ws, date).met ? 'gold' : 'done');
   }
-  const done = slots.filter((s) => s === 'done').length;
-  return { size, slots, done, total: inPuzzle.length };
+  const done = slots.filter((s) => s === 'done' || s === 'gold').length;
+  const total = slots.filter((s) => s !== 'spare' && s !== 'rest').length;
+  return { size, slots, done, total };
 }
