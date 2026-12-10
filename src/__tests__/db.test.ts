@@ -119,6 +119,16 @@ describe('จัดการนิสัย', () => {
     expect((await db.habits.orderBy('order').toArray()).map((h) => h.id)).toEqual(['x0', 'x2', 'x1']);
   });
 
+  it('เลื่อนลำดับภายในกลุ่มเดียวกัน (ทุกวัน/รายสัปดาห์)', async () => {
+    await saveHabit(mk(0), db);
+    await saveHabit({ ...mk(1), weeklyTarget: 3 }, db);
+    await saveHabit(mk(2), db);
+    await moveHabit('x2', -1, db); // ข้ามนิสัยรายสัปดาห์ ไปสลับกับ x0
+    expect((await db.habits.orderBy('order').toArray()).map((h) => h.id)).toEqual(['x2', 'x1', 'x0']);
+    await moveHabit('x1', 1, db); // ไม่มีนิสัยรายสัปดาห์อื่น → ไม่ขยับ
+    expect((await db.habits.orderBy('order').toArray()).map((h) => h.id)).toEqual(['x2', 'x1', 'x0']);
+  });
+
   it('แก้ตัวตนได้ และตัดช่องว่าง', async () => {
     await setIdentity('  นอนให้พอ  ', db);
     expect((await db.meta.get(META.identity))?.value).toBe('นอนให้พอ');

@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { todayISO, type ISODate } from '../lib/dates';
-import { MAX_HABITS, toggle } from '../lib/rules';
+import { isWeekly, MAX_HABITS, toggle } from '../lib/rules';
 import type { Diary, Habit, HabitLog, WeeklyReflection } from '../lib/types';
 
 export interface Meta {
@@ -203,13 +203,16 @@ export async function deleteHabit(habitId: string, database: JigsawDB = db) {
   });
 }
 
-/** เลื่อนลำดับนิสัยขึ้น (-1) หรือลง (+1) */
+/** เลื่อนลำดับนิสัยขึ้น (-1) หรือลง (+1) ภายในกลุ่มเดียวกัน */
 export async function moveHabit(habitId: string, dir: -1 | 1, database: JigsawDB = db) {
   await database.transaction('rw', database.habits, database.outbox, async () => {
     const list = await database.habits.orderBy('order').toArray();
     const i = list.findIndex((h) => h.id === habitId);
-    const j = i + dir;
-    if (i < 0 || j < 0 || j >= list.length) return;
+    if (i < 0) return;
+    // เลื่อนภายในกลุ่มเดียวกัน (ทุกวัน / รายสัปดาห์) เพราะหน้า นิสัย แสดงแยกกลุ่ม
+    let j = i + dir;
+    while (j >= 0 && j < list.length && isWeekly(list[j]) !== isWeekly(list[i])) j += dir;
+    if (j < 0 || j >= list.length) return;
     [list[i], list[j]] = [list[j], list[i]];
     for (let k = 0; k < list.length; k++) {
       if (list[k].order !== k) {

@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect, useState } from 'react';
 import { db, META, pressHabit } from '../db/db';
 import { Jigsaw } from '../components/Jigsaw';
 import { addDays, formatThaiDate, weekStartOf } from '../lib/dates';
@@ -120,8 +121,7 @@ function WeekBoard({ habits, index, today }: { habits: Habit[]; index: Map<strin
                 </span>
               </div>
               <Jigsaw
-                rows={1}
-                cols={Math.max(1, slots.length)}
+                layout={[Math.max(1, slots.length)]}
                 slots={slots.length ? slots : ['spare']}
                 px={Math.max(1, slots.length) * 40}
                 color={WEEK_COLORS[k % WEEK_COLORS.length]}
@@ -199,6 +199,17 @@ function HabitRow({
 
 export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const today = useToday();
+  // แถบจิ๊กซอว์ค้างด้านบน: โชว์เมื่อการ์ดตัวตน (ภาพวันนี้) เลื่อนพ้นจอ
+  const [cardEl, setCardEl] = useState<HTMLDivElement | null>(null);
+  const [cardHidden, setCardHidden] = useState(false);
+  useEffect(() => {
+    if (!cardEl || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setCardHidden(!e.isIntersecting && e.boundingClientRect.top < 0), {
+      threshold: 0,
+    });
+    io.observe(cardEl);
+    return () => io.disconnect();
+  }, [cardEl]);
   const habits = useLiveQuery(() => db.habits.orderBy('order').toArray(), []);
   const logs = useLiveQuery(() => db.logs.toArray(), []);
   const identity = useLiveQuery(() => db.meta.get(META.identity), []);
@@ -262,7 +273,23 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
         </div>
       </header>
 
-      <div className="identity-card">
+      <button
+        type="button"
+        className={`sticky-puzzle${cardHidden ? ' show' : ''}`}
+        aria-hidden={!cardHidden}
+        tabIndex={cardHidden ? 0 : -1}
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        aria-label={`ภาพวันนี้ ต่อได้ ${puzzle.done} จาก ${puzzle.total} ชิ้น แตะเพื่อขึ้นไปด้านบน`}
+      >
+        <Jigsaw layout={puzzle.layout} slots={puzzle.slots} px={52} label="" />
+        <span className="sticky-puzzle-text">
+          <strong>ภาพวันนี้ {puzzle.done}/{puzzle.total}</strong>
+          <span>{puzzle.total > 0 && puzzle.done === puzzle.total ? 'ครบภาพแล้ว' : 'ต่อไปเรื่อย ๆ'}</span>
+        </span>
+        {gold > 0 && <span className="sticky-gold">★ {gold}</span>}
+      </button>
+
+      <div className="identity-card" ref={setCardEl}>
         <div className="identity-text">
           <span className="identity-label">ฉันคือคนที่</span>
           <strong>{typeof identity?.value === 'string' ? identity.value : 'ตั้งตัวตนของคุณ'}</strong>
@@ -270,7 +297,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
             {puzzle.total > 0 ? `ภาพวันนี้ ต่อได้ ${puzzle.done} จาก ${puzzle.total} ชิ้น` : 'ยังไม่มีนิสัยทุกวัน'}
           </span>
         </div>
-        <Jigsaw size={puzzle.size} slots={puzzle.slots} />
+        <Jigsaw layout={puzzle.layout} slots={puzzle.slots} />
       </div>
 
       <Banner habits={habits} logs={logs} today={today} puzzle={puzzle} />

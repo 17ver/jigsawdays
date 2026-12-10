@@ -202,11 +202,26 @@ export function habitsAtRiskOfMissingTwice(
 /** ตั้งนิสัยได้สูงสุด 9 อย่าง (จิ๊กซอว์ใหญ่สุด 3×3) */
 export const MAX_HABITS = 9;
 
-/** ขนาดจิ๊กซอว์ของวัน: 1 นิสัย = 1×1, 2–4 = 2×2, 5–9 = 3×3 */
-export function gridSizeFor(habitCount: number): 1 | 2 | 3 {
-  if (habitCount <= 1) return 1;
-  if (habitCount <= 4) return 2;
-  return 3;
+/**
+ * รูปภาพจิ๊กซอว์ของวันตามจำนวนชิ้น = จำนวนชิ้นในแต่ละแถว (บนลงล่าง)
+ * ภาพสมบูรณ์ในตัวทุกจำนวน ไม่มีช่องว่าง (หมอนัทขอ 2026-12-10):
+ * แถวที่มีชิ้นน้อยกว่า ชิ้นจะกว้างขึ้นให้เต็มแถว
+ */
+const PUZZLE_LAYOUTS: Record<number, number[]> = {
+  1: [1],
+  2: [2],
+  3: [1, 2],
+  4: [2, 2],
+  5: [2, 3],
+  6: [3, 3],
+  7: [2, 3, 2],
+  8: [3, 2, 3],
+  9: [3, 3, 3],
+};
+
+export function puzzleLayout(pieceCount: number): number[] {
+  const n = Math.min(Math.max(pieceCount, 1), MAX_HABITS);
+  return PUZZLE_LAYOUTS[n];
 }
 
 /**
@@ -235,25 +250,23 @@ export type PuzzleSlot = 'done' | 'todo' | 'spare' | 'rest' | 'gold';
 /**
  * ภาพจิ๊กซอว์ของวัน — เฉพาะนิสัยทุกวัน นิสัยละ 1 ชิ้นตามลำดับ (สูงสุด 9)
  * นิสัยรายสัปดาห์แยกไปต่อภาพของสัปดาห์ (weeklyStrip) จึงไม่ทำให้ภาพวันนี้ไม่ครบ
- * ตัวหารของวันนี้ = จำนวนนิสัยทุกวัน (ช่องเกินไม่นับ)
+ * ตัวหารของวันนี้ = จำนวนนิสัยทุกวัน; รูปภาพตาม puzzleLayout (ไม่มีช่องเกิน)
  */
 export function dailyPuzzle(
   habits: Habit[],
   logs: HabitLog[] | Map<string, HabitLog>,
   date: ISODate,
   today: ISODate,
-): { size: 1 | 2 | 3; slots: PuzzleSlot[]; done: number; total: number } {
+): { layout: number[]; slots: PuzzleSlot[]; done: number; total: number } {
   const index = logs instanceof Map ? logs : indexLogs(logs);
   const inPuzzle = habits.filter((h) => !isWeekly(h)).slice(0, MAX_HABITS);
-  const size = gridSizeFor(inPuzzle.length);
-  const slots: PuzzleSlot[] = [];
-  for (let i = 0; i < size * size; i++) {
-    const h = inPuzzle[i];
-    if (!h) slots.push('spare');
-    else slots.push(dayStatus(h, date, today, getLog(index, h.id, date)) === 'done' ? 'done' : 'todo');
-  }
+  const layout = puzzleLayout(inPuzzle.length);
+  // ไม่มีนิสัยทุกวันเลย = ช่องว่าง 1 ช่อง (ไม่นับ)
+  const slots: PuzzleSlot[] = inPuzzle.length
+    ? inPuzzle.map((h) => (dayStatus(h, date, today, getLog(index, h.id, date)) === 'done' ? 'done' : 'todo'))
+    : ['spare'];
   const done = slots.filter((s) => s === 'done').length;
-  return { size, slots, done, total: inPuzzle.length };
+  return { layout, slots, done, total: inPuzzle.length };
 }
 
 /**

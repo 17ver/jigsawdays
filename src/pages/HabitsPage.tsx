@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
 import { db, deleteHabit, HabitLimitError, META, moveHabit, newId, saveHabit, setIdentity } from '../db/db';
 import { Jigsaw } from '../components/Jigsaw';
-import { gridSizeFor, isWeekly, MAX_HABITS, MAX_WEEKLY_TARGET, MIN_WEEKLY_TARGET } from '../lib/rules';
+import { isWeekly, puzzleLayout, MAX_HABITS, MAX_WEEKLY_TARGET, MIN_WEEKLY_TARGET } from '../lib/rules';
 import type { Habit } from '../lib/types';
 import { useToday } from '../useToday';
 
@@ -328,7 +328,7 @@ export function HabitsPage() {
   const count = habits.length;
   const full = count >= MAX_HABITS;
   const dailyCount = habits.filter((h) => !isWeekly(h)).length;
-  const size = gridSizeFor(dailyCount);
+  const layout = puzzleLayout(dailyCount);
 
   const save = async (d: Draft) => {
     const base: Habit =
@@ -353,12 +353,12 @@ export function HabitsPage() {
       <header className="page-head">
         <div>
           <p className="page-date">
-            {count} จาก {MAX_HABITS} นิสัย · ภาพวันนี้ {size}×{size}
+            {count} จาก {MAX_HABITS} นิสัย · ภาพวันนี้ {dailyCount} ชิ้น
           </p>
           <h1>นิสัย</h1>
         </div>
         <span className="habits-jigsaw">
-          <Jigsaw size={size} slots={Array.from({ length: size * size }, (_, i) => (i < dailyCount ? 'todo' : 'spare'))} px={64} still label={`จิ๊กซอว์ ${size}×${size}`} />
+          <Jigsaw layout={layout} slots={dailyCount ? Array.from({ length: dailyCount }, () => 'todo' as const) : ['spare']} px={64} still label={`ภาพวันนี้ ${dailyCount} ชิ้น`} />
         </span>
       </header>
 
@@ -375,17 +375,29 @@ export function HabitsPage() {
         <p className="field-hint center">เริ่มน้อย ๆ แล้วค่อยเพิ่ม ทำได้สม่ำเสมอสำคัญกว่าทำได้เยอะ</p>
       )}
 
-      <ul className="habit-manage-list">
-        {habits.map((h, i) =>
-          editing !== 'new' && editing?.id === h.id ? (
-            <li key={h.id}>
-              <HabitForm initial={toDraft(h)} title="แก้นิสัย" onSave={save} onCancel={() => setEditing(null)} />
-            </li>
-          ) : (
-            <HabitCard key={h.id} habit={h} index={i} count={count} onEdit={() => setEditing(h)} />
-          ),
-        )}
-      </ul>
+      {[
+        { title: 'นิสัยทุกวัน', hint: 'อยู่ในภาพวันนี้', list: habits.filter((h) => !isWeekly(h)) },
+        { title: 'นิสัยรายสัปดาห์', hint: 'อยู่ในภาพสัปดาห์นี้', list: habits.filter((h) => isWeekly(h)) },
+      ].map((g) =>
+        g.list.length === 0 ? null : (
+          <div key={g.title}>
+            <h2 className="section-title">
+              {g.title} <span className="section-hint">{g.hint}</span>
+            </h2>
+            <ul className="habit-manage-list">
+              {g.list.map((h, i) =>
+                editing !== 'new' && editing?.id === h.id ? (
+                  <li key={h.id}>
+                    <HabitForm initial={toDraft(h)} title="แก้นิสัย" onSave={save} onCancel={() => setEditing(null)} />
+                  </li>
+                ) : (
+                  <HabitCard key={h.id} habit={h} index={i} count={g.list.length} onEdit={() => setEditing(h)} />
+                ),
+              )}
+            </ul>
+          </div>
+        ),
+      )}
     </section>
   );
 }
