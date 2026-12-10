@@ -1,8 +1,20 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, META, pressHabit } from '../db/db';
 import { Jigsaw } from '../components/Jigsaw';
-import { formatThaiDate } from '../lib/dates';
-import { dailyPuzzle, dayStatus, getLog, habitsAtRiskOfMissingTwice, indexLogs, totalPieces } from '../lib/rules';
+import { formatThaiDate, weekStartOf } from '../lib/dates';
+import {
+  dailyPuzzle,
+  dayStatus,
+  getLog,
+  goldPieces,
+  habitsAtRiskOfMissingTwice,
+  indexLogs,
+  isWeekly,
+  totalPieces,
+  weeklyHabitsNeedingToday,
+  weekProgress,
+  type WeekProgress,
+} from '../lib/rules';
 import type { DayStatus, Habit, HabitLog } from '../lib/types';
 import { useToday } from '../useToday';
 
@@ -11,42 +23,93 @@ const STATUS_LABEL: Record<DayStatus, string> = {
   skipped: 'ข้าม',
   'before-start': 'ยังไม่เริ่ม',
   'not-yet': 'ยังไม่ได้ทำ',
+  rest: 'วันพัก',
 };
 
 const BACKUP_REMIND_DAYS = 7;
 
-function Banner({ habits, logs, today }: { habits: Habit[]; logs: HabitLog[]; today: string }) {
+function Banner({
+  habits,
+  logs,
+  today,
+  puzzle,
+}: {
+  habits: Habit[];
+  logs: HabitLog[];
+  today: string;
+  puzzle: ReturnType<typeof dailyPuzzle>;
+}) {
   const index = indexLogs(logs);
   const active = habits.filter((h) => h.startDate <= today);
-  const done = active.filter((h) => dayStatus(h, today, today, getLog(index, h.id, today)) === 'done');
+  const daily = active.filter((h) => !isWeekly(h));
+  const ws = weekStartOf(today);
+  const goldToday = active.find(
+    (h) => isWeekly(h) && getLog(index, h.id, today) && dayStatus(h, today, today, getLog(index, h.id, today)) === 'done' && weekProgress(h, index, ws, today).met,
+  );
   const atRisk = habitsAtRiskOfMissingTwice(active, logs, today);
+  const weeklyNeed = weeklyHabitsNeedingToday(active, logs, today);
 
   let title: string;
   let body: string;
-  if (atRisk.length > 0) {
+  let gold = false;
+  if (goldToday) {
+    const p = weekProgress(goldToday, index, ws, today);
+    gold = true;
+    title = 'ได้ชิ้นทอง!';
+    body = `“${goldToday.name}” ครบ ${p.target} ครั้งในสัปดาห์นี้แล้ว นี่แหละตัวตนของคนที่ทำจริง`;
+  } else if (atRisk.length > 0) {
     const h = atRisk[0];
     title = 'พลาดไปวันเดียว ไม่เป็นไร';
     body = `แค่อย่าพลาดซ้ำสองวัน ลอง “${h.name}” แบบ 2 นาที: ${h.miniVersion}`;
-  } else if (active.length > 0 && done.length === active.length) {
+  } else if (weeklyNeed.length > 0) {
+    const h = weeklyNeed[0];
+    const p = weekProgress(h, index, ws, today);
+    title = `อีก ${p.target - p.done} ครั้งจะได้ชิ้นทอง`;
+    body = `“${h.name}” ต้องทำทุกวันที่เหลือของสัปดาห์ วันนี้ทำแบบ 2 นาทีก็นับ: ${h.miniVersion}`;
+  } else if (puzzle.total > 0 && puzzle.done === puzzle.total) {
     title = 'ภาพวันนี้ครบแล้ว';
     body = 'ทุกชิ้นต่อกันสมบูรณ์ พรุ่งนี้มาต่อภาพใหม่กัน';
-  } else if (done.length === 0) {
-    const h = active[0];
+  } else if (puzzle.done === 0) {
+    const h = daily[0] ?? active[0];
     title = 'เริ่มเล็ก ๆ ก็พอ';
     body = h ? `ลองแบบ 2 นาทีก่อน: ${h.miniVersion}` : 'เพิ่มนิสัยแรกของคุณที่แท็บ “นิสัย”';
   } else {
     title = 'กำลังไปได้ดี';
-    body = `อีก ${active.length - done.length} ชิ้นจะครบภาพวันนี้`;
+    body = `อีก ${puzzle.total - puzzle.done} ชิ้นจะครบภาพวันนี้`;
   }
   return (
-    <div className="banner" role="status">
+    <div className={`banner${gold ? ' banner-gold' : ''}`} role="status">
       <strong>{title}</strong>
       <span>{body}</span>
     </div>
   );
 }
 
-function HabitRow({ habit, log, today }: { habit: Habit; log: HabitLog | undefined; today: string }) {
+/** แถบความคืบหน้าของนิสัยรายสัปดาห์: ชิ้นเล็กตามเป้า เติมสีเมื่อทำ เป็นทองเมื่อครบ */
+function WeekMeter({ p }: { p: WeekProgress }) {
+  return (
+    <span className={`week-meter${p.met ? ' met' : ''}`} aria-label={`สัปดาห์นี้ทำแล้ว ${p.done} จาก ${p.target} ครั้ง`}>
+      {Array.from({ length: Math.max(p.target, Math.min(p.done, 7)) }, (_, i) => (
+        <span key={i} className={`week-dot${i < p.done ? ' on' : ''}${i >= p.target ? ' extra' : ''}`} aria-hidden="true" />
+      ))}
+      <span className="week-meter-text">
+        {p.met ? (p.done > p.target ? `ครบเป้า +${p.done - p.target}` : 'ครบเป้า ได้ชิ้นทอง') : `สัปดาห์นี้ ${p.done}/${p.target}`}
+      </span>
+    </span>
+  );
+}
+
+function HabitRow({
+  habit,
+  log,
+  today,
+  week,
+}: {
+  habit: Habit;
+  log: HabitLog | undefined;
+  today: string;
+  week: WeekProgress | null;
+}) {
   const status = dayStatus(habit, today, today, log);
   const isFull = log?.kind === 'full';
   const isShort = log?.kind === 'short';
@@ -72,6 +135,7 @@ function HabitRow({ habit, log, today }: { habit: Habit; log: HabitLog | undefin
       <div className="habit-body">
         <div className="habit-name">{habit.name}</div>
         {habit.cue && <div className="habit-cue">{habit.cue}</div>}
+        {week && <WeekMeter p={week} />}
         <div className="habit-actions">
           <button
             type="button"
@@ -82,7 +146,11 @@ function HabitRow({ habit, log, today }: { habit: Habit; log: HabitLog | undefin
           >
             {isShort ? 'ทำแบบ 2 นาทีแล้ว · กดเพื่อยกเลิก' : `ทำแบบ 2 นาที: ${habit.miniVersion}`}
           </button>
-          <span className={`chip chip-${status}`}>{STATUS_LABEL[status]}</span>
+          {week && status === 'not-yet' ? (
+            <span className="chip">{week.met ? 'ทำเพิ่มได้' : 'ทำวันไหนก็ได้'}</span>
+          ) : (
+            <span className={`chip chip-${status}`}>{STATUS_LABEL[status]}</span>
+          )}
         </div>
       </div>
     </li>
@@ -101,6 +169,8 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const index = indexLogs(logs);
   const puzzle = dailyPuzzle(habits, index, today, today);
   const total = totalPieces(logs);
+  const gold = goldPieces(habits, logs, today);
+  const ws = weekStartOf(today);
 
   const lastBackupAt = typeof lastBackup?.value === 'string' ? new Date(lastBackup.value) : null;
   const daysSinceBackup = lastBackupAt ? (Date.now() - lastBackupAt.getTime()) / 86_400_000 : Infinity;
@@ -139,6 +209,14 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
         </div>
         <div className="head-right">
           <span className="total-count">ทำแล้ว {total} ครั้ง</span>
+          {gold > 0 && (
+            <span className="gold-count" aria-label={`ชิ้นทองสะสม ${gold} ชิ้น`}>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5-4.9-4.5 6.6-.8z" fill="currentColor" />
+              </svg>
+              ชิ้นทอง {gold}
+            </span>
+          )}
         </div>
       </header>
 
@@ -153,7 +231,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
         <Jigsaw size={puzzle.size} slots={puzzle.slots} />
       </div>
 
-      <Banner habits={habits} logs={logs} today={today} />
+      <Banner habits={habits} logs={logs} today={today} puzzle={puzzle} />
 
       {remindBackup && (
         <button type="button" className="backup-remind" onClick={onOpenBackup}>
@@ -164,7 +242,13 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       <h2 className="section-title">นิสัยของวันนี้</h2>
       <ul className="habit-list">
         {habits.map((h) => (
-          <HabitRow key={h.id} habit={h} log={getLog(index, h.id, today)} today={today} />
+          <HabitRow
+            key={h.id}
+            habit={h}
+            log={getLog(index, h.id, today)}
+            today={today}
+            week={isWeekly(h) && h.startDate <= today ? weekProgress(h, index, ws, today) : null}
+          />
         ))}
       </ul>
     </section>

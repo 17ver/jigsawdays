@@ -72,6 +72,9 @@ export function parseBackup(text: string): BackupFile {
       ...(isStr(h.place) ? { place: h.place } : {}),
       ...(isStr(h.bundle) ? { bundle: h.bundle } : {}),
       ...(h.autoFromDiary === true ? { autoFromDiary: true } : {}),
+      ...(typeof h.weeklyTarget === 'number' && Number.isInteger(h.weeklyTarget) && h.weeklyTarget >= 1 && h.weeklyTarget <= 6
+        ? { weeklyTarget: h.weeklyTarget }
+        : {}),
     } satisfies Habit;
   });
 

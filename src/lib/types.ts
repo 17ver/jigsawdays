@@ -1,7 +1,8 @@
 import type { ISODate } from './dates';
 
 export type LogKind = 'full' | 'short' | 'skipped';
-export type DayStatus = 'done' | 'skipped' | 'before-start' | 'not-yet';
+/** rest = วันพักของนิสัยรายสัปดาห์ (ไม่ได้ทำ แต่ไม่นับว่าข้าม) */
+export type DayStatus = 'done' | 'skipped' | 'before-start' | 'not-yet' | 'rest';
 
 export interface Habit {
   id: string;
@@ -16,6 +17,11 @@ export interface Habit {
   order: number;
   /** นิสัยที่ติ๊กอัตโนมัติเมื่อบันทึกไดอารี่ของวันนั้น */
   autoFromDiary?: boolean;
+  /**
+   * เป้ารายสัปดาห์ 1–6 ครั้ง/สัปดาห์ (เช่น ออกกำลังกาย 3 วัน/สัปดาห์)
+   * ไม่มีค่า = นิสัยทุกวัน (เดิม)
+   */
+  weeklyTarget?: number;
 }
 
 export interface HabitLog {

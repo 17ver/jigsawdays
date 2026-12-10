@@ -5,6 +5,10 @@ const COLORS = ['#7ACDD1', '#F0B323', '#347886', '#DB3E33', '#666333', '#8B572A'
 const EMPTY_FILL = '#FFFFFF';
 const EMPTY_STROKE = '#9FB8B8';
 const SPARE_FILL = '#DCEBEB';
+const REST_FILL = '#F3F9F9';
+const REST_STROKE = '#B9CFCF';
+const GOLD_FILL = '#F0B323';
+const GOLD_STROKE = '#8B572A';
 const CELL = 100;
 
 interface Props {
@@ -33,15 +37,29 @@ function tabsFor(size: number): Tab[] {
   return tabs;
 }
 
+/** ดาว 5 แฉกบนชิ้นทอง */
+function starPath(cx: number, cy: number, r: number): string {
+  const pts: string[] = [];
+  for (let k = 0; k < 10; k++) {
+    const rad = k % 2 === 0 ? r : r * 0.45;
+    const a = -Math.PI / 2 + (k * Math.PI) / 5;
+    pts.push(`${(cx + rad * Math.cos(a)).toFixed(1)},${(cy + rad * Math.sin(a)).toFixed(1)}`);
+  }
+  return `M${pts.join('L')}Z`;
+}
+
 function look(slot: PuzzleSlot, i: number) {
   if (slot === 'done') return { fill: COLORS[i % COLORS.length], stroke: 'none', dash: undefined };
+  if (slot === 'gold') return { fill: GOLD_FILL, stroke: GOLD_STROKE, dash: undefined };
   if (slot === 'spare') return { fill: SPARE_FILL, stroke: 'none', dash: undefined };
+  if (slot === 'rest') return { fill: REST_FILL, stroke: REST_STROKE, dash: '3 7' };
   return { fill: EMPTY_FILL, stroke: EMPTY_STROKE, dash: '8 6' };
 }
 
 export function Jigsaw({ size, slots, px = 132, label }: Props) {
-  const done = slots.filter((s) => s === 'done').length;
-  const total = slots.filter((s) => s !== 'spare').length;
+  const done = slots.filter((s) => s === 'done' || s === 'gold').length;
+  const total = slots.filter((s) => s !== 'spare' && s !== 'rest').length;
+  const gold = slots.some((s) => s === 'gold');
   const span = size * CELL;
   const r = size === 3 ? 12 : 15;
   return (
@@ -50,7 +68,7 @@ export function Jigsaw({ size, slots, px = 132, label }: Props) {
       width={px}
       height={px}
       role="img"
-      aria-label={label ?? `จิ๊กซอว์วันนี้ ${done} จาก ${total} ชิ้น`}
+      aria-label={label ?? `จิ๊กซอว์วันนี้ ${done} จาก ${total} ชิ้น${gold ? ' มีชิ้นทอง' : ''}`}
     >
       {slots.map((s, i) => {
         const l = look(s, i);
@@ -84,6 +102,18 @@ export function Jigsaw({ size, slots, px = 132, label }: Props) {
           />
         );
       })}
+      {slots.map((s, i) =>
+        s === 'gold' ? (
+          <path
+            key={`s${i}`}
+            d={starPath((i % size) * CELL + CELL / 2, Math.floor(i / size) * CELL + CELL / 2, CELL * 0.26)}
+            fill="#FFFFFF"
+            stroke={GOLD_STROKE}
+            strokeWidth={3}
+            strokeLinejoin="round"
+          />
+        ) : null,
+      )}
     </svg>
   );
 }

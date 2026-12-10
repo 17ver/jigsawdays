@@ -193,3 +193,84 @@ describe('จิ๊กซอว์ 1–9 ชิ้น', () => {
     expect(dailyPuzzle(hs(12), [], T, T).total).toBe(9);
   });
 });
+
+import { goldPieces, isWeekly, weekProgress, weeklyHabitsNeedingToday } from '../lib/rules';
+
+describe('นิสัยรายสัปดาห์ (เช่น ออกกำลังกาย 3 วัน/สัปดาห์)', () => {
+  // สัปดาห์ จ 07 – อา 13 ธ.ค. 2026
+  const ex = habit('ex', '2026-11-30', { weeklyTarget: 3 });
+  const water = habit('water', '2026-11-30');
+  const done = (habitId: string, date: string, kind: 'full' | 'short' = 'full'): HabitLog => ({ habitId, date, kind });
+
+  it('เป้า 1–6 = รายสัปดาห์, ไม่มีเป้า/7 = ทุกวัน', () => {
+    expect(isWeekly(ex)).toBe(true);
+    expect(isWeekly(water)).toBe(false);
+    expect(isWeekly({ weeklyTarget: 7 })).toBe(false);
+    expect(isWeekly({ weeklyTarget: 0 })).toBe(false);
+  });
+
+  it('วันที่ไม่ได้ทำ = วันพัก ไม่ใช่ข้าม', () => {
+    expect(dayStatus(ex, MON, THU, undefined)).toBe('rest');
+    expect(dayStatus(water, MON, THU, undefined)).toBe('skipped');
+    expect(dayStatus(ex, THU, THU, undefined)).toBe('not-yet');
+    expect(dayStatus(ex, WED, THU, done('ex', WED))).toBe('done');
+  });
+
+  it('วันพักไม่ทำให้ภาพวันนี้ไม่ครบ', () => {
+    const p = dailyPuzzle([water, ex], [done('water', THU)], THU, THU);
+    expect(p.slots).toEqual(['done', 'rest', 'spare', 'spare']);
+    expect(p.done).toBe(1);
+    expect(p.total).toBe(1);
+  });
+
+  it('วันที่ทำนิสัยรายสัปดาห์ ได้ชิ้นเพิ่มในภาพวันนั้น', () => {
+    const p = dailyPuzzle([water, ex], [done('water', THU), done('ex', THU, 'short')], THU, THU);
+    expect(p.slots.slice(0, 2)).toEqual(['done', 'done']);
+    expect(p.total).toBe(2);
+  });
+
+  it('ครั้งที่ทำให้ครบเป้าของสัปดาห์ = ชิ้นทอง', () => {
+    const logs = [done('ex', MON), done('ex', WED), done('ex', THU)];
+    expect(dailyPuzzle([ex], logs, THU, THU).slots).toEqual(['gold']);
+    // วันพุธยังไม่ครบ (2/3) จึงเป็นชิ้นปกติ
+    expect(dailyPuzzle([ex], logs, WED, THU).slots).toEqual(['done']);
+  });
+
+  it('ความคืบหน้ารายสัปดาห์ นับวันละ 1 ครั้ง ไม่นับอนาคต', () => {
+    const logs = [done('ex', MON), done('ex', WED, 'short'), { habitId: 'ex', date: '2026-12-08', kind: 'skipped' as const }];
+    expect(weekProgress(ex, logs, MON, THU)).toEqual({ done: 2, target: 3, met: false, daysLeft: 4 });
+    expect(weekProgress(ex, [...logs, done('ex', THU)], MON, THU)).toMatchObject({ done: 3, met: true, daysLeft: 3 });
+  });
+
+  it('เริ่มกลางสัปดาห์: เป้าไม่เกินจำนวนวันที่เหลือ', () => {
+    const late = habit('late', '2026-12-12', { weeklyTarget: 3 }); // เริ่มวันเสาร์ เหลือ 2 วัน
+    expect(weekProgress(late, [], MON, '2026-12-12').target).toBe(2);
+  });
+
+  it('คะแนนรายสัปดาห์: ตัวหารเป็นเป้า ทำเกินไม่เกิน 100%', () => {
+    const logs = [MON, '2026-12-08', WED, THU].map((d) => done('ex', d));
+    expect(weeklyScore([ex], logs, MON, THU)).toEqual({ pieces: 3, possible: 3 });
+    expect(weeklyScore([ex], [done('ex', MON)], MON, THU)).toEqual({ pieces: 1, possible: 3 });
+  });
+
+  it('นับชิ้นทองสะสม สัปดาห์ละ 1 ชิ้นต่อนิสัย', () => {
+    const logs = [
+      // สัปดาห์ 30 พ.ย. ครบ 3
+      ...['2026-11-30', '2026-12-02', '2026-12-04'].map((d) => done('ex', d)),
+      // สัปดาห์นี้ ทำ 4 วัน ก็ยังได้ 1 ชิ้น
+      ...[MON, '2026-12-08', WED, THU].map((d) => done('ex', d)),
+      done('water', THU),
+    ];
+    expect(goldPieces([ex, water], logs, THU)).toBe(2);
+    expect(goldPieces([ex], logs.slice(0, 2), THU)).toBe(0);
+  });
+
+  it('ไม่เตือน never miss twice แต่ชวนเมื่อต้องทำทุกวันที่เหลือ', () => {
+    expect(habitsAtRiskOfMissingTwice([ex], [], THU)).toEqual([]);
+    // พฤหัส–อาทิตย์ เหลือ 4 วัน ต้องทำ 3 → ยังไม่ต้องชวน
+    expect(weeklyHabitsNeedingToday([ex], [], THU)).toEqual([]);
+    // ศุกร์ เหลือ 3 วัน ยังไม่ได้ทำเลย → ชวน
+    expect(weeklyHabitsNeedingToday([ex], [], '2026-12-11').map((h) => h.id)).toEqual(['ex']);
+    expect(weeklyHabitsNeedingToday([ex], [done('ex', '2026-12-11')], '2026-12-11')).toEqual([]);
+  });
+});

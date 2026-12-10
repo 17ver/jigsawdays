@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
 import { db, deleteHabit, HabitLimitError, META, moveHabit, newId, saveHabit, setIdentity } from '../db/db';
 import { Jigsaw } from '../components/Jigsaw';
-import { gridSizeFor, MAX_HABITS } from '../lib/rules';
+import { gridSizeFor, isWeekly, MAX_HABITS, MAX_WEEKLY_TARGET, MIN_WEEKLY_TARGET } from '../lib/rules';
 import type { Habit } from '../lib/types';
 import { useToday } from '../useToday';
 
@@ -16,9 +16,21 @@ interface Draft {
   place: string;
   bundle: string;
   startDate: string;
+  /** null = ทุกวัน, 1–6 = ครั้งต่อสัปดาห์ */
+  weeklyTarget: number | null;
 }
 
-const emptyDraft = (today: string): Draft => ({ name: '', cue: '', miniVersion: '', place: '', bundle: '', startDate: today });
+const DEFAULT_WEEKLY_TARGET = 3;
+
+const emptyDraft = (today: string): Draft => ({
+  name: '',
+  cue: '',
+  miniVersion: '',
+  place: '',
+  bundle: '',
+  startDate: today,
+  weeklyTarget: null,
+});
 
 const toDraft = (h: Habit): Draft => ({
   name: h.name,
@@ -27,6 +39,7 @@ const toDraft = (h: Habit): Draft => ({
   place: h.place ?? '',
   bundle: h.bundle ?? '',
   startDate: h.startDate,
+  weeklyTarget: isWeekly(h) ? h.weeklyTarget! : null,
 });
 
 function IdentityCard() {
@@ -123,6 +136,43 @@ function HabitForm({
         <span className="field-label">ฉันจะ</span>
         <input className="text-input" value={d.name} onChange={set('name')} placeholder="เช่น ดื่มน้ำ 1 แก้ว" maxLength={60} required />
       </label>
+      <fieldset className="field">
+        <legend className="field-label">บ่อยแค่ไหน</legend>
+        <div className="freq-row">
+          <button type="button" className="freq-btn" aria-pressed={d.weeklyTarget === null} onClick={() => setD({ ...d, weeklyTarget: null })}>
+            ทุกวัน
+          </button>
+          <button
+            type="button"
+            className="freq-btn"
+            aria-pressed={d.weeklyTarget !== null}
+            onClick={() => setD({ ...d, weeklyTarget: d.weeklyTarget ?? DEFAULT_WEEKLY_TARGET })}
+          >
+            ตั้งเป้ารายสัปดาห์
+          </button>
+        </div>
+        {d.weeklyTarget !== null && (
+          <>
+            <div className="freq-row" role="group" aria-label="จำนวนครั้งต่อสัปดาห์" style={{ marginTop: 8 }}>
+              {Array.from({ length: MAX_WEEKLY_TARGET - MIN_WEEKLY_TARGET + 1 }, (_, i) => i + MIN_WEEKLY_TARGET).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className="freq-btn"
+                  aria-pressed={d.weeklyTarget === n}
+                  aria-label={`สัปดาห์ละ ${n} ครั้ง`}
+                  onClick={() => setD({ ...d, weeklyTarget: n })}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            <span className="field-hint">
+              สัปดาห์ละ {d.weeklyTarget} ครั้ง ทำวันไหนก็ได้ วันที่ไม่ทำเป็นวันพัก ไม่ทำให้ภาพวันนั้นขาด ทำครบเป้าในสัปดาห์ได้ชิ้นทอง
+            </span>
+          </>
+        )}
+      </fieldset>
       <label className="field">
         <span className="field-label">หลังจาก</span>
         <input className="text-input" value={d.cue} onChange={set('cue')} placeholder="เช่น ตื่นนอน" maxLength={60} required />
@@ -187,7 +237,10 @@ function HabitCard({
           {index + 1}
         </span>
         <div className="habit-body">
-          <div className="habit-name">ฉันจะ{habit.name}</div>
+          <div className="habit-name">
+            ฉันจะ{habit.name}
+            {isWeekly(habit) && <span className="freq-tag">สัปดาห์ละ {habit.weeklyTarget} ครั้ง</span>}
+          </div>
           <div className="habit-cue">{habit.cue}</div>
           <div className="habit-cue">แบบ 2 นาที: {habit.miniVersion}</div>
           {(habit.place || habit.bundle) && (
@@ -260,6 +313,7 @@ export function HabitsPage() {
       place: d.place.trim() || undefined,
       bundle: d.bundle.trim() || undefined,
       startDate: d.startDate,
+      weeklyTarget: d.weeklyTarget ?? undefined,
     });
     setEditing(null);
   };
