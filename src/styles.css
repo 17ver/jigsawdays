@@ -737,7 +737,10 @@ button:disabled {
 
 .habits-jigsaw {
   display: inline-flex;
-  padding: 6px;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
   border-radius: 14px;
   background: var(--olive);
 }

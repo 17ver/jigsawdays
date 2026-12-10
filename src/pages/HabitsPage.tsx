@@ -328,6 +328,7 @@ export function HabitsPage() {
   const count = habits.length;
   const full = count >= MAX_HABITS;
   const dailyCount = habits.filter((h) => !isWeekly(h)).length;
+  const weeklyHabits = habits.filter((h) => isWeekly(h));
   const layout = puzzleLayout(dailyCount);
 
   const save = async (d: Draft) => {
@@ -353,12 +354,26 @@ export function HabitsPage() {
       <header className="page-head">
         <div>
           <p className="page-date">
-            {count} จาก {MAX_HABITS} นิสัย · ภาพวันนี้ {dailyCount} ชิ้น
+            {count} จาก {MAX_HABITS} นิสัย · ภาพวันนี้ {dailyCount} ชิ้น{weeklyHabits.length > 0 && ` · รายสัปดาห์ ${weeklyHabits.length}`}
           </p>
           <h1>นิสัย</h1>
         </div>
-        <span className="habits-jigsaw">
-          <Jigsaw layout={layout} slots={dailyCount ? Array.from({ length: dailyCount }, () => 'todo' as const) : ['spare']} px={64} still label={`ภาพวันนี้ ${dailyCount} ชิ้น`} />
+        <span className="habits-jigsaw" role="img" aria-label={`ตัวอย่างภาพ: ภาพวันนี้ ${dailyCount} ชิ้น${weeklyHabits.length ? ` และภาพสัปดาห์ ${weeklyHabits.length} แถบ` : ''}`}>
+          {dailyCount > 0 && (
+            <Jigsaw layout={layout} slots={Array.from({ length: dailyCount }, () => 'done' as const)} px={weeklyHabits.length ? 56 : 72} still label="" />
+          )}
+          {weeklyHabits.map((h) => (
+            <Jigsaw
+              key={h.id}
+              layout={[h.weeklyTarget!]}
+              slots={Array.from({ length: h.weeklyTarget! }, () => 'done' as const)}
+              px={56}
+              color="#F0B323"
+              still
+              label=""
+            />
+          ))}
+          {dailyCount === 0 && weeklyHabits.length === 0 && <Jigsaw layout={[1]} slots={['spare']} px={56} still label="" />}
         </span>
       </header>
 
