@@ -1064,3 +1064,72 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   color: var(--muted);
   margin-left: 6px;
 }
+
+/* ---------- แถบภาพวันนี้ค้างด้านบนตอนเลื่อนลง ---------- */
+.sticky-puzzle {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  z-index: 20;
+  width: min(520px, 100%);
+  transform: translate(-50%, -110%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(6px + env(safe-area-inset-top)) 16px 6px;
+  min-height: 56px;
+  border: none;
+  border-radius: 0 0 16px 16px;
+  background: var(--olive);
+  color: #fff;
+  text-align: left;
+  box-shadow: 0 4px 14px rgba(38, 38, 26, 0.25);
+  transition: transform 220ms ease;
+  visibility: hidden;
+}
+
+.sticky-puzzle.show {
+  transform: translate(-50%, 0);
+  visibility: visible;
+}
+
+.sticky-puzzle svg {
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.sticky-puzzle-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.sticky-puzzle-text strong {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.sticky-puzzle-text span {
+  font-size: 12px;
+  opacity: 0.92;
+}
+
+.sticky-gold {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 14px;
+  color: #5c4310;
+  background: #fdf0cc;
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticky-puzzle {
+    transition: none;
+  }
+}
