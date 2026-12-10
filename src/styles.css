@@ -1299,3 +1299,40 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   font-size: 13px;
   color: var(--muted);
 }
+
+/* ---------- สลับ วันนี้ / เมื่อวาน (ติ๊กย้อนหลัง 1 วัน) ---------- */
+.day-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+}
+
+.day-switch button {
+  flex: 1;
+  min-height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.day-switch button[aria-pressed='true'] {
+  background: var(--olive);
+  color: #fff;
+}
+
+.banner-past {
+  background: #e3f1f2;
+  border-left-color: var(--water);
+}
+
+.banner-past strong {
+  color: #1f4e57;
+}
