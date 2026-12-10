@@ -311,7 +311,7 @@ button:disabled {
 .mini-btn.on {
   background: var(--teal);
   border-color: var(--teal);
-  color: #12343a;
+  color: #12003a;
 }
 
 .chip {
@@ -704,7 +704,7 @@ button:disabled {
   height: 32px;
   border-radius: 50%;
   background: var(--teal);
-  color: #12343b;
+  color: #12003b;
   font-family: var(--font-head);
   font-weight: 700;
   display: inline-flex;
@@ -1157,7 +1157,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   --zone-line: #bfe3e5;
   --zone-ink: #ffffff;
   --zone-badge: var(--teal);
-  --zone-badge-ink: #12343b;
+  --zone-badge-ink: #12003b;
 }
 
 .zone-weekly {
@@ -1610,7 +1610,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   margin-left: -4px;
 }
 
-/* ข้อเสนอ สัปปายะ Space (ชวนสมัครเมมเบอร์ YouTube) */
+/* ข้อเสนอ Jigsawdays Pro */
 .offer-hero {
   display: flex;
   flex-direction: column;
@@ -1732,4 +1732,290 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   font-size: 13px;
   color: var(--muted);
   text-align: center;
+}
+
+/* รับรหัส Jigsawdays Pro: 200 บาท/ปี หรือ เมมเบอร์ YouTube ฟรี */
+.get-code {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.get-code-opt {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #f4f8f8;
+  border: 1.5px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.get-code-opt strong {
+  font-family: var(--font-head);
+  font-size: 16px;
+  color: var(--olive);
+}
+
+.get-code-opt.yt strong {
+  color: var(--red-text);
+}
+
+.get-code-or {
+  align-self: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.get-code-note {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.get-code-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.line-oa-btn,
+.yt-link-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border-radius: 14px;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 16px;
+  text-decoration: none;
+}
+
+.line-oa-btn {
+  background: #067a3c; /* เขียว LINE แบบเข้ม ให้ตัวขาวผ่าน AA */
+  color: #fff;
+}
+
+.yt-link-btn {
+  background: #fff;
+  color: var(--red-text);
+  border: 1.5px solid var(--red-text);
+}
+
+.level2-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: #e3f1f2;
+  color: #1f4e57;
+  font-size: 14px;
+}
+
+.level2-left strong {
+  font-family: var(--font-head);
+  font-size: 17px;
+}
+
+.level2-left.soon-end {
+  background: #fdf0cc;
+  color: #6b4b00;
+}
+
+/* ชุดนิสัยแนะนำ (ฟรี ไม่ต้องสมัคร Pro) */
+.pack-open {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 56px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border-radius: 18px;
+  border: 1.5px dashed var(--water);
+  background: #fff;
+  color: var(--water);
+  text-align: left;
+}
+
+.pack-open strong {
+  font-size: 16px;
+}
+
+.pack-open span {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pack-picker {
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1.5px solid var(--water);
+}
+
+.pack-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pack-head strong {
+  font-family: var(--font-head);
+  font-size: 18px;
+  color: var(--water);
+}
+
+.pack-list,
+.pack-habits {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pack-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: #f4f8f8;
+  text-align: left;
+}
+
+.pack-card > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pack-card strong {
+  font-size: 16px;
+  color: #2c2c1a;
+}
+
+.pack-card span span {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pack-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 20px;
+}
+
+.pack-habits .check-row > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.pack-sub {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.check-row.muted {
+  opacity: 0.6;
+}
+
+.pack-disclaimer {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* สมัคร Jigsawdays Pro ทีละขั้น */
+.wizard-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.wizard-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.wizard-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.wizard-dot.on {
+  background: var(--olive);
+}
+
+.wizard-count span:last-child {
+  margin-left: 4px;
+}
+
+.wizard-title {
+  margin: 4px 0 10px;
+  font-size: 20px;
+  color: var(--olive);
+}
+
+.wizard-lead {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+.wizard .primary-btn {
+  margin-top: 8px;
+}
+
+.line-oa-btn.line-login {
+  width: 100%;
+  border: none;
+}
+
+.line-oa-btn.line-login:disabled {
+  opacity: 0.6;
+}
+
+.no-code {
+  margin-top: 12px;
+}
+
+.no-code summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--water);
+  font-weight: 600;
+  cursor: pointer;
 }

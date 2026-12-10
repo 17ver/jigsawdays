@@ -9,15 +9,64 @@ import {
   signOut,
   syncNow,
 } from '../sync/controller';
-import { YOUTUBE_JOIN_URL } from '../config';
+import { LEVEL2_PRICE_THB, LINE_OA_URL, YOUTUBE_JOIN_URL } from '../config';
 
 function fmtDate(d: string) {
   const [y, m, day] = d.split('-').map(Number);
   return new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, day)));
 }
 
+function daysLeft(until: string): number {
+  const [y, m, d] = until.split('-').map(Number);
+  const end = Date.UTC(y, m - 1, d);
+  const now = new Date();
+  const bkk = new Date(now.getTime() + 7 * 3600_000);
+  const today = Date.UTC(bkk.getUTCFullYear(), bkk.getUTCMonth(), bkk.getUTCDate());
+  return Math.max(0, Math.round((end - today) / 86_400_000));
+}
+
+/** วิธีรับรหัส Jigsawdays Pro: โอน 200 บาท/ปี หรือเมมเบอร์ YouTube ใช้ฟรี → ขอรหัสทาง LINE @sappaya */
+function GetCodeSteps() {
+  return (
+    <>
+      <div className="get-code">
+        <div className="get-code-opt">
+          <strong>{LEVEL2_PRICE_THB} บาท / ปี</strong>
+          <span>โอนเงิน แล้วส่งสลิปทาง LINE @sappaya</span>
+        </div>
+        <div className="get-code-or">หรือ</div>
+        <div className="get-code-opt yt">
+          <strong>เมมเบอร์ YouTube ใช้ฟรี</strong>
+          <span>ส่งชื่อผู้ใช้ YouTube ช่อง Nosickhandup ทาง LINE @sappaya</span>
+        </div>
+      </div>
+      <p className="get-code-note">ทีมงานจะส่งรหัสให้ทาง LINE กรอกแล้วใช้ได้ 1 ปีนับจากวันที่กรอก หมดแล้วขอรหัสใหม่ได้</p>
+      <div className="get-code-btns">
+        <a className="line-oa-btn" href={LINE_OA_URL} target="_blank" rel="noopener">
+          แอด LINE @sappaya
+        </a>
+        {YOUTUBE_JOIN_URL && (
+          <a className="yt-link-btn" href={YOUTUBE_JOIN_URL} target="_blank" rel="noopener">
+            สมัครเมมเบอร์ YouTube
+          </a>
+        )}
+      </div>
+    </>
+  );
+}
+
+const STEP_KEY = 'jigsawdays.passStep';
+const STEPS = 4;
+
+/** สมัคร Jigsawdays Pro ทีละขั้น (หมอนัทขอ 2026-12-10): อ่านทีละหน้า กดถัดไปเรื่อย ๆ */
 function JoinForm() {
   const identity = useLiveQuery(() => db.meta.get(META.identity), []);
+  // จำขั้นไว้ เผื่อผู้ใช้สลับไปแอป LINE แล้วกลับมา
+  const [step, setStepRaw] = useState<number>(() => Number(sessionStorage.getItem(STEP_KEY)) || 0);
+  const setStep = (n: number) => {
+    sessionStorage.setItem(STEP_KEY, String(n));
+    setStepRaw(n);
+  };
   const [committed, setCommitted] = useState(false);
   const [consent, setConsent] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -28,6 +77,7 @@ function JoinForm() {
     setBusy(true);
     setErr(null);
     try {
+      sessionStorage.removeItem(STEP_KEY);
       await signInWithLine();
     } catch {
       setErr('เปิดหน้า LINE ไม่สำเร็จ ลองใหม่อีกครั้ง');
@@ -35,77 +85,126 @@ function JoinForm() {
     }
   }
 
+  if (step === 0) {
+    return (
+      <>
+        <div className="offer-hero">
+          <span className="offer-badge">Jigsawdays Pro</span>
+          <strong className="offer-title">เปิดได้ทุกเครื่อง ข้อมูลอัปเดตเอง</strong>
+          <span className="offer-sub">
+            {LEVEL2_PRICE_THB} บาท/ปี (ตกวันละราว {Math.round((LEVEL2_PRICE_THB * 100) / 365)} สตางค์) · เมมเบอร์ YouTube ใช้ฟรี
+          </span>
+        </div>
+        <button type="button" className="primary-btn" onClick={() => setStep(1)}>
+          ดูวิธีสมัคร
+        </button>
+        <p className="offer-free">ไม่สมัคร Pro ก็ใช้ฟรีครบทุกอย่างในเครื่องนี้</p>
+      </>
+    );
+  }
+
   return (
-    <>
-      <div className="offer-hero">
-        <span className="offer-badge">สำหรับเมมเบอร์ YouTube สัปปายะ</span>
-        <strong className="offer-title">ต่อจิ๊กซอว์ไปด้วยกัน ไม่ต้องเดินคนเดียว</strong>
-        <span className="offer-sub">นิสัยดีอยู่ได้นานกว่า เมื่อมีเพื่อนที่ตั้งใจแบบเดียวกัน</span>
-      </div>
-      <ul className="offer-perks">
-        <li>
-          <span className="perk-icon" aria-hidden="true">📱</span>
+    <div className="wizard">
+      <div className="wizard-top">
+        <button type="button" className="link-btn" onClick={() => setStep(step - 1)}>
+          ‹ ย้อนกลับ
+        </button>
+        <span className="wizard-count" aria-label={`ขั้นที่ ${step} จาก ${STEPS}`}>
+          {Array.from({ length: STEPS }, (_, i) => (
+            <span key={i} className={`wizard-dot${i < step ? ' on' : ''}`} />
+          ))}
           <span>
-            <strong>ข้อมูลตามไปทุกเครื่อง</strong>
-            <span>มือถือ แท็บเล็ต คอม เปลี่ยนเครื่องก็ไม่หาย ไม่ต้องคอยสำรองไฟล์เอง</span>
+            ขั้นที่ {step}/{STEPS}
           </span>
-        </li>
-        <li>
-          <span className="perk-icon" aria-hidden="true">🧩</span>
-          <span>
-            <strong>
-              ชาเลนจ์กลุ่มกับคอมมูนิตี้ <em className="soon">เร็ว ๆ นี้</em>
-            </strong>
-            <span>ต่อภาพใหญ่ร่วมกันทั้งกลุ่ม เห็นแค่ตัวเลขรวม ไม่มีใครเห็นนิสัยของคุณ</span>
-          </span>
-        </li>
-        <li>
-          <span className="perk-icon" aria-hidden="true">💛</span>
-          <span>
-            <strong>ได้สนับสนุนช่องสัปปายะ</strong>
-            <span>ให้มีคลิปความรู้สุขภาพดี ๆ ต่อไป</span>
-          </span>
-        </li>
-      </ul>
-      <ol className="offer-steps">
-        <li>สมัครเมมเบอร์ช่อง YouTube Nosickhandup</li>
-        <li>เข้าร่วมด้วย LINE ด้านล่าง</li>
-        <li>กรอกรหัสเมมเบอร์จากโพสต์เฉพาะเมมเบอร์</li>
-      </ol>
-      {YOUTUBE_JOIN_URL && (
-        <a className="yt-join-btn" href={YOUTUBE_JOIN_URL} target="_blank" rel="noopener">
-          สมัครเมมเบอร์ YouTube
-        </a>
-      )}
-      <p className="privacy-note">
-        🔒 นิสัย บันทึก และไดอารี่ของคุณเป็นของคุณคนเดียว สมาชิกคนอื่นมองไม่เห็นแน่นอน
-        ระบบให้แต่ละบัญชีเปิดได้เฉพาะข้อมูลของตัวเอง ชาเลนจ์กลุ่มจะแสดงแค่ตัวเลขรวมของกลุ่ม
-      </p>
-      <h3 className="offer-join-title">เป็นเมมเบอร์แล้ว? เข้าร่วมเลย</h3>
-      <div className="pledge">
-        <span className="identity-label">ฉันคือคนที่</span>
-        <strong>{idText}</strong>
-      </div>
-      <label className="check-row">
-        <input type="checkbox" checked={committed} onChange={(e) => setCommitted(e.target.checked)} />
-        <span>ฉันตั้งใจจะเป็นคนแบบนี้ และจะต่อจิ๊กซอว์ทุกวัน</span>
-      </label>
-      <label className="check-row">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>
-          ฉันยินยอมให้จัดเก็บข้อมูลนิสัยและไดอารี่ของฉัน (ซึ่งอาจเป็นข้อมูลด้านสุขภาพ) ไว้บนคลาวด์อย่างปลอดภัย เพื่อใช้ซิงก์ข้อมูลระหว่างอุปกรณ์และร่วมกิจกรรมของชุมชน ตาม{' '}
-          <a href="./privacy.html" target="_blank" rel="noopener">
-            นโยบายความเป็นส่วนตัว
-          </a>{' '}
-          และขอถอนความยินยอมได้ทุกเมื่อ
         </span>
-      </label>
-      <button type="button" className="primary-btn" disabled={!committed || !consent || busy} onClick={join}>
-        เข้าร่วมสัปปายะ Space ด้วย LINE
-      </button>
-      {err && <p className="msg msg-err">{err}</p>}
-      <p className="offer-free">ยังไม่สมัครก็ได้ ใช้แอปในเครื่องนี้ได้ฟรีครบทุกอย่างเหมือนเดิม</p>
-    </>
+      </div>
+
+      {step === 1 && (
+        <>
+          <h3 className="wizard-title">Jigsawdays Pro ได้อะไรบ้าง</h3>
+          <ul className="offer-perks">
+            <li>
+              <span className="perk-icon" aria-hidden="true">📱</span>
+              <span>
+                <strong>ข้อมูลตามไปทุกเครื่อง</strong>
+                <span>มือถือ แท็บเล็ต คอม เปลี่ยนเครื่องก็ต่อจิ๊กซอว์ต่อได้ทันที</span>
+              </span>
+            </li>
+            <li>
+              <span className="perk-icon" aria-hidden="true">☁️</span>
+              <span>
+                <strong>ไม่ต้องคอยสำรองไฟล์เอง</strong>
+                <span>ติ๊กแล้วซิงก์ให้อัตโนมัติ</span>
+              </span>
+            </li>
+            <li>
+              <span className="perk-icon" aria-hidden="true">🧩</span>
+              <span>
+                <strong>
+                  ชาเลนจ์กลุ่ม <em className="soon">เร็ว ๆ นี้</em>
+                </strong>
+                <span>ต่อภาพใหญ่ร่วมกัน เห็นแค่ตัวเลขรวม</span>
+              </span>
+            </li>
+          </ul>
+          <p className="privacy-note">🔒 นิสัยและไดอารี่ของคุณ คนอื่นมองไม่เห็นแน่นอน</p>
+          <button type="button" className="primary-btn" onClick={() => setStep(2)}>
+            ถัดไป
+          </button>
+        </>
+      )}
+
+      {step === 2 && (
+        <>
+          <h3 className="wizard-title">ขอรหัส Jigsawdays Pro</h3>
+          <p className="wizard-lead">แอด LINE @sappaya แล้วส่งอย่างใดอย่างหนึ่ง ทีมงานจะส่งรหัสกลับมาให้</p>
+          <GetCodeSteps />
+          <button type="button" className="primary-btn" onClick={() => setStep(3)}>
+            ส่งแล้ว ไปขั้นถัดไป
+          </button>
+        </>
+      )}
+
+      {step === 3 && (
+        <>
+          <h3 className="wizard-title">ตั้งใจและยินยอม</h3>
+          <div className="pledge">
+            <span className="identity-label">ฉันคือคนที่</span>
+            <strong>{idText}</strong>
+          </div>
+          <label className="check-row">
+            <input type="checkbox" checked={committed} onChange={(e) => setCommitted(e.target.checked)} />
+            <span>ฉันตั้งใจจะเป็นคนแบบนี้ และจะต่อจิ๊กซอว์ทุกวัน</span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <span>
+              ฉันยินยอมให้เก็บข้อมูลนิสัยและไดอารี่ (ซึ่งอาจเป็นข้อมูลด้านสุขภาพ) ไว้บนคลาวด์อย่างปลอดภัย เพื่อซิงก์ระหว่างเครื่อง ตาม{' '}
+              <a href="./privacy.html" target="_blank" rel="noopener">
+                นโยบายความเป็นส่วนตัว
+              </a>{' '}
+              และขอถอนความยินยอมได้ทุกเมื่อ
+            </span>
+          </label>
+          <button type="button" className="primary-btn" disabled={!committed || !consent} onClick={() => setStep(4)}>
+            ถัดไป
+          </button>
+        </>
+      )}
+
+      {step === 4 && (
+        <>
+          <h3 className="wizard-title">เข้าสู่ระบบด้วย LINE</h3>
+          <p className="wizard-lead">
+            กดปุ่มด้านล่าง ระบบจะพาไปยืนยันตัวตนที่ LINE แล้วกลับมาที่หน้านี้ จากนั้นกรอกรหัสที่ได้จากทีมงาน ก็เปิดใช้ Jigsawdays Pro ได้ทันที
+          </p>
+          <button type="button" className="line-oa-btn line-login" disabled={busy} onClick={join}>
+            เข้าสู่ระบบด้วย LINE
+          </button>
+          {err && <p className="msg msg-err">{err}</p>}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -121,8 +220,8 @@ function CodeForm() {
       const until = await redeemCode(code);
       setMsg(
         until
-          ? { kind: 'ok', text: `ยินดีต้อนรับเมมเบอร์ ใช้ได้ถึง ${fmtDate(until)}` }
-          : { kind: 'err', text: 'รหัสไม่ถูกต้องหรือหมดอายุแล้ว ดูรหัสล่าสุดในโพสต์เมมเบอร์ YouTube' },
+          ? { kind: 'ok', text: `เปิด Jigsawdays Pro แล้ว ใช้ได้ถึง ${fmtDate(until)}` }
+          : { kind: 'err', text: 'รหัสไม่ถูกต้อง ถูกใช้ไปแล้ว หรือหมดอายุ ลองตรวจอีกครั้ง หรือทักทีมงานที่ LINE @sappaya' },
       );
     } catch {
       setMsg({ kind: 'err', text: 'ตรวจรหัสไม่สำเร็จ ลองใหม่อีกครั้ง' });
@@ -132,7 +231,7 @@ function CodeForm() {
   }
   return (
     <form onSubmit={submit} className="code-form">
-      <label htmlFor="member-code">รหัสเมมเบอร์ (ดูในโพสต์เฉพาะเมมเบอร์ YouTube)</label>
+      <label htmlFor="member-code">รหัส Jigsawdays Pro (ได้จาก LINE @sappaya)</label>
       <div className="code-row">
         <input
           id="member-code"
@@ -160,24 +259,40 @@ export function AccountCard() {
 
   return (
     <div className="card">
-      <h2 className="card-title">สัปปายะ Space</h2>
+      <h2 className="card-title">Jigsawdays Pro</h2>
       {!s.session && <JoinForm />}
       {s.session && (
         <>
           <p className="facts-line">
             เข้าร่วมแล้วในชื่อ <strong>{s.displayName ?? 'LINE'}</strong>
-            {s.isMember && s.memberUntil && <> · เมมเบอร์ถึง {fmtDate(s.memberUntil)}</>}
           </p>
+          {s.isMember && s.memberUntil && (
+            <div className={`level2-left${daysLeft(s.memberUntil) <= 30 ? ' soon-end' : ''}`}>
+              <strong>Jigsawdays Pro · เหลืออีก {daysLeft(s.memberUntil)} วัน</strong>
+              <span>ใช้ได้ถึง {fmtDate(s.memberUntil)}</span>
+              {daysLeft(s.memberUntil) <= 30 && (
+                <span>
+                  ใกล้หมดแล้ว ขอรหัสใหม่ทาง{' '}
+                  <a href={LINE_OA_URL} target="_blank" rel="noopener">
+                    LINE @sappaya
+                  </a>{' '}
+                  แล้วกรอกด้านล่าง วันที่เหลือจะต่อให้ ไม่หาย
+                </span>
+              )}
+            </div>
+          )}
+          {s.isMember && s.memberUntil && daysLeft(s.memberUntil) <= 30 && <CodeForm />}
           <p className="privacy-note">🔒 ข้อมูลของคุณเห็นได้เฉพาะคุณ สมาชิกคนอื่นมองไม่เห็น</p>
           {!s.isMember && (
             <>
-              <p>{s.memberUntil ? 'สิทธิ์เมมเบอร์หมดอายุแล้ว' : 'อีกขั้นเดียว'} กรอกรหัสเมมเบอร์เพื่อเปิดการซิงก์</p>
+              <h3 className="wizard-title">
+                {s.memberUntil ? 'Pro หมดอายุแล้ว กรอกรหัสใหม่' : 'ขั้นสุดท้าย: กรอกรหัส Jigsawdays Pro'}
+              </h3>
               <CodeForm />
-              {YOUTUBE_JOIN_URL && (
-                <a className="yt-join-btn" href={YOUTUBE_JOIN_URL} target="_blank" rel="noopener">
-                  ยังไม่เป็นเมมเบอร์? สมัครเมมเบอร์ YouTube
-                </a>
-              )}
+              <details className="no-code">
+                <summary>ยังไม่มีรหัส? ดูวิธีขอรหัส</summary>
+                <GetCodeSteps />
+              </details>
             </>
           )}
           {s.isMember && (
