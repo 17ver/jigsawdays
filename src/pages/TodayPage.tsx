@@ -112,10 +112,30 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
 
   return (
     <section>
-      <h2 className="brand">
-        <img src="./logo-horizontal.png" alt="Jigsawdays" width="153" height="32" />
-        <span className="by-line">by Sappaya</span>
-      </h2>
+      <div className="brand-row">
+        <h2 className="brand">
+          <img src="./logo-horizontal.png" alt="Jigsawdays" width="153" height="32" />
+          <span className="by-line">by Sappaya</span>
+        </h2>
+        <button
+          type="button"
+          className="sync-btn"
+          aria-label="Sync & Share: ซิงก์ข้ามเครื่องและแชร์ไฟล์สำรอง"
+          onClick={onOpenBackup}
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path
+              d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span>Sync &amp; Share</span>
+        </button>
+      </div>
       <header className="page-head">
         <div>
           <p className="page-date">{formatThaiDate(today)}</p>
@@ -123,18 +143,6 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
         </div>
         <div className="head-right">
           <span className="total-count">ทำแล้ว {total} ครั้ง</span>
-          <button type="button" className="icon-btn" aria-label="บัญชีและสำรองข้อมูล" onClick={onOpenBackup}>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <path
-                d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
         </div>
       </header>
 
