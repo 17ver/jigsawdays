@@ -1,11 +1,11 @@
 -- Jigsawdays Pro (เดิมเรียกเลเวล 2, หมอนัทกำหนด 2026-12-10): ใช้ได้ 1 ปีนับจากวันกรอกรหัส
--- ได้รหัสทาง LINE @sappaya: โอน 222 บาท/ปี + ส่งสลิป หรือเป็นเมมเบอร์ YouTube Nosickhandup (ฟรี)
+-- ได้รหัสทาง LINE @sappaya: โอน 234 บาท/ปี + ส่งสลิป หรือเป็นเมมเบอร์ YouTube Nosickhandup (ฟรี)
 -- รหัสแบบนี้ใช้ได้ครั้งเดียว (1 คน 1 รหัส) กันส่งต่อกัน
 
 create table if not exists public.pass_codes (
   code text primary key,
   days int not null default 365 check (days between 1 and 3660),
-  note text,                       -- เช่น 'โอน 222' หรือ 'YT: ชื่อผู้ใช้'
+  note text,                       -- เช่น 'โอน 234' หรือ 'YT: ชื่อผู้ใช้'
   used_by uuid references auth.users (id) on delete set null,
   used_at timestamptz,
   created_at timestamptz not null default now()
@@ -14,7 +14,7 @@ alter table public.pass_codes enable row level security;
 -- ไม่มี policy = ผู้ใช้อ่าน/เขียนตรง ๆ ไม่ได้ (ใช้ผ่านฟังก์ชันเท่านั้น)
 revoke all on public.pass_codes from anon, authenticated;
 
--- สร้างรหัสทีละชุด (หมอรันใน SQL Editor): select * from public.make_pass_codes(20, 'โอน 222');
+-- สร้างรหัสทีละชุด (หมอรันใน SQL Editor): select * from public.make_pass_codes(20, 'โอน 234');
 create or replace function public.make_pass_codes(p_count int, p_note text default null, p_days int default 365)
 returns table (code text) language plpgsql security definer set search_path = '' as $$
 declare
