@@ -9,6 +9,7 @@ import {
   signOut,
   syncNow,
 } from '../sync/controller';
+import { YOUTUBE_JOIN_URL } from '../config';
 
 function fmtDate(d: string) {
   const [y, m, day] = d.split('-').map(Number);
@@ -36,14 +37,51 @@ function JoinForm() {
 
   return (
     <>
-      <p className="lead">
-        สำหรับเมมเบอร์ YouTube ของสัปปายะ ใช้ข้อมูลเดียวกันได้ทุกเครื่อง และร่วมชาเลนจ์กับคอมมูนิตี้
-        (ใช้แอปในเครื่องได้ฟรีเหมือนเดิม ไม่ต้องเข้าร่วมก็ได้)
-      </p>
+      <div className="offer-hero">
+        <span className="offer-badge">สำหรับเมมเบอร์ YouTube สัปปายะ</span>
+        <strong className="offer-title">ต่อจิ๊กซอว์ไปด้วยกัน ไม่ต้องเดินคนเดียว</strong>
+        <span className="offer-sub">นิสัยดีอยู่ได้นานกว่า เมื่อมีเพื่อนที่ตั้งใจแบบเดียวกัน</span>
+      </div>
+      <ul className="offer-perks">
+        <li>
+          <span className="perk-icon" aria-hidden="true">📱</span>
+          <span>
+            <strong>ข้อมูลตามไปทุกเครื่อง</strong>
+            <span>มือถือ แท็บเล็ต คอม เปลี่ยนเครื่องก็ไม่หาย ไม่ต้องคอยสำรองไฟล์เอง</span>
+          </span>
+        </li>
+        <li>
+          <span className="perk-icon" aria-hidden="true">🧩</span>
+          <span>
+            <strong>
+              ชาเลนจ์กลุ่มกับคอมมูนิตี้ <em className="soon">เร็ว ๆ นี้</em>
+            </strong>
+            <span>ต่อภาพใหญ่ร่วมกันทั้งกลุ่ม เห็นแค่ตัวเลขรวม ไม่มีใครเห็นนิสัยของคุณ</span>
+          </span>
+        </li>
+        <li>
+          <span className="perk-icon" aria-hidden="true">💛</span>
+          <span>
+            <strong>ได้สนับสนุนช่องสัปปายะ</strong>
+            <span>ให้มีคลิปความรู้สุขภาพดี ๆ ต่อไป</span>
+          </span>
+        </li>
+      </ul>
+      <ol className="offer-steps">
+        <li>สมัครเมมเบอร์ช่อง YouTube Nosickhandup</li>
+        <li>เข้าร่วมด้วย LINE ด้านล่าง</li>
+        <li>กรอกรหัสเมมเบอร์จากโพสต์เฉพาะเมมเบอร์</li>
+      </ol>
+      {YOUTUBE_JOIN_URL && (
+        <a className="yt-join-btn" href={YOUTUBE_JOIN_URL} target="_blank" rel="noopener">
+          สมัครเมมเบอร์ YouTube
+        </a>
+      )}
       <p className="privacy-note">
         🔒 นิสัย บันทึก และไดอารี่ของคุณเป็นของคุณคนเดียว สมาชิกคนอื่นมองไม่เห็นแน่นอน
         ระบบให้แต่ละบัญชีเปิดได้เฉพาะข้อมูลของตัวเอง ชาเลนจ์กลุ่มจะแสดงแค่ตัวเลขรวมของกลุ่ม
       </p>
+      <h3 className="offer-join-title">เป็นเมมเบอร์แล้ว? เข้าร่วมเลย</h3>
       <div className="pledge">
         <span className="identity-label">ฉันคือคนที่</span>
         <strong>{idText}</strong>
@@ -66,6 +104,7 @@ function JoinForm() {
         เข้าร่วมสัปปายะ Space ด้วย LINE
       </button>
       {err && <p className="msg msg-err">{err}</p>}
+      <p className="offer-free">ยังไม่สมัครก็ได้ ใช้แอปในเครื่องนี้ได้ฟรีครบทุกอย่างเหมือนเดิม</p>
     </>
   );
 }
@@ -134,6 +173,11 @@ export function AccountCard() {
             <>
               <p>{s.memberUntil ? 'สิทธิ์เมมเบอร์หมดอายุแล้ว' : 'อีกขั้นเดียว'} กรอกรหัสเมมเบอร์เพื่อเปิดการซิงก์</p>
               <CodeForm />
+              {YOUTUBE_JOIN_URL && (
+                <a className="yt-join-btn" href={YOUTUBE_JOIN_URL} target="_blank" rel="noopener">
+                  ยังไม่เป็นเมมเบอร์? สมัครเมมเบอร์ YouTube
+                </a>
+              )}
             </>
           )}
           {s.isMember && (
