@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, META, pressHabit } from '../db/db';
 import { Jigsaw } from '../components/Jigsaw';
 import { formatThaiDate } from '../lib/dates';
-import { dayStatus, getLog, habitsAtRiskOfMissingTwice, indexLogs, totalPieces } from '../lib/rules';
+import { dailyPuzzle, dayStatus, getLog, habitsAtRiskOfMissingTwice, indexLogs, totalPieces } from '../lib/rules';
 import type { DayStatus, Habit, HabitLog } from '../lib/types';
 import { useToday } from '../useToday';
 
@@ -99,11 +99,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   if (!habits || !logs) return null;
 
   const index = indexLogs(logs);
-  const puzzleHabits = habits.slice(0, 4);
-  const filled = [0, 1, 2, 3].map((i) => {
-    const h = puzzleHabits[i];
-    return !!h && dayStatus(h, today, today, getLog(index, h.id, today)) === 'done';
-  });
+  const puzzle = dailyPuzzle(habits, index, today, today);
   const total = totalPieces(logs);
 
   const lastBackupAt = typeof lastBackup?.value === 'string' ? new Date(lastBackup.value) : null;
@@ -150,9 +146,11 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
         <div className="identity-text">
           <span className="identity-label">ฉันคือคนที่</span>
           <strong>{typeof identity?.value === 'string' ? identity.value : 'ตั้งตัวตนของคุณ'}</strong>
-          <span className="identity-sub">ต่อได้ {filled.filter(Boolean).length} จาก 4 ชิ้นวันนี้</span>
+          <span className="identity-sub">
+            ต่อได้ {puzzle.done} จาก {puzzle.total} ชิ้นวันนี้
+          </span>
         </div>
-        <Jigsaw filled={filled} />
+        <Jigsaw size={puzzle.size} slots={puzzle.slots} />
       </div>
 
       <Banner habits={habits} logs={logs} today={today} />

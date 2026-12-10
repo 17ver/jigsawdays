@@ -122,3 +122,39 @@ export function habitsAtRiskOfMissingTwice(
     return y === 'skipped' && t !== 'done';
   });
 }
+
+/** ตั้งนิสัยได้สูงสุด 9 อย่าง (จิ๊กซอว์ใหญ่สุด 3×3) */
+export const MAX_HABITS = 9;
+
+/** ขนาดจิ๊กซอว์ของวัน: 1 นิสัย = 1×1, 2–4 = 2×2, 5–9 = 3×3 */
+export function gridSizeFor(habitCount: number): 1 | 2 | 3 {
+  if (habitCount <= 1) return 1;
+  if (habitCount <= 4) return 2;
+  return 3;
+}
+
+/** ชิ้นจิ๊กซอว์ของวัน: done = ต่อแล้ว, todo = ยังไม่ได้ต่อ, spare = ช่องเกิน (ไม่มีนิสัย ไม่นับ) */
+export type PuzzleSlot = 'done' | 'todo' | 'spare';
+
+/**
+ * ภาพจิ๊กซอว์ของวัน — นิสัยละ 1 ชิ้นตามลำดับ (สูงสุด 9)
+ * ตัวหารของวันนี้ = จำนวนนิสัยทั้งหมด (ช่องเกินไม่นับ)
+ */
+export function dailyPuzzle(
+  habits: Habit[],
+  logs: HabitLog[] | Map<string, HabitLog>,
+  date: ISODate,
+  today: ISODate,
+): { size: 1 | 2 | 3; slots: PuzzleSlot[]; done: number; total: number } {
+  const index = logs instanceof Map ? logs : indexLogs(logs);
+  const inPuzzle = habits.slice(0, MAX_HABITS);
+  const size = gridSizeFor(inPuzzle.length);
+  const slots: PuzzleSlot[] = [];
+  for (let i = 0; i < size * size; i++) {
+    const h = inPuzzle[i];
+    if (!h) slots.push('spare');
+    else slots.push(dayStatus(h, date, today, getLog(index, h.id, date)) === 'done' ? 'done' : 'todo');
+  }
+  const done = slots.filter((s) => s === 'done').length;
+  return { size, slots, done, total: inPuzzle.length };
+}

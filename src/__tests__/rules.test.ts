@@ -162,3 +162,34 @@ describe('never miss twice', () => {
     expect(habitsAtRiskOfMissingTwice(habits, [], THU).map((h) => h.id)).toEqual(['a', 'b']);
   });
 });
+
+import { dailyPuzzle, gridSizeFor, MAX_HABITS } from '../lib/rules';
+
+describe('จิ๊กซอว์ 1–9 ชิ้น', () => {
+  const T = '2026-12-10';
+  const hs = (n: number) => Array.from({ length: n }, (_, i) => habit(`h${i}`, '2026-12-01', { order: i }));
+
+  it('ขนาดภาพ: 1 = 1×1, 2–4 = 2×2, 5–9 = 3×3', () => {
+    expect([0, 1, 2, 4, 5, 9].map(gridSizeFor)).toEqual([1, 1, 2, 2, 3, 3]);
+    expect(MAX_HABITS).toBe(9);
+  });
+
+  it('ช่องที่ไม่มีนิสัยเป็นช่องเกิน ไม่นับในตัวหาร', () => {
+    const p = dailyPuzzle(hs(5), [{ habitId: 'h0', date: T, kind: 'short' }], T, T);
+    expect(p.size).toBe(3);
+    expect(p.slots.filter((s) => s === 'spare')).toHaveLength(4);
+    expect(p.done).toBe(1);
+    expect(p.total).toBe(5);
+  });
+
+  it('ทำครบทุกนิสัย = ภาพครบ', () => {
+    const logs = hs(3).map((h) => ({ habitId: h.id, date: T, kind: 'full' as const }));
+    const p = dailyPuzzle(hs(3), logs, T, T);
+    expect(p.done).toBe(p.total);
+    expect(p.slots).toEqual(['done', 'done', 'done', 'spare']);
+  });
+
+  it('ใช้ได้แค่ 9 นิสัยแรก', () => {
+    expect(dailyPuzzle(hs(12), [], T, T).total).toBe(9);
+  });
+});

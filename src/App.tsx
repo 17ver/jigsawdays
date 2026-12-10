@@ -3,6 +3,7 @@ import { BottomNav, type Tab } from './components/BottomNav';
 import { TodayPage } from './pages/TodayPage';
 import { Placeholder } from './pages/Placeholder';
 import { BackupPage } from './pages/BackupPage';
+import { HabitsPage } from './pages/HabitsPage';
 
 export function App() {
   const [tab, setTab] = useState<Tab>('today');
@@ -20,7 +21,7 @@ export function App() {
     <div className="app">
       <main className="page">
         {tab === 'today' && <TodayPage onOpenBackup={() => setShowBackup(true)} />}
-        {tab === 'habits' && <Placeholder title="นิสัย" text="ฟอร์มสร้าง/แก้นิสัย (ฉันจะ / หลังจาก / แบบ 2 นาที) จะมาในเฟส 2" />}
+        {tab === 'habits' && <HabitsPage />}
         {tab === 'diary' && <Placeholder title="ไดอารี่" text="บันทึกอารมณ์และ “วันนี้ในหนึ่งบรรทัด” จะมาในเฟส 2" />}
         {tab === 'review' && <Placeholder title="ทบทวน" text="ตารางนิสัย × จ–อา และคะแนนรายสัปดาห์จะมาในเฟส 2" />}
       </main>
