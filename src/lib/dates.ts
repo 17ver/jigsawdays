@@ -66,3 +66,13 @@ export function formatThaiDate(d: ISODate): string {
     timeZone: 'UTC',
   }).format(parse(d));
 }
+
+/** วันที่แบบสั้น เช่น "ศ. 5 ธ.ค." */
+export function formatShortThaiDate(d: ISODate): string {
+  return new Intl.DateTimeFormat('th-TH', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(parse(d));
+}

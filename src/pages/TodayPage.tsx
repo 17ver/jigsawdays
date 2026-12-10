@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { db, META, pressHabit } from '../db/db';
 import { Jigsaw } from '../components/Jigsaw';
-import { addDays, formatThaiDate, weekStartOf } from '../lib/dates';
+import { addDays, formatShortThaiDate, formatThaiDate, weekStartOf } from '../lib/dates';
 
 const formatShortThai = (d: string) =>
   new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
@@ -21,6 +21,7 @@ import {
   type WeekProgress,
 } from '../lib/rules';
 import type { DayStatus, Habit, HabitLog } from '../lib/types';
+import type { ISODate } from '../lib/dates';
 import { useToday } from '../useToday';
 
 const STATUS_LABEL: Record<DayStatus, string> = {
@@ -201,10 +202,15 @@ function HabitRow({
 
 export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const today = useToday();
-  // ติ๊กย้อนหลังได้ 1 วัน (นิสัยที่ทำตอนดึก เช่น นอนห้าทุ่ม หรือลืมติ๊ก)
-  const [viewYesterday, setViewYesterday] = useState(false);
-  const viewDate = viewYesterday ? addDays(today, -1) : today;
-  const dayWord = viewYesterday ? 'เมื่อวาน' : 'วันนี้';
+  // ติ๊กย้อนหลังได้ (นิสัยที่ทำตอนดึก เช่น นอนห้าทุ่ม หรือลืมติ๊ก): ปุ่มลัด วันนี้/เมื่อวาน + เลือกวันในอดีต
+  const [picked, setPicked] = useState<ISODate | null>(null);
+  const yesterday = addDays(today, -1);
+  const viewDate = picked && picked < today ? picked : today;
+  const isToday = viewDate === today;
+  const isYesterday = viewDate === yesterday;
+  const isOther = !isToday && !isYesterday;
+  const dayWord = isToday ? 'วันนี้' : isYesterday ? 'เมื่อวาน' : 'วันนั้น';
+  const dayTitle = isOther ? 'ย้อนหลัง' : dayWord;
   // แถบจิ๊กซอว์ค้างด้านบน: โชว์เมื่อการ์ดตัวตน (ภาพวันนี้) เลื่อนพ้นจอ
   const [cardEl, setCardEl] = useState<HTMLDivElement | null>(null);
   const [cardHidden, setCardHidden] = useState(false);
@@ -228,6 +234,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const total = totalPieces(logs);
   const gold = goldPieces(habits, logs, today);
   const ws = weekStartOf(viewDate);
+  const earliest = habits.reduce<ISODate | undefined>((m, h) => (!m || h.startDate < m ? h.startDate : m), undefined);
   const daily = habits.filter((h) => !isWeekly(h));
   const weekly = habits.filter((h) => isWeekly(h));
 
@@ -264,7 +271,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       <header className="page-head">
         <div>
           <p className="page-date">{formatThaiDate(viewDate)}</p>
-          <h1>{dayWord}</h1>
+          <h1>{dayTitle}</h1>
         </div>
         <div className="head-right">
           <span className="total-count">ทำแล้ว {total} ครั้ง</span>
@@ -314,18 +321,32 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       </div>
 
       <div className="day-switch" role="group" aria-label="เลือกวันที่จะติ๊ก">
-        <button type="button" aria-pressed={!viewYesterday} onClick={() => setViewYesterday(false)}>
+        <button type="button" aria-pressed={isToday} onClick={() => setPicked(null)}>
           วันนี้
         </button>
-        <button type="button" aria-pressed={viewYesterday} onClick={() => setViewYesterday(true)}>
+        <button type="button" aria-pressed={isYesterday} onClick={() => setPicked(yesterday)}>
           เมื่อวาน
         </button>
+        <label className="day-pick" data-pressed={isOther}>
+          <span aria-hidden="true">{isOther ? formatShortThaiDate(viewDate) : 'เลือกวัน'}</span>
+          <input
+            type="date"
+            aria-label="เลือกวันย้อนหลัง"
+            max={today}
+            min={earliest}
+            value={viewDate}
+            onChange={(e) => {
+              const v = e.target.value;
+              setPicked(v && v < today ? v : null);
+            }}
+          />
+        </label>
       </div>
 
-      {viewYesterday ? (
+      {!isToday ? (
         <div className="banner banner-past" role="status">
-          <strong>ติ๊กของเมื่อวาน</strong>
-          <span>ทำตอนดึก (เช่น นอนห้าทุ่ม) หรือลืมติ๊ก ติ๊กย้อนได้ 1 วัน ชิ้นจะไปต่อในภาพของเมื่อวาน</span>
+          <strong>ติ๊กย้อนหลัง · {formatThaiDate(viewDate)}</strong>
+          <span>ทำตอนดึก (เช่น นอนห้าทุ่ม) หรือลืมติ๊ก ติ๊กย้อนได้ ชิ้นจะไปต่อในภาพของวันนั้น</span>
         </div>
       ) : (
         <Banner habits={habits} logs={logs} today={today} puzzle={puzzle} />

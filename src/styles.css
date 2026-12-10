@@ -1336,3 +1336,43 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 .banner-past strong {
   color: #1f4e57;
 }
+
+.day-pick {
+  position: relative;
+  flex: 1;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--muted);
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.day-pick[data-pressed='true'] {
+  background: var(--olive);
+  color: #fff;
+}
+
+/* ช่องวันที่จริงโปร่งใสทับปุ่ม: แตะแล้วเปิดตัวเลือกวันของเครื่อง (iPhone/Android) */
+.day-pick input[type='date'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.day-pick:focus-within {
+  outline: 2px solid var(--water);
+  outline-offset: 2px;
+}
