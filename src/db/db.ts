@@ -8,12 +8,24 @@ export interface Meta {
   value: unknown;
 }
 
+/** ตารางที่ซิงก์ขึ้นคลาวด์ ('meta' ซิงก์เฉพาะ key 'identity') */
+export type SyncTable = 'habits' | 'logs' | 'diaries' | 'weeklyReflections' | 'meta';
+
+/** การเปลี่ยนแปลงในเครื่องที่ยังไม่ได้ส่งขึ้นคลาวด์ (เก็บอันล่าสุดต่อ 1 record) */
+export interface OutboxEntry {
+  tbl: SyncTable;
+  key: string;
+  op: 'put' | 'delete';
+  ts: number;
+}
+
 export class JigsawDB extends Dexie {
   habits!: Table<Habit, string>;
   logs!: Table<HabitLog, [string, string]>;
   diaries!: Table<Diary, string>;
   weeklyReflections!: Table<WeeklyReflection, string>;
   meta!: Table<Meta, string>;
+  outbox!: Table<OutboxEntry, [string, string]>;
 
   // ชื่อฐานข้อมูลคงเป็น 'jigsawme' (ชื่อเดิมของแอป) เพื่อไม่ให้ข้อมูลที่มีอยู่หาย
   constructor(name = 'jigsawme') {
@@ -25,6 +37,9 @@ export class JigsawDB extends Dexie {
       weeklyReflections: 'weekStart',
       meta: 'key',
     });
+    this.version(2).stores({
+      outbox: '[tbl+key], ts',
+    });
   }
 }
 
@@ -35,7 +50,28 @@ export const META = {
   seeded: 'seeded',
   lastBackupAt: 'lastBackupAt',
   persisted: 'persisted',
+  /** user id ของบัญชีที่ซิงก์อยู่ */
+  syncUser: 'syncUser',
+  /** updated_at ล่าสุดที่ดึงจากคลาวด์แล้ว */
+  syncCursor: 'syncCursor',
 } as const;
+
+export function logKey(habitId: string, date: ISODate) {
+  return `${habitId}|${date}`;
+}
+
+/** จดว่า record นี้เปลี่ยน เพื่อส่งขึ้นคลาวด์ (ต้องเรียกใน transaction ที่มี outbox) */
+export async function track(database: JigsawDB, tbl: SyncTable, key: string, op: 'put' | 'delete') {
+  await database.outbox.put({ tbl, key, op, ts: Date.now() });
+  changeListeners.forEach((fn) => fn());
+}
+
+const changeListeners = new Set<() => void>();
+/** ให้ระบบซิงก์รู้เมื่อมีการเปลี่ยนแปลงในเครื่อง */
+export function onLocalChange(fn: () => void) {
+  changeListeners.add(fn);
+  return () => changeListeners.delete(fn);
+}
 
 export function newId(): string {
   // crypto.randomUUID ใช้ได้เฉพาะ secure context (HTTPS/localhost) จึงมีทางสำรอง
@@ -70,14 +106,17 @@ export function sampleHabits(start: ISODate): Habit[] {
 
 /** ใส่ข้อมูลตัวอย่างครั้งแรกที่เปิดแอป (ครั้งเดียว) */
 export async function seedIfNeeded(database: JigsawDB = db, today: ISODate = todayISO()) {
-  await database.transaction('rw', database.habits, database.meta, async () => {
+  await database.transaction('rw', database.habits, database.meta, database.outbox, async () => {
     const seeded = await database.meta.get(META.seeded);
     if (seeded) return;
     if ((await database.habits.count()) === 0) {
-      await database.habits.bulkAdd(sampleHabits(today));
+      const habits = sampleHabits(today);
+      await database.habits.bulkAdd(habits);
+      for (const h of habits) await track(database, 'habits', h.id, 'put');
     }
     if (!(await database.meta.get(META.identity))) {
       await database.meta.put({ key: META.identity, value: SAMPLE_IDENTITY });
+      await track(database, 'meta', META.identity, 'put');
     }
     await database.meta.put({ key: META.seeded, value: true });
   });
@@ -103,18 +142,20 @@ export async function pressHabit(
   pressed: 'full' | 'short',
   database: JigsawDB = db,
 ) {
-  await database.transaction('rw', database.logs, async () => {
+  await database.transaction('rw', database.logs, database.outbox, async () => {
     const existing = await database.logs.get([habitId, date]);
     const r = toggle(existing, pressed);
     if (r.action === 'delete') await database.logs.delete([habitId, date]);
     else await database.logs.put({ habitId, date, kind: r.kind });
+    await track(database, 'logs', logKey(habitId, date), r.action === 'delete' ? 'delete' : 'put');
   });
 }
 
 /** บันทึกไดอารี่ และติ๊กนิสัย "เขียนไดอารี่" ของวันนั้นให้อัตโนมัติ */
 export async function saveDiary(diary: Diary, database: JigsawDB = db) {
-  await database.transaction('rw', database.diaries, database.habits, database.logs, async () => {
+  await database.transaction('rw', database.diaries, database.habits, database.logs, database.outbox, async () => {
     await database.diaries.put(diary);
+    await track(database, 'diaries', diary.date, 'put');
     if (!diary.oneLine.trim()) return;
     const habits = await database.habits.toArray();
     for (const h of habits) {
@@ -122,6 +163,7 @@ export async function saveDiary(diary: Diary, database: JigsawDB = db) {
       const existing = await database.logs.get([h.id, diary.date]);
       if (existing?.kind === 'full' || existing?.kind === 'short') continue;
       await database.logs.put({ habitId: h.id, date: diary.date, kind: 'full' });
+      await track(database, 'logs', logKey(h.id, diary.date), 'put');
     }
   });
 }

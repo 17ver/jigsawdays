@@ -1,6 +1,6 @@
 import { backupFileName, buildBackup, type BackupData, type BackupFile } from '../lib/backup';
 import { todayISO } from '../lib/dates';
-import { db, META, type JigsawDB } from './db';
+import { db, logKey, META, track, type JigsawDB } from './db';
 
 export async function readAllData(database: JigsawDB = db): Promise<BackupData> {
   const [identity, habits, logs, diaries, weeklyReflections] = await Promise.all([
@@ -24,8 +24,24 @@ export async function restoreBackup(file: BackupFile, database: JigsawDB = db) {
   const d = file.data;
   await database.transaction(
     'rw',
-    [database.habits, database.logs, database.diaries, database.weeklyReflections, database.meta],
+    [database.habits, database.logs, database.diaries, database.weeklyReflections, database.meta, database.outbox],
     async () => {
+      // จดสิ่งที่ถูกลบ/เพิ่ม เพื่อให้คลาวด์ตรงกับไฟล์ที่กู้คืน (ถ้าล็อกอินอยู่)
+      const oldHabits = await database.habits.toCollection().primaryKeys();
+      const oldLogs = (await database.logs.toArray()).map((l) => logKey(l.habitId, l.date));
+      const oldDiaries = await database.diaries.toCollection().primaryKeys();
+      const oldWeekly = await database.weeklyReflections.toCollection().primaryKeys();
+      const keep = {
+        habits: new Set(d.habits.map((h) => h.id)),
+        logs: new Set(d.logs.map((l) => logKey(l.habitId, l.date))),
+        diaries: new Set(d.diaries.map((x) => x.date)),
+        weeklyReflections: new Set(d.weeklyReflections.map((w) => w.weekStart)),
+      };
+      for (const k of oldHabits) if (!keep.habits.has(k)) await track(database, 'habits', k, 'delete');
+      for (const k of oldLogs) if (!keep.logs.has(k)) await track(database, 'logs', k, 'delete');
+      for (const k of oldDiaries) if (!keep.diaries.has(k)) await track(database, 'diaries', k, 'delete');
+      for (const k of oldWeekly) if (!keep.weeklyReflections.has(k)) await track(database, 'weeklyReflections', k, 'delete');
+
       await Promise.all([
         database.habits.clear(),
         database.logs.clear(),
@@ -36,7 +52,14 @@ export async function restoreBackup(file: BackupFile, database: JigsawDB = db) {
       await database.logs.bulkPut(d.logs);
       await database.diaries.bulkPut(d.diaries);
       await database.weeklyReflections.bulkPut(d.weeklyReflections);
-      if (d.identity !== null) await database.meta.put({ key: META.identity, value: d.identity });
+      for (const k of keep.habits) await track(database, 'habits', k, 'put');
+      for (const k of keep.logs) await track(database, 'logs', k, 'put');
+      for (const k of keep.diaries) await track(database, 'diaries', k, 'put');
+      for (const k of keep.weeklyReflections) await track(database, 'weeklyReflections', k, 'put');
+      if (d.identity !== null) {
+        await database.meta.put({ key: META.identity, value: d.identity });
+        await track(database, 'meta', META.identity, 'put');
+      }
       // กันไม่ให้ seed ข้อมูลตัวอย่างทับอีก
       await database.meta.put({ key: META.seeded, value: true });
     },
