@@ -225,16 +225,17 @@ export function weeklyHabitsNeedingToday(habits: Habit[], logs: HabitLog[], toda
 }
 
 /**
- * ชิ้นจิ๊กซอว์ของวัน:
+ * ชิ้นจิ๊กซอว์:
  * done = ต่อแล้ว, todo = ยังไม่ได้ต่อ, spare = ช่องเกิน (ไม่มีนิสัย ไม่นับ),
- * rest = นิสัยรายสัปดาห์ที่วันนี้ยังไม่ได้ทำ (ไม่นับในภาพวันนี้ วันพักจึงไม่ทำให้ภาพไม่ครบ),
- * gold = นิสัยรายสัปดาห์ที่ทำวันนี้และสัปดาห์นี้ครบเป้าแล้ว (ชิ้นทอง)
+ * gold = ชิ้นทอง (ภาพสัปดาห์ของนิสัยรายสัปดาห์ที่ครบเป้าแล้ว),
+ * rest = ช่องพัก (สำรองไว้ ไม่นับ)
  */
 export type PuzzleSlot = 'done' | 'todo' | 'spare' | 'rest' | 'gold';
 
 /**
- * ภาพจิ๊กซอว์ของวัน — นิสัยละ 1 ชิ้นตามลำดับ (สูงสุด 9)
- * ตัวหารของวันนี้ = นิสัยทุกวันทั้งหมด + นิสัยรายสัปดาห์ที่ทำวันนั้น (ช่องเกิน/วันพักไม่นับ)
+ * ภาพจิ๊กซอว์ของวัน — เฉพาะนิสัยทุกวัน นิสัยละ 1 ชิ้นตามลำดับ (สูงสุด 9)
+ * นิสัยรายสัปดาห์แยกไปต่อภาพของสัปดาห์ (weeklyStrip) จึงไม่ทำให้ภาพวันนี้ไม่ครบ
+ * ตัวหารของวันนี้ = จำนวนนิสัยทุกวัน (ช่องเกินไม่นับ)
  */
 export function dailyPuzzle(
   habits: Habit[],
@@ -243,22 +244,31 @@ export function dailyPuzzle(
   today: ISODate,
 ): { size: 1 | 2 | 3; slots: PuzzleSlot[]; done: number; total: number } {
   const index = logs instanceof Map ? logs : indexLogs(logs);
-  const inPuzzle = habits.slice(0, MAX_HABITS);
+  const inPuzzle = habits.filter((h) => !isWeekly(h)).slice(0, MAX_HABITS);
   const size = gridSizeFor(inPuzzle.length);
   const slots: PuzzleSlot[] = [];
-  const ws = weekStartOf(date);
   for (let i = 0; i < size * size; i++) {
     const h = inPuzzle[i];
-    if (!h) {
-      slots.push('spare');
-      continue;
-    }
-    const isDone = dayStatus(h, date, today, getLog(index, h.id, date)) === 'done';
-    if (!isWeekly(h)) slots.push(isDone ? 'done' : 'todo');
-    else if (!isDone) slots.push('rest');
-    else slots.push(weekProgress(h, index, ws, date).met ? 'gold' : 'done');
+    if (!h) slots.push('spare');
+    else slots.push(dayStatus(h, date, today, getLog(index, h.id, date)) === 'done' ? 'done' : 'todo');
   }
-  const done = slots.filter((s) => s === 'done' || s === 'gold').length;
-  const total = slots.filter((s) => s !== 'spare' && s !== 'rest').length;
-  return { size, slots, done, total };
+  const done = slots.filter((s) => s === 'done').length;
+  return { size, slots, done, total: inPuzzle.length };
+}
+
+/**
+ * ภาพของสัปดาห์ของนิสัยรายสัปดาห์ 1 นิสัย: แถบจิ๊กซอว์ยาวเท่าเป้า (1–6 ชิ้น)
+ * ทำ 1 วัน = ต่อ 1 ชิ้น; ครบเป้า = ทุกชิ้นกลายเป็นชิ้นทอง (ทำเกินเป้าไม่เพิ่มชิ้น)
+ */
+export function weeklyStrip(
+  habit: Pick<Habit, 'id' | 'startDate' | 'weeklyTarget'>,
+  logs: HabitLog[] | Map<string, HabitLog>,
+  weekStart: ISODate,
+  today: ISODate,
+): { slots: PuzzleSlot[]; progress: WeekProgress } {
+  const progress = weekProgress(habit, logs, weekStart, today);
+  const slots: PuzzleSlot[] = Array.from({ length: progress.target }, (_, i) =>
+    progress.met ? 'gold' : i < progress.done ? 'done' : 'todo',
+  );
+  return { slots, progress };
 }

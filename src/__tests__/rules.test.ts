@@ -194,7 +194,7 @@ describe('จิ๊กซอว์ 1–9 ชิ้น', () => {
   });
 });
 
-import { goldPieces, isWeekly, weekProgress, weeklyHabitsNeedingToday } from '../lib/rules';
+import { goldPieces, isWeekly, weekProgress, weeklyHabitsNeedingToday, weeklyStrip } from '../lib/rules';
 
 describe('นิสัยรายสัปดาห์ (เช่น ออกกำลังกาย 3 วัน/สัปดาห์)', () => {
   // สัปดาห์ จ 07 – อา 13 ธ.ค. 2026
@@ -216,24 +216,25 @@ describe('นิสัยรายสัปดาห์ (เช่น ออก�
     expect(dayStatus(ex, WED, THU, done('ex', WED))).toBe('done');
   });
 
-  it('วันพักไม่ทำให้ภาพวันนี้ไม่ครบ', () => {
-    const p = dailyPuzzle([water, ex], [done('water', THU)], THU, THU);
-    expect(p.slots).toEqual(['done', 'rest', 'spare', 'spare']);
+  it('ภาพวันนี้มีแค่นิสัยทุกวัน นิสัยรายสัปดาห์แยกไปภาพของสัปดาห์', () => {
+    const p = dailyPuzzle([water, ex], [done('water', THU), done('ex', THU)], THU, THU);
+    expect(p.size).toBe(1);
+    expect(p.slots).toEqual(['done']);
     expect(p.done).toBe(1);
     expect(p.total).toBe(1);
+    expect(dailyPuzzle([ex], [], THU, THU).total).toBe(0);
   });
 
-  it('วันที่ทำนิสัยรายสัปดาห์ ได้ชิ้นเพิ่มในภาพวันนั้น', () => {
-    const p = dailyPuzzle([water, ex], [done('water', THU), done('ex', THU, 'short')], THU, THU);
-    expect(p.slots.slice(0, 2)).toEqual(['done', 'done']);
-    expect(p.total).toBe(2);
+  it('ภาพของสัปดาห์: ชิ้นเท่าเป้า ทำ 1 วันต่อ 1 ชิ้น', () => {
+    expect(weeklyStrip(ex, [done('ex', MON)], MON, THU).slots).toEqual(['done', 'todo', 'todo']);
+    expect(weeklyStrip(ex, [], MON, THU).slots).toEqual(['todo', 'todo', 'todo']);
   });
 
-  it('ครั้งที่ทำให้ครบเป้าของสัปดาห์ = ชิ้นทอง', () => {
-    const logs = [done('ex', MON), done('ex', WED), done('ex', THU)];
-    expect(dailyPuzzle([ex], logs, THU, THU).slots).toEqual(['gold']);
-    // วันพุธยังไม่ครบ (2/3) จึงเป็นชิ้นปกติ
-    expect(dailyPuzzle([ex], logs, WED, THU).slots).toEqual(['done']);
+  it('ครบเป้าของสัปดาห์ = ทุกชิ้นเป็นชิ้นทอง ทำเกินไม่เพิ่มชิ้น', () => {
+    const logs = [MON, '2026-12-08', WED, THU].map((d) => done('ex', d));
+    const s = weeklyStrip(ex, logs, MON, THU);
+    expect(s.slots).toEqual(['gold', 'gold', 'gold']);
+    expect(s.progress.met).toBe(true);
   });
 
   it('ความคืบหน้ารายสัปดาห์ นับวันละ 1 ครั้ง ไม่นับอนาคต', () => {
