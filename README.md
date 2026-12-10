@@ -1,6 +1,6 @@
 # Jigsawdays
 
-<img src="public/logo.svg" alt="Jigsawdays" width="360">
+<img src="public/logo-horizontal.png" alt="Jigsawdays" width="360">
 
 แอปบันทึกนิสัย (Atomic Habits) + ไดอารี่สั้น ๆ แบบ PWA เก็บข้อมูลในเครื่องผู้ใช้เท่านั้น ไม่ต้องล็อกอิน
 รายละเอียดสเปกอยู่ที่ [CLAUDE.md](CLAUDE.md)

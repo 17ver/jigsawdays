@@ -86,22 +86,14 @@ button:disabled {
 }
 
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin: 0 0 6px;
-  font-family: var(--font-head);
-  font-weight: 700;
-  font-size: 18px;
-  color: var(--olive);
+  line-height: 0;
 }
 
 .brand img {
-  border-radius: 7px;
-}
-
-.brand-days {
-  color: var(--water);
+  display: block;
+  height: 32px;
+  width: auto;
 }
 
 .page-date {
