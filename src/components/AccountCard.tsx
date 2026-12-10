@@ -55,10 +55,11 @@ function JoinForm() {
       <label className="check-row">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span>
-          ฉันยินยอมให้เก็บข้อมูลนิสัยและไดอารี่ (ซึ่งเป็นข้อมูลสุขภาพ) บนคลาวด์ เพื่อซิงก์ข้ามเครื่องและร่วมกิจกรรมคอมมูนิตี้ ตาม{' '}
+          ฉันยินยอมให้จัดเก็บข้อมูลนิสัยและไดอารี่ของฉัน (ซึ่งอาจเป็นข้อมูลด้านสุขภาพ) ไว้บนคลาวด์อย่างปลอดภัย เพื่อใช้ซิงก์ข้อมูลระหว่างอุปกรณ์และร่วมกิจกรรมของชุมชน ตาม{' '}
           <a href="./privacy.html" target="_blank" rel="noopener">
             นโยบายความเป็นส่วนตัว
-          </a>
+          </a>{' '}
+          และขอถอนความยินยอมได้ทุกเมื่อ
         </span>
       </label>
       <button type="button" className="primary-btn" disabled={!committed || !consent || busy} onClick={join}>
