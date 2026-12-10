@@ -25,7 +25,7 @@ function daysLeft(until: string): number {
   return Math.max(0, Math.round((end - today) / 86_400_000));
 }
 
-/** วิธีรับรหัสเลเวล 2: โอน 222 บาท/ปี หรือเมมเบอร์ YouTube ใช้ฟรี → ขอรหัสทาง LINE @sappaya */
+/** วิธีรับรหัส Jigsaw Pass: โอน 222 บาท/ปี หรือเมมเบอร์ YouTube ใช้ฟรี → ขอรหัสทาง LINE @sappaya */
 function GetCodeSteps() {
   return (
     <>
@@ -77,7 +77,7 @@ function JoinForm() {
   return (
     <>
       <div className="offer-hero">
-        <span className="offer-badge">เลเวล 2</span>
+        <span className="offer-badge">Jigsaw Pass</span>
         <strong className="offer-title">เปิดได้ทุกเครื่อง ข้อมูลอัปเดตเอง</strong>
         <span className="offer-sub">
           {LEVEL2_PRICE_THB} บาท/ปี (ตกวันละราว 60 สตางค์) · เมมเบอร์ YouTube ใช้ฟรี
@@ -108,7 +108,7 @@ function JoinForm() {
           </span>
         </li>
       </ul>
-      <h3 className="offer-join-title">รับรหัสเลเวล 2</h3>
+      <h3 className="offer-join-title">รับรหัส Jigsaw Pass</h3>
       <GetCodeSteps />
       <p className="privacy-note">
         🔒 นิสัย บันทึก และไดอารี่ของคุณเป็นของคุณคนเดียว สมาชิกคนอื่นมองไม่เห็นแน่นอน
@@ -137,7 +137,7 @@ function JoinForm() {
         เข้าร่วมสัปปายะ Space ด้วย LINE
       </button>
       {err && <p className="msg msg-err">{err}</p>}
-      <p className="offer-free">เลเวล 1 ใช้ฟรีครบทุกอย่างในเครื่องนี้ ไม่ต้องสมัครก็ได้</p>
+      <p className="offer-free">ไม่มี Pass ก็ใช้ฟรีครบทุกอย่างในเครื่องนี้ ไม่ต้องสมัครก็ได้</p>
     </>
   );
 }
@@ -154,7 +154,7 @@ function CodeForm() {
       const until = await redeemCode(code);
       setMsg(
         until
-          ? { kind: 'ok', text: `เปิดเลเวล 2 แล้ว ใช้ได้ถึง ${fmtDate(until)}` }
+          ? { kind: 'ok', text: `เปิด Jigsaw Pass แล้ว ใช้ได้ถึง ${fmtDate(until)}` }
           : { kind: 'err', text: 'รหัสไม่ถูกต้อง ถูกใช้ไปแล้ว หรือหมดอายุ ลองตรวจอีกครั้ง หรือทักทีมงานที่ LINE @sappaya' },
       );
     } catch {
@@ -165,7 +165,7 @@ function CodeForm() {
   }
   return (
     <form onSubmit={submit} className="code-form">
-      <label htmlFor="member-code">รหัสเลเวล 2 (ได้จาก LINE @sappaya)</label>
+      <label htmlFor="member-code">รหัส Jigsaw Pass (ได้จาก LINE @sappaya)</label>
       <div className="code-row">
         <input
           id="member-code"
@@ -202,7 +202,7 @@ export function AccountCard() {
           </p>
           {s.isMember && s.memberUntil && (
             <div className={`level2-left${daysLeft(s.memberUntil) <= 30 ? ' soon-end' : ''}`}>
-              <strong>เลเวล 2 · เหลืออีก {daysLeft(s.memberUntil)} วัน</strong>
+              <strong>Jigsaw Pass · เหลืออีก {daysLeft(s.memberUntil)} วัน</strong>
               <span>ใช้ได้ถึง {fmtDate(s.memberUntil)}</span>
               {daysLeft(s.memberUntil) <= 30 && (
                 <span>
@@ -220,7 +220,7 @@ export function AccountCard() {
           {!s.isMember && (
             <>
               <p>
-                {s.memberUntil ? 'เลเวล 2 หมดอายุแล้ว ขอรหัสใหม่ได้เลย' : 'อีกขั้นเดียว'} กรอกรหัสเลเวล 2 เพื่อเปิดการซิงก์
+                {s.memberUntil ? 'Jigsaw Pass หมดอายุแล้ว ขอรหัสใหม่ได้เลย' : 'อีกขั้นเดียว'} กรอกรหัส Jigsaw Pass เพื่อเปิดการซิงก์
               </p>
               <CodeForm />
               <GetCodeSteps />

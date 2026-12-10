@@ -87,12 +87,6 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
         </div>
       </header>
 
-      {cloudEnabled() && (
-        <Suspense fallback={null}>
-          <AccountCard />
-        </Suspense>
-      )}
-
       <div className="card">
         <h2 className="card-title">สำรองไฟล์</h2>
         <p className="lead">
@@ -149,6 +143,12 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
           </div>
         )}
       </div>
+
+      {cloudEnabled() && (
+        <Suspense fallback={null}>
+          <AccountCard />
+        </Suspense>
+      )}
 
       <div className="card">
         <h2 className="card-title">อัปเดตแอป</h2>

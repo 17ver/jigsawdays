@@ -305,7 +305,7 @@ function HabitCard({
 
 type Editing = Habit | 'new-daily' | 'new-weekly' | null;
 
-/** เลือกชุดนิสัยแนะนำ (ฟรี เลเวล 1): เลือกชุด → ติ๊กข้อที่อยากได้ → เพิ่มทีเดียว */
+/** เลือกชุดนิสัยแนะนำ (ฟรี ไม่ต้องมี Pass): เลือกชุด → ติ๊กข้อที่อยากได้ → เพิ่มทีเดียว */
 function PackPicker({ room, existing, today, onClose }: { room: number; existing: Habit[]; today: string; onClose: () => void }) {
   const [pack, setPack] = useState<HabitPack | null>(null);
   const [picked, setPicked] = useState<boolean[]>([]);
