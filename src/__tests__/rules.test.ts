@@ -1,0 +1,164 @@
+import { describe, expect, it } from 'vitest';
+import { addDays, todayISO, weekStartOf, weekDays } from '../lib/dates';
+import {
+  dayStatus,
+  denominatorFor,
+  habitsAtRiskOfMissingTwice,
+  piecesFor,
+  toggle,
+  totalPieces,
+  weeklyScore,
+} from '../lib/rules';
+import type { Habit, HabitLog } from '../lib/types';
+
+const habit = (id: string, startDate: string, extra: Partial<Habit> = {}): Habit => ({
+  id,
+  name: id,
+  cue: '',
+  miniVersion: '',
+  startDate,
+  order: 0,
+  ...extra,
+});
+
+// สัปดาห์ จ 2026-12-07 – อา 2026-12-13
+const MON = '2026-12-07';
+const WED = '2026-12-09';
+const THU = '2026-12-10';
+const SUN = '2026-12-13';
+
+describe('วันที่ (Asia/Bangkok, สัปดาห์เริ่มวันจันทร์)', () => {
+  it('ใช้วันตามเวลาไทย ไม่ใช่ UTC', () => {
+    // 2026-12-09 18:30 UTC = 2026-12-10 01:30 เวลาไทย
+    expect(todayISO(new Date('2026-12-09T18:30:00Z'))).toBe('2026-12-10');
+    expect(todayISO(new Date('2026-12-09T16:59:00Z'))).toBe('2026-12-09');
+  });
+  it('สัปดาห์เริ่มวันจันทร์ จบวันอาทิตย์', () => {
+    expect(weekStartOf(THU)).toBe(MON);
+    expect(weekStartOf(SUN)).toBe(MON);
+    expect(weekStartOf(MON)).toBe(MON);
+    expect(weekDays(MON)[6]).toBe(SUN);
+  });
+  it('บวกวันข้ามเดือน/ปีได้', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2027-03-01', -1)).toBe('2027-02-28');
+  });
+});
+
+describe('ชิ้นจิ๊กซอว์', () => {
+  it('ทำแบบเต็มกับแบบ 2 นาทีได้ 1 ชิ้นเท่ากัน', () => {
+    expect(piecesFor({ habitId: 'a', date: THU, kind: 'full' })).toBe(1);
+    expect(piecesFor({ habitId: 'a', date: THU, kind: 'short' })).toBe(1);
+    expect(piecesFor({ habitId: 'a', date: THU, kind: 'skipped' })).toBe(0);
+    expect(piecesFor(undefined)).toBe(0);
+  });
+});
+
+describe('กดติ๊ก / undo', () => {
+  it('กดครั้งแรกบันทึกชนิดที่กด', () => {
+    expect(toggle(undefined, 'full')).toEqual({ action: 'put', kind: 'full' });
+    expect(toggle(undefined, 'short')).toEqual({ action: 'put', kind: 'short' });
+  });
+  it('กดชนิดเดิมซ้ำ = ยกเลิก', () => {
+    expect(toggle({ habitId: 'a', date: THU, kind: 'full' }, 'full')).toEqual({ action: 'delete' });
+    expect(toggle({ habitId: 'a', date: THU, kind: 'short' }, 'short')).toEqual({ action: 'delete' });
+  });
+  it('กดอีกชนิด = เปลี่ยนชนิด ยังได้ 1 ชิ้น', () => {
+    expect(toggle({ habitId: 'a', date: THU, kind: 'full' }, 'short')).toEqual({ action: 'put', kind: 'short' });
+  });
+  it('เคยข้ามไว้ แล้วกดทำ = บันทึกว่าทำ', () => {
+    expect(toggle({ habitId: 'a', date: THU, kind: 'skipped' }, 'full')).toEqual({ action: 'put', kind: 'full' });
+  });
+});
+
+describe('สถานะรายวัน', () => {
+  const h = habit('a', WED);
+  it('ก่อนวันเริ่ม = before-start', () => {
+    expect(dayStatus(h, MON, THU, undefined)).toBe('before-start');
+    // แม้จะมี log ก่อนวันเริ่ม ก็ยังเป็น before-start
+    expect(dayStatus(h, MON, THU, { habitId: 'a', date: MON, kind: 'full' })).toBe('before-start');
+  });
+  it('วันนี้ที่ยังไม่ทำ = not-yet (ไม่ใช่ข้าม)', () => {
+    expect(dayStatus(h, THU, THU, undefined)).toBe('not-yet');
+  });
+  it('วันอนาคต = not-yet', () => {
+    expect(dayStatus(h, SUN, THU, undefined)).toBe('not-yet');
+  });
+  it('วันที่ผ่านมาแล้วไม่ได้ทำ = skipped', () => {
+    expect(dayStatus(h, WED, THU, undefined)).toBe('skipped');
+  });
+  it('ทำแล้ว (เต็มหรือสั้น) = done', () => {
+    expect(dayStatus(h, WED, THU, { habitId: 'a', date: WED, kind: 'short' })).toBe('done');
+    expect(dayStatus(h, THU, THU, { habitId: 'a', date: THU, kind: 'full' })).toBe('done');
+  });
+  it('วันนี้กดข้ามเอง = skipped', () => {
+    expect(dayStatus(h, THU, THU, { habitId: 'a', date: THU, kind: 'skipped' })).toBe('skipped');
+  });
+});
+
+describe('ตัวหารและคะแนนรายสัปดาห์', () => {
+  it('ไม่นับวันก่อนเริ่ม และไม่นับวันอนาคต', () => {
+    // เริ่มพุธ วันนี้พฤหัส → นับพุธ, พฤหัส = 2 วัน
+    expect(denominatorFor(habit('a', WED), MON, SUN, THU)).toBe(2);
+    // เริ่มก่อนสัปดาห์นี้ → นับ จ–พฤ = 4
+    expect(denominatorFor(habit('a', '2026-11-01'), MON, SUN, THU)).toBe(4);
+    // เริ่มหลังวันนี้ → 0
+    expect(denominatorFor(habit('a', SUN), MON, SUN, THU)).toBe(0);
+  });
+
+  it('คะแนน: แบบสั้น/เต็มนับเท่ากัน, ข้ามไม่ได้ชิ้น, วันนี้ยังไม่ทำยังอยู่ในตัวหาร', () => {
+    const habits = [habit('a', MON), habit('b', WED)];
+    const logs: HabitLog[] = [
+      { habitId: 'a', date: MON, kind: 'full' },
+      { habitId: 'a', date: '2026-12-08', kind: 'short' },
+      { habitId: 'a', date: WED, kind: 'skipped' },
+      { habitId: 'b', date: WED, kind: 'short' },
+      { habitId: 'b', date: '2026-12-06', kind: 'full' }, // สัปดาห์ก่อน ไม่นับ
+      { habitId: 'a', date: SUN, kind: 'full' }, // อนาคต ไม่นับ
+    ];
+    // a: จ–พฤ = 4 วัน, b: พ–พฤ = 2 วัน
+    expect(weeklyScore(habits, logs, MON, THU)).toEqual({ pieces: 3, possible: 6 });
+  });
+
+  it('ข้ามสัปดาห์: สัปดาห์ที่แล้วนับครบ 7 วัน (ตั้งแต่วันเริ่ม)', () => {
+    const habits = [habit('a', '2026-12-03')]; // เริ่มพฤหัสสัปดาห์ก่อน
+    const logs: HabitLog[] = [
+      { habitId: 'a', date: '2026-12-03', kind: 'full' },
+      { habitId: 'a', date: '2026-12-06', kind: 'short' },
+      { habitId: 'a', date: MON, kind: 'full' },
+    ];
+    const lastWeek = weekStartOf('2026-12-03');
+    expect(lastWeek).toBe('2026-11-30');
+    // พฤ–อา = 4 วัน
+    expect(weeklyScore(habits, logs, lastWeek, THU)).toEqual({ pieces: 2, possible: 4 });
+    // สัปดาห์นี้ จ–พฤ = 4 วัน
+    expect(weeklyScore(habits, logs, MON, THU)).toEqual({ pieces: 1, possible: 4 });
+  });
+
+  it('สัปดาห์อนาคตทั้งหมด = 0 จาก 0', () => {
+    expect(weeklyScore([habit('a', MON)], [], '2026-12-14', THU)).toEqual({ pieces: 0, possible: 0 });
+  });
+
+  it('รวมชิ้นทั้งหมด', () => {
+    expect(
+      totalPieces([
+        { habitId: 'a', date: MON, kind: 'full' },
+        { habitId: 'b', date: MON, kind: 'short' },
+        { habitId: 'c', date: MON, kind: 'skipped' },
+      ]),
+    ).toBe(2);
+  });
+});
+
+describe('never miss twice', () => {
+  it('เตือนนิสัยที่เมื่อวานพลาดและวันนี้ยังไม่ทำ', () => {
+    const habits = [habit('a', MON), habit('b', MON), habit('c', THU)];
+    const logs: HabitLog[] = [
+      { habitId: 'b', date: WED, kind: 'full' },
+      { habitId: 'a', date: THU, kind: 'short' },
+    ];
+    // a: เมื่อวานพลาด แต่วันนี้ทำแล้ว → ไม่เตือน; b: เมื่อวานทำ → ไม่เตือน; c: เพิ่งเริ่มวันนี้ → ไม่เตือน
+    expect(habitsAtRiskOfMissingTwice(habits, logs, THU).map((h) => h.id)).toEqual([]);
+    expect(habitsAtRiskOfMissingTwice(habits, [], THU).map((h) => h.id)).toEqual(['a', 'b']);
+  });
+});
