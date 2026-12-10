@@ -1,6 +1,6 @@
 # Jigsawdays — CLAUDE.md
 
-(ชื่อเดิม Jigsawme; repo ยังชื่อ `17ver/jigsawme` และฐานข้อมูล IndexedDB ยังชื่อ `jigsawme` เพื่อไม่ให้ข้อมูลเดิมหาย)
+(ชื่อเดิม Jigsawme; repo ตอนนี้ชื่อ `17ver/jigsawdays`; ฐานข้อมูล IndexedDB ยังชื่อ `jigsawme` เพื่อไม่ให้ข้อมูลเดิมหาย)
 
 แอปเว็บ (PWA) บันทึกนิสัยตาม Atomic Habits ของ James Clear + ไดอารี่สั้น ๆ
 เจ้าของ: หมอนัท (ภาษาไทยเป็นหลัก) — ตอบและเขียนข้อความใน UI เป็นภาษาไทย
@@ -15,7 +15,7 @@
 - ต้องมีปุ่ม ส่งออก/นำเข้า JSON เพื่อสำรองข้อมูล (เบราว์เซอร์อาจล้างข้อมูลได้)
 - เรียก `navigator.storage.persist()` ตอนเปิดแอปครั้งแรก เพื่อลดโอกาสเบราว์เซอร์ล้างข้อมูล
 - ไม่ใส่ analytics, ไม่ส่งข้อมูลผู้ใช้ออกนอกเครื่อง
-- Deploy: GitHub Pages ผ่าน GitHub Actions (`.github/workflows/deploy.yml`) ทุกครั้งที่ merge เข้า main → https://17ver.github.io/jigsawme/ (HTTPS จำเป็นสำหรับ PWA); แผน: ย้ายไปโดเมน jigsawdays.com (build ใช้ `base: './'` จึงไม่ต้องแก้ path)
+- Deploy: GitHub Pages ผ่าน GitHub Actions (`.github/workflows/deploy.yml`) ทุกครั้งที่ merge เข้า main → https://jigsawdays.com (โดเมนจดที่ Cloudflare, DNS ชี้ไป GitHub Pages; ตั้ง Custom domain ใน Settings → Pages ไม่ต้องมีไฟล์ CNAME เพราะ deploy ด้วย Actions) — build ใช้ `base: './'` จึงใช้ได้ทั้งที่รากโดเมนและใต้ path
 
 ## กฎการนับ (สำคัญ ห้ามแก้เอง)
 1. 1 นิสัย × 1 วัน = 1 ชิ้นสูงสุด
