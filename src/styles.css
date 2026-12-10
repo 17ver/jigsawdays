@@ -311,7 +311,7 @@ button:disabled {
 .mini-btn.on {
   background: var(--teal);
   border-color: var(--teal);
-  color: #12343a;
+  color: #12003a;
 }
 
 .chip {
@@ -704,7 +704,7 @@ button:disabled {
   height: 32px;
   border-radius: 50%;
   background: var(--teal);
-  color: #12343b;
+  color: #12003b;
   font-family: var(--font-head);
   font-weight: 700;
   display: inline-flex;
@@ -1157,7 +1157,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   --zone-line: #bfe3e5;
   --zone-ink: #ffffff;
   --zone-badge: var(--teal);
-  --zone-badge-ink: #12343b;
+  --zone-badge-ink: #12003b;
 }
 
 .zone-weekly {
@@ -1734,7 +1734,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   text-align: center;
 }
 
-/* รับรหัส Jigsawdays Pro: 234 บาท/ปี หรือ เมมเบอร์ YouTube ฟรี */
+/* รับรหัส Jigsawdays Pro: 200 บาท/ปี หรือ เมมเบอร์ YouTube ฟรี */
 .get-code {
   display: flex;
   align-items: stretch;

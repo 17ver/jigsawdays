@@ -14,8 +14,8 @@ Table Editor → `member_codes` → Insert row: `code` = รหัสใหม�
 แล้วโพสต์รหัสในโพสต์เฉพาะเมมเบอร์ YouTube สิทธิ์ของคนที่กรอกจะอยู่ถึง `valid_until`
 
 ## รหัส Jigsawdays Pro (ใช้ครั้งเดียว 1 ปี) — หมอนัทกำหนด 2026-12-10
-คนโอน 234 บาท/ปี (ส่งสลิป) หรือเมมเบอร์ YouTube Nosickhandup (ส่งชื่อผู้ใช้) ทัก LINE @sappaya → ทีมงานส่งรหัสให้ 1 รหัส/คน
-- สร้างรหัสทีละชุด: SQL Editor → `select * from public.make_pass_codes(20, 'โอน 234');` (หรือ `'YT'`) ได้รหัสแบบ `ABCD-EF23`
+คนโอน 200 บาท/ปี (ส่งสลิป) หรือเมมเบอร์ YouTube Nosickhandup (ส่งชื่อผู้ใช้) ทัก LINE @sappaya → ทีมงานส่งรหัสให้ 1 รหัส/คน
+- สร้างรหัสทีละชุด: SQL Editor → `select * from public.make_pass_codes(20, 'โอน 200');` (หรือ `'YT'`) ได้รหัสแบบ `ABCD-EF23`
 - ดูรหัสที่ยังไม่ถูกใช้: `select code, note from public.pass_codes where used_by is null order by created_at;`
 - รหัสใช้ได้ครั้งเดียว กรอกแล้วได้ 365 วันนับจากวันกรอก (ถ้ายังไม่หมดอายุ จะต่อจากวันหมดอายุเดิม)
 - รหัสรายเดือนแบบเดิม (`member_codes`) ยังใช้ได้

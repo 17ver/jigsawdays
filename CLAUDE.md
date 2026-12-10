@@ -12,7 +12,7 @@
 ## Stack (ห้ามเปลี่ยนโดยไม่ถามก่อน)
 - Vite + React + TypeScript, PWA ด้วย vite-plugin-pwa (ติดตั้งลงหน้าจอ iPhone/Android/คอม ได้)
 - เก็บข้อมูลในเครื่อง (local-first) ด้วย IndexedDB (Dexie) — ใช้ได้ฟรีไม่ต้องล็อกอิน
-- ซิงก์ข้ามเครื่อง **เฉพาะเมมเบอร์** (หมอนัทอนุมัติ 2026-12-10): Supabase + ล็อกอิน LINE (Custom OIDC `custom:line`) + **Jigsawdays Pro** (เดิมเรียกเลเวล 2 → Jigsaw Pass; หมอนัทกำหนด 2026-12-10): 234 บาท/ปี โอน+ส่งสลิป หรือเมมเบอร์ YouTube Nosickhandup ฟรี → ขอรหัสทาง LINE @sappaya → รหัสใช้ครั้งเดียว (`pass_codes`, migration 004) ได้ 1 ปีนับจากวันกรอก แอปนับถอยหลังวันที่เหลือ; รหัสรายเดือนเดิม (`member_codes`) ยังใช้ได้; ไม่สมัคร Pro = ใช้ฟรีในเครื่อง — ดู `supabase/README.md`, โค้ด `src/sync/` (engine = outbox + อันล่าสุดชนะตาม client_ts), ค่าเชื่อมต่อ `src/config.ts` (ว่าง = ปิดระบบคลาวด์)
+- ซิงก์ข้ามเครื่อง **เฉพาะเมมเบอร์** (หมอนัทอนุมัติ 2026-12-10): Supabase + ล็อกอิน LINE (Custom OIDC `custom:line`) + **Jigsawdays Pro** (เดิมเรียกเลเวล 2 → Jigsaw Pass; หมอนัทกำหนด 2026-12-10): 200 บาท/ปี โอน+ส่งสลิป หรือเมมเบอร์ YouTube Nosickhandup ฟรี → ขอรหัสทาง LINE @sappaya → รหัสใช้ครั้งเดียว (`pass_codes`, migration 004) ได้ 1 ปีนับจากวันกรอก แอปนับถอยหลังวันที่เหลือ; รหัสรายเดือนเดิม (`member_codes`) ยังใช้ได้; ไม่สมัคร Pro = ใช้ฟรีในเครื่อง — ดู `supabase/README.md`, โค้ด `src/sync/` (engine = outbox + อันล่าสุดชนะตาม client_ts), ค่าเชื่อมต่อ `src/config.ts` (ว่าง = ปิดระบบคลาวด์)
 - ทุกการเขียนข้อมูลต้องเรียก `track()` ใน transaction เดียวกัน (รวมตาราง `outbox`) เพื่อให้ซิงก์ได้
 - ต้องมีปุ่ม ส่งออก/นำเข้า JSON เพื่อสำรองข้อมูล (เบราว์เซอร์อาจล้างข้อมูลได้)
 - เรียก `navigator.storage.persist()` ตอนเปิดแอปครั้งแรก เพื่อลดโอกาสเบราว์เซอร์ล้างข้อมูล

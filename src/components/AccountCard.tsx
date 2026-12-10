@@ -25,7 +25,7 @@ function daysLeft(until: string): number {
   return Math.max(0, Math.round((end - today) / 86_400_000));
 }
 
-/** วิธีรับรหัส Jigsawdays Pro: โอน 234 บาท/ปี หรือเมมเบอร์ YouTube ใช้ฟรี → ขอรหัสทาง LINE @sappaya */
+/** วิธีรับรหัส Jigsawdays Pro: โอน 200 บาท/ปี หรือเมมเบอร์ YouTube ใช้ฟรี → ขอรหัสทาง LINE @sappaya */
 function GetCodeSteps() {
   return (
     <>
@@ -92,7 +92,7 @@ function JoinForm() {
           <span className="offer-badge">Jigsawdays Pro</span>
           <strong className="offer-title">เปิดได้ทุกเครื่อง ข้อมูลอัปเดตเอง</strong>
           <span className="offer-sub">
-            {LEVEL2_PRICE_THB} บาท/ปี (ตกวันละราว 64 สตางค์) · เมมเบอร์ YouTube ใช้ฟรี
+            {LEVEL2_PRICE_THB} บาท/ปี (ตกวันละราว {Math.round((LEVEL2_PRICE_THB * 100) / 365)} สตางค์) · เมมเบอร์ YouTube ใช้ฟรี
           </span>
         </div>
         <button type="button" className="primary-btn" onClick={() => setStep(1)}>
