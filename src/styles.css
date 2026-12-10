@@ -1829,3 +1829,124 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   background: #fdf0cc;
   color: #6b4b00;
 }
+
+/* ชุดนิสัยแนะนำ (ฟรี เลเวล 1) */
+.pack-open {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 56px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border-radius: 18px;
+  border: 1.5px dashed var(--water);
+  background: #fff;
+  color: var(--water);
+  text-align: left;
+}
+
+.pack-open strong {
+  font-size: 16px;
+}
+
+.pack-open span {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pack-picker {
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1.5px solid var(--water);
+}
+
+.pack-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pack-head strong {
+  font-family: var(--font-head);
+  font-size: 18px;
+  color: var(--water);
+}
+
+.pack-list,
+.pack-habits {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pack-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: #f4f8f8;
+  text-align: left;
+}
+
+.pack-card > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pack-card strong {
+  font-size: 16px;
+  color: #2c2c1a;
+}
+
+.pack-card span span {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pack-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 20px;
+}
+
+.pack-habits .check-row > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.pack-sub {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.check-row.muted {
+  opacity: 0.6;
+}
+
+.pack-disclaimer {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}

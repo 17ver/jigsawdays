@@ -196,6 +196,36 @@ export async function saveHabit(habit: Habit, database: JigsawDB = db) {
   });
 }
 
+/**
+ * เพิ่มนิสัยทุกวันหลายข้อจากชุดนิสัยแนะนำ ใน transaction เดียว
+ * เพิ่มเท่าที่ยังมีที่ว่าง (สูงสุด MAX_HABITS) และข้ามชื่อที่มีอยู่แล้ว คืนจำนวนที่เพิ่มได้
+ */
+export async function addTemplateHabits(
+  items: { name: string; cue: string; miniVersion: string }[],
+  startDate: string,
+  database: JigsawDB = db,
+): Promise<number> {
+  return database.transaction('rw', database.habits, database.outbox, async () => {
+    const all = await database.habits.toArray();
+    const daily = all.filter((h) => !isWeekly(h));
+    const names = new Set(all.map((h) => h.name.trim()));
+    let room = maxForGroup({}) - daily.length;
+    let order = all.length ? Math.max(...all.map((h) => h.order)) + 1 : 0;
+    let added = 0;
+    for (const t of items) {
+      if (room <= 0) break;
+      if (names.has(t.name.trim())) continue;
+      const habit: Habit = { id: newId(), name: t.name, cue: t.cue, miniVersion: t.miniVersion, startDate, order: order++ };
+      await database.habits.put(habit);
+      await track(database, 'habits', habit.id, 'put');
+      names.add(habit.name);
+      room--;
+      added++;
+    }
+    return added;
+  });
+}
+
 /** ลบนิสัยพร้อมบันทึกการทำทั้งหมดของนิสัยนั้น */
 export async function deleteHabit(habitId: string, database: JigsawDB = db) {
   await database.transaction('rw', database.habits, database.logs, database.outbox, async () => {

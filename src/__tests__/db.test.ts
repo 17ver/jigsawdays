@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { deleteHabit, HabitLimitError, JigsawDB, META, moveHabit, pressHabit, saveDiary, saveHabit, seedIfNeeded, setIdentity } from '../db/db';
+import { addTemplateHabits, deleteHabit, HabitLimitError, JigsawDB, META, moveHabit, pressHabit, saveDiary, saveHabit, seedIfNeeded, setIdentity } from '../db/db';
 import { readAllData, restoreBackup } from '../db/backup';
 import { BackupError, buildBackup, parseBackup } from '../lib/backup';
 
@@ -160,5 +160,18 @@ describe('ไฟล์สำรอง: เป้ารายสัปดาห�
     );
     expect(f.data.habits[0].weeklyTarget).toBe(3);
     expect(f.data.habits[1].weeklyTarget).toBeUndefined();
+  });
+});
+
+describe('ชุดนิสัยแนะนำ', () => {
+  it('เพิ่มหลายข้อทีเดียว ข้ามชื่อซ้ำ ไม่เกิน 9 นิสัยทุกวัน และบันทึกลง outbox', async () => {
+    await seedIfNeeded(db, TODAY); // 4 นิสัย
+    const items = Array.from({ length: 8 }, (_, i) => ({ name: `นิสัย ${i}`, cue: '', miniVersion: '' }));
+    const added = await addTemplateHabits([{ name: 'ยืดเส้น', cue: '', miniVersion: '' }, ...items], TODAY, db);
+    expect(added).toBe(5);
+    const daily = await db.habits.toArray();
+    expect(daily).toHaveLength(9);
+    expect(daily.filter((h) => h.name === 'ยืดเส้น')).toHaveLength(1);
+    expect((await db.outbox.toArray()).filter((o) => o.tbl === 'habits').length).toBeGreaterThanOrEqual(5);
   });
 });

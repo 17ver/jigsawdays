@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
-import { db, deleteHabit, HabitLimitError, META, moveHabit, newId, saveHabit, setIdentity } from '../db/db';
+import { addTemplateHabits, db, deleteHabit, HabitLimitError, META, moveHabit, newId, saveHabit, setIdentity } from '../db/db';
+import { HABIT_PACKS, PACK_DISCLAIMER, type HabitPack } from '../lib/templates';
 import { Jigsaw } from '../components/Jigsaw';
 import { isWeekly, puzzleLayout, MAX_HABITS, MAX_WEEKLY_HABITS, MAX_WEEKLY_TARGET, MIN_WEEKLY_TARGET } from '../lib/rules';
 import type { Habit } from '../lib/types';
@@ -304,6 +305,103 @@ function HabitCard({
 
 type Editing = Habit | 'new-daily' | 'new-weekly' | null;
 
+/** เลือกชุดนิสัยแนะนำ (ฟรี เลเวล 1): เลือกชุด → ติ๊กข้อที่อยากได้ → เพิ่มทีเดียว */
+function PackPicker({ room, existing, today, onClose }: { room: number; existing: Habit[]; today: string; onClose: () => void }) {
+  const [pack, setPack] = useState<HabitPack | null>(null);
+  const [picked, setPicked] = useState<boolean[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
+  const names = new Set(existing.map((h) => h.name.trim()));
+
+  const open = (p: HabitPack) => {
+    let left = room;
+    setPack(p);
+    setMsg(null);
+    setPicked(
+      p.habits.map((t) => {
+        if (names.has(t.name) || left <= 0) return false;
+        left--;
+        return true;
+      }),
+    );
+  };
+  const count = picked.filter(Boolean).length;
+
+  const add = async () => {
+    if (!pack) return;
+    const n = await addTemplateHabits(
+      pack.habits.filter((_, i) => picked[i]),
+      today,
+    );
+    setMsg(`เพิ่มแล้ว ${n} นิสัย ไปติ๊กได้ที่หน้าวันนี้`);
+    setPack(null);
+  };
+
+  return (
+    <div className="pack-picker">
+      <div className="pack-head">
+        <strong>{pack ? `${pack.icon} ${pack.title}` : 'ชุดนิสัยแนะนำ'}</strong>
+        <button type="button" className="link-btn" onClick={pack ? () => setPack(null) : onClose}>
+          {pack ? '‹ เลือกชุดอื่น' : 'ปิด'}
+        </button>
+      </div>
+      {msg && <p className="msg msg-ok">{msg}</p>}
+      {!pack ? (
+        <ul className="pack-list">
+          {HABIT_PACKS.map((p) => (
+            <li key={p.id}>
+              <button type="button" className="pack-card" onClick={() => open(p)}>
+                <span className="pack-icon" aria-hidden="true">
+                  {p.icon}
+                </span>
+                <span>
+                  <strong>{p.title}</strong>
+                  <span>{p.forWho}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          <p className="field-hint">{pack.forWho} · เลือกเฉพาะข้อที่อยากเริ่ม เริ่มน้อย ๆ ก็พอ</p>
+          <ul className="pack-habits">
+            {pack.habits.map((t, i) => {
+              const has = names.has(t.name);
+              const blocked = !picked[i] && count >= room;
+              return (
+                <li key={t.name}>
+                  <label className={`check-row${has ? ' muted' : ''}`}>
+                    <input
+                      type="checkbox"
+                      checked={picked[i] ?? false}
+                      disabled={has || blocked}
+                      onChange={(e) => setPicked(picked.map((v, k) => (k === i ? e.target.checked : v)))}
+                    />
+                    <span>
+                      <strong>{t.name}</strong>
+                      <span className="pack-sub">
+                        {has ? 'มีอยู่แล้ว' : `${t.cue} · หากไม่ไหว: ${t.miniVersion}`}
+                      </span>
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+          {room <= 0 ? (
+            <p className="msg msg-err">นิสัยทุกวันครบ {MAX_HABITS} ข้อแล้ว ลบหรือย้ายบางข้อก่อน</p>
+          ) : (
+            <button type="button" className="primary-btn" disabled={count === 0} onClick={() => void add()}>
+              เพิ่ม {count} นิสัย
+            </button>
+          )}
+        </>
+      )}
+      <p className="pack-disclaimer">{PACK_DISCLAIMER}</p>
+    </div>
+  );
+}
+
 /** โซนของนิสัยแต่ละกลุ่ม: สีต่างกัน มีภาพตัวอย่าง รายการ และปุ่มเพิ่มของตัวเอง */
 function Zone({
   weekly,
@@ -409,6 +507,7 @@ export function HabitsPage() {
   const [editing, setEditing] = useState<Editing>(null);
   // เป้ารายสัปดาห์เป็นทางเลือก: ซ่อนโซนไว้จนกว่าจะมีนิสัยรายสัปดาห์ หรือกดเปิดเอง
   const [showWeekly, setShowWeekly] = useState(false);
+  const [showPacks, setShowPacks] = useState(false);
 
   if (!habits) return null;
   const daily = habits.filter((h) => !isWeekly(h));
@@ -454,6 +553,15 @@ export function HabitsPage() {
       <IdentityCard />
 
       <p className="field-hint center habits-tip">เริ่มน้อย ๆ แล้วค่อยเพิ่ม ทำได้สม่ำเสมอสำคัญกว่าทำได้เยอะ</p>
+
+      {showPacks ? (
+        <PackPicker room={MAX_HABITS - daily.length} existing={habits} today={today} onClose={() => setShowPacks(false)} />
+      ) : (
+        <button type="button" className="pack-open" onClick={() => setShowPacks(true)}>
+          <strong>✨ เลือกจากชุดนิสัยแนะนำ</strong>
+          <span>ดูแลการย่อย · ดูแลข้อ · ดูแลลำไส้ · นอนหลับดี</span>
+        </button>
+      )}
 
       <Zone weekly={false} list={daily} editing={editing} setEditing={setEditing} save={save} today={today} />
       {weekly.length > 0 || showWeekly || editing === 'new-weekly' ? (
