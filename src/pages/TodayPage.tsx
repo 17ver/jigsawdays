@@ -238,11 +238,11 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
     const t = setTimeout(() => setReward(null), 2600);
     return () => clearTimeout(t);
   }, [reward]);
-  // ครบภาพ / ได้ชิ้นทอง: การ์ดกลางจอ แตะเพื่อปิด หรือหายเองใน ~5 วิ
+  // ครบภาพ / ได้ชิ้นทอง: การ์ดกลางจอ มีปุ่มปิด หรือหายเองใน ~7 วิ
   const [celebrate, setCelebrate] = useState<Celebration | null>(null);
   useEffect(() => {
     if (!celebrate) return;
-    const t = setTimeout(() => setCelebrate(null), 5000);
+    const t = setTimeout(() => setCelebrate(null), 7000);
     return () => clearTimeout(t);
   }, [celebrate]);
   const habits = useLiveQuery(() => db.habits.orderBy('order').toArray(), []);
@@ -505,6 +505,11 @@ function CelebrateCard({ c, onClose }: { c: Celebration; onClose: () => void }) 
   return (
     <div className="celebrate-backdrop" onClick={onClose}>
       <div className={`celebrate-card${c.gold ? ' gold' : ''}`} role="status" aria-live="polite">
+        <button type="button" className="celebrate-close" aria-label="ปิดหน้าต่างนี้" onClick={onClose}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+          </svg>
+        </button>
         <span className="celebrate-eyebrow">{c.eyebrow}</span>
         <Jigsaw layout={c.layout} slots={slots} px={c.layout.length === 1 && c.layout[0] > 2 ? 220 : 150} label="" />
         <strong className="celebrate-title">{c.title}</strong>
