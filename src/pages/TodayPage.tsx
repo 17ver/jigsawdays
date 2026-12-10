@@ -28,6 +28,9 @@ const STATUS_LABEL: Record<DayStatus, string> = {
 
 const BACKUP_REMIND_DAYS = 7;
 
+/** ": แบบง่าย" ถ้าตั้งไว้ */
+const mini = (h: Habit) => (h.miniVersion.trim() ? `: ${h.miniVersion}` : '');
+
 function Banner({
   habits,
   logs,
@@ -60,19 +63,19 @@ function Banner({
   } else if (atRisk.length > 0) {
     const h = atRisk[0];
     title = 'พลาดไปวันเดียว ไม่เป็นไร';
-    body = `แค่อย่าพลาดซ้ำสองวัน ลอง “${h.name}” แบบ 2 นาที: ${h.miniVersion}`;
+    body = `แค่อย่าพลาดซ้ำสองวัน ลอง “${h.name}” แบบสั้น ๆ${mini(h)}`;
   } else if (weeklyNeed.length > 0) {
     const h = weeklyNeed[0];
     const p = weekProgress(h, index, ws, today);
     title = `อีก ${p.target - p.done} ครั้งจะได้ชิ้นทอง`;
-    body = `“${h.name}” ต้องทำทุกวันที่เหลือของสัปดาห์ วันนี้ทำแบบ 2 นาทีก็นับ: ${h.miniVersion}`;
+    body = `“${h.name}” ต้องทำทุกวันที่เหลือของสัปดาห์ วันนี้ทำแบบสั้น ๆ ก็นับ${mini(h)}`;
   } else if (puzzle.total > 0 && puzzle.done === puzzle.total) {
     title = 'ภาพวันนี้ครบแล้ว';
     body = 'ทุกชิ้นต่อกันสมบูรณ์ พรุ่งนี้มาต่อภาพใหม่กัน';
   } else if (puzzle.done === 0) {
     const h = daily[0] ?? active[0];
     title = 'เริ่มเล็ก ๆ ก็พอ';
-    body = h ? `ลองแบบ 2 นาทีก่อน: ${h.miniVersion}` : 'เพิ่มนิสัยแรกของคุณที่แท็บ “นิสัย”';
+    body = h ? `ลองแบบสั้น ๆ ก่อน${mini(h) || ` เช่น “${h.name}” แค่ 2 นาที`}` : 'เพิ่มนิสัยแรกของคุณที่แท็บ “นิสัย”';
   } else {
     title = 'กำลังไปได้ดี';
     body = `อีก ${puzzle.total - puzzle.done} ชิ้นจะครบภาพวันนี้`;
@@ -144,7 +147,11 @@ function HabitRow({
             disabled={disabled}
             onClick={() => pressHabit(habit.id, today, 'short')}
           >
-            {isShort ? 'ทำแบบ 2 นาทีแล้ว · กดเพื่อยกเลิก' : `ทำแบบ 2 นาที: ${habit.miniVersion}`}
+            {isShort
+              ? 'ทำแบบสั้นแล้ว · กดเพื่อยกเลิก'
+              : habit.miniVersion
+                ? `ทำแค่: ${habit.miniVersion}`
+                : 'ทำแบบสั้น (2 นาที)'}
           </button>
           {week && status === 'not-yet' ? (
             <span className="chip">{week.met ? 'ทำเพิ่มได้' : 'ทำวันไหนก็ได้'}</span>

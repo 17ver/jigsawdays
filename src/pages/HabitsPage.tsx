@@ -6,8 +6,31 @@ import { gridSizeFor, isWeekly, MAX_HABITS, MAX_WEEKLY_TARGET, MIN_WEEKLY_TARGET
 import type { Habit } from '../lib/types';
 import { useToday } from '../useToday';
 
-const CUE_PREFIX = 'หลังจาก';
-const stripCue = (cue: string) => (cue.startsWith(CUE_PREFIX) ? cue.slice(CUE_PREFIX.length) : cue).trim();
+/** ตัวอย่างให้แตะเลือก แทนการคิดเอง */
+const CUE_SUGGESTIONS = ['หลังตื่นนอน', 'หลังแปรงฟัน', 'หลังกินข้าวเช้า', 'หลังกินข้าวเที่ยง', 'หลังเลิกงาน', 'ก่อนนอน'];
+const MINI_SUGGESTIONS = ['ทำแค่ 2 นาที', 'ทำแค่ 1 ครั้ง', 'แค่เตรียมของไว้'];
+
+function SuggestChips({
+  options,
+  value,
+  onPick,
+  label,
+}: {
+  options: string[];
+  value: string;
+  onPick: (v: string) => void;
+  label: string;
+}) {
+  return (
+    <div className="suggest-row" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={o} type="button" className="suggest-chip" aria-pressed={value === o} onClick={() => onPick(value === o ? '' : o)}>
+          {o}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 interface Draft {
   name: string;
@@ -34,7 +57,7 @@ const emptyDraft = (today: string): Draft => ({
 
 const toDraft = (h: Habit): Draft => ({
   name: h.name,
-  cue: stripCue(h.cue),
+  cue: h.cue,
   miniVersion: h.miniVersion,
   place: h.place ?? '',
   bundle: h.bundle ?? '',
@@ -114,7 +137,7 @@ function HabitForm({
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof Draft) => (e: { target: { value: string } }) => setD({ ...d, [k]: e.target.value });
-  const ready = d.name.trim() && d.cue.trim() && d.miniVersion.trim() && d.startDate;
+  const ready = d.name.trim() && d.startDate;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -173,23 +196,29 @@ function HabitForm({
           </>
         )}
       </fieldset>
-      <label className="field">
-        <span className="field-label">หลังจาก</span>
-        <input className="text-input" value={d.cue} onChange={set('cue')} placeholder="เช่น ตื่นนอน" maxLength={60} required />
+      <div className="field">
+        <label className="field-label" htmlFor="habit-cue">
+          ทำตอนไหน <span className="optional-tag">ไม่ใส่ก็ได้</span>
+        </label>
+        <input id="habit-cue" className="text-input" value={d.cue} onChange={set('cue')} placeholder="เช่น หลังตื่นนอน" maxLength={60} />
+        <SuggestChips options={CUE_SUGGESTIONS} value={d.cue} onPick={(v) => setD({ ...d, cue: v })} label="เลือกเวลาทำ" />
         <span className="field-hint">ผูกกับสิ่งที่ทำอยู่แล้วทุกวัน จะได้ไม่ลืม</span>
-      </label>
-      <label className="field">
-        <span className="field-label">เริ่มแบบ 2 นาที</span>
+      </div>
+      <div className="field">
+        <label className="field-label" htmlFor="habit-mini">
+          วันที่ไม่ไหว ทำแค่… <span className="optional-tag">ไม่ใส่ก็ได้</span>
+        </label>
         <input
+          id="habit-mini"
           className="text-input"
           value={d.miniVersion}
           onChange={set('miniVersion')}
-          placeholder="เช่น จิบน้ำ 1 อึก"
+          placeholder="เช่น ใส่รองเท้าวิ่ง, จิบน้ำ 1 อึก"
           maxLength={60}
-          required
         />
-        <span className="field-hint">แบบที่ง่ายจนไม่มีข้ออ้าง ทำแล้วได้ 1 ชิ้นเท่ากับแบบเต็ม</span>
-      </label>
+        <SuggestChips options={MINI_SUGGESTIONS} value={d.miniVersion} onPick={(v) => setD({ ...d, miniVersion: v })} label="เลือกแบบง่าย" />
+        <span className="field-hint">ทำแค่นี้ก็ได้ 1 ชิ้นเท่ากับทำเต็ม</span>
+      </div>
       <details className="optional-fields" open={!!(d.place || d.bundle)}>
         <summary>เพิ่มเติม (ไม่บังคับ)</summary>
         <label className="field">
@@ -241,8 +270,8 @@ function HabitCard({
             ฉันจะ{habit.name}
             {isWeekly(habit) && <span className="freq-tag">สัปดาห์ละ {habit.weeklyTarget} ครั้ง</span>}
           </div>
-          <div className="habit-cue">{habit.cue}</div>
-          <div className="habit-cue">แบบ 2 นาที: {habit.miniVersion}</div>
+          {habit.cue && <div className="habit-cue">{habit.cue}</div>}
+          {habit.miniVersion && <div className="habit-cue">วันที่ไม่ไหว: {habit.miniVersion}</div>}
           {(habit.place || habit.bundle) && (
             <div className="habit-cue">
               {habit.place && <>ที่ {habit.place} </>}
@@ -308,7 +337,7 @@ export function HabitsPage() {
     await saveHabit({
       ...base,
       name: d.name.trim(),
-      cue: `${CUE_PREFIX}${d.cue.trim()}`,
+      cue: d.cue.trim(),
       miniVersion: d.miniVersion.trim(),
       place: d.place.trim() || undefined,
       bundle: d.bundle.trim() || undefined,
