@@ -1376,3 +1376,72 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   outline: 2px solid var(--water);
   outline-offset: 2px;
 }
+
+/* รางวัลทันทีตอนติ๊ก: แถบสั้น ๆ เหนือเมนูล่าง ไม่ต้องกดปิด */
+.reward-toast-wrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 20;
+  padding: 0 16px;
+}
+
+.reward-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  padding: 10px 16px 10px 12px;
+  border-radius: 16px;
+  background: var(--olive);
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(40, 40, 20, 0.25);
+  animation: reward-in 2.6s ease both;
+}
+
+.reward-toast.gold {
+  background: #5a4a12;
+  border: 2px solid var(--gold);
+}
+
+.reward-piece {
+  flex: none;
+  color: var(--teal);
+}
+
+.reward-toast.gold .reward-piece {
+  color: var(--gold);
+}
+
+.reward-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.reward-text strong {
+  font-family: var(--font-head);
+  font-size: 16px;
+}
+
+.reward-text span {
+  font-size: 13px;
+  opacity: 0.95;
+}
+
+@keyframes reward-in {
+  0% { opacity: 0; transform: translateY(12px) scale(0.96); }
+  10% { opacity: 1; transform: translateY(0) scale(1); }
+  85% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reward-toast {
+    animation: none;
+  }
+}
