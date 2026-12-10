@@ -1733,3 +1733,99 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   color: var(--muted);
   text-align: center;
 }
+
+/* รับรหัสเลเวล 2: 222 บาท/ปี หรือ เมมเบอร์ YouTube ฟรี */
+.get-code {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.get-code-opt {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #f4f8f8;
+  border: 1.5px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.get-code-opt strong {
+  font-family: var(--font-head);
+  font-size: 16px;
+  color: var(--olive);
+}
+
+.get-code-opt.yt strong {
+  color: var(--red-text);
+}
+
+.get-code-or {
+  align-self: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.get-code-note {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.get-code-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.line-oa-btn,
+.yt-link-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border-radius: 14px;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 16px;
+  text-decoration: none;
+}
+
+.line-oa-btn {
+  background: #067a3c; /* เขียว LINE แบบเข้ม ให้ตัวขาวผ่าน AA */
+  color: #fff;
+}
+
+.yt-link-btn {
+  background: #fff;
+  color: var(--red-text);
+  border: 1.5px solid var(--red-text);
+}
+
+.level2-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: #e3f1f2;
+  color: #1f4e57;
+  font-size: 14px;
+}
+
+.level2-left strong {
+  font-family: var(--font-head);
+  font-size: 17px;
+}
+
+.level2-left.soon-end {
+  background: #fdf0cc;
+  color: #6b4b00;
+}

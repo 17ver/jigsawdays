@@ -9,11 +9,50 @@ import {
   signOut,
   syncNow,
 } from '../sync/controller';
-import { YOUTUBE_JOIN_URL } from '../config';
+import { LEVEL2_PRICE_THB, LINE_OA_URL, YOUTUBE_JOIN_URL } from '../config';
 
 function fmtDate(d: string) {
   const [y, m, day] = d.split('-').map(Number);
   return new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, day)));
+}
+
+function daysLeft(until: string): number {
+  const [y, m, d] = until.split('-').map(Number);
+  const end = Date.UTC(y, m - 1, d);
+  const now = new Date();
+  const bkk = new Date(now.getTime() + 7 * 3600_000);
+  const today = Date.UTC(bkk.getUTCFullYear(), bkk.getUTCMonth(), bkk.getUTCDate());
+  return Math.max(0, Math.round((end - today) / 86_400_000));
+}
+
+/** วิธีรับรหัสเลเวล 2: โอน 222 บาท/ปี หรือเมมเบอร์ YouTube ใช้ฟรี → ขอรหัสทาง LINE @sappaya */
+function GetCodeSteps() {
+  return (
+    <>
+      <div className="get-code">
+        <div className="get-code-opt">
+          <strong>{LEVEL2_PRICE_THB} บาท / ปี</strong>
+          <span>โอนเงิน แล้วส่งสลิปทาง LINE @sappaya</span>
+        </div>
+        <div className="get-code-or">หรือ</div>
+        <div className="get-code-opt yt">
+          <strong>เมมเบอร์ YouTube ใช้ฟรี</strong>
+          <span>ส่งชื่อผู้ใช้ YouTube ช่อง Nosickhandup ทาง LINE @sappaya</span>
+        </div>
+      </div>
+      <p className="get-code-note">ทีมงานจะส่งรหัสให้ทาง LINE กรอกแล้วใช้ได้ 1 ปีนับจากวันที่กรอก หมดแล้วขอรหัสใหม่ได้</p>
+      <div className="get-code-btns">
+        <a className="line-oa-btn" href={LINE_OA_URL} target="_blank" rel="noopener">
+          แอด LINE @sappaya
+        </a>
+        {YOUTUBE_JOIN_URL && (
+          <a className="yt-link-btn" href={YOUTUBE_JOIN_URL} target="_blank" rel="noopener">
+            สมัครเมมเบอร์ YouTube
+          </a>
+        )}
+      </div>
+    </>
+  );
 }
 
 function JoinForm() {
@@ -38,16 +77,25 @@ function JoinForm() {
   return (
     <>
       <div className="offer-hero">
-        <span className="offer-badge">สำหรับเมมเบอร์ YouTube สัปปายะ</span>
-        <strong className="offer-title">ต่อจิ๊กซอว์ไปด้วยกัน ไม่ต้องเดินคนเดียว</strong>
-        <span className="offer-sub">นิสัยดีอยู่ได้นานกว่า เมื่อมีเพื่อนที่ตั้งใจแบบเดียวกัน</span>
+        <span className="offer-badge">เลเวล 2</span>
+        <strong className="offer-title">เปิดได้ทุกเครื่อง ข้อมูลอัปเดตเอง</strong>
+        <span className="offer-sub">
+          {LEVEL2_PRICE_THB} บาท/ปี (ตกวันละราว 60 สตางค์) · เมมเบอร์ YouTube ใช้ฟรี
+        </span>
       </div>
       <ul className="offer-perks">
         <li>
           <span className="perk-icon" aria-hidden="true">📱</span>
           <span>
             <strong>ข้อมูลตามไปทุกเครื่อง</strong>
-            <span>มือถือ แท็บเล็ต คอม เปลี่ยนเครื่องก็ไม่หาย ไม่ต้องคอยสำรองไฟล์เอง</span>
+            <span>มือถือ แท็บเล็ต คอม เปลี่ยนเครื่องก็ต่อจิ๊กซอว์ต่อได้ทันที</span>
+          </span>
+        </li>
+        <li>
+          <span className="perk-icon" aria-hidden="true">☁️</span>
+          <span>
+            <strong>ไม่ต้องคอยสำรองไฟล์เอง</strong>
+            <span>ติ๊กแล้วซิงก์ให้อัตโนมัติ ใช้ต่อยาว ๆ ได้อย่างสบายใจ</span>
           </span>
         </li>
         <li>
@@ -59,29 +107,14 @@ function JoinForm() {
             <span>ต่อภาพใหญ่ร่วมกันทั้งกลุ่ม เห็นแค่ตัวเลขรวม ไม่มีใครเห็นนิสัยของคุณ</span>
           </span>
         </li>
-        <li>
-          <span className="perk-icon" aria-hidden="true">💛</span>
-          <span>
-            <strong>ได้สนับสนุนช่องสัปปายะ</strong>
-            <span>ให้มีคลิปความรู้สุขภาพดี ๆ ต่อไป</span>
-          </span>
-        </li>
       </ul>
-      <ol className="offer-steps">
-        <li>สมัครเมมเบอร์ช่อง YouTube Nosickhandup</li>
-        <li>เข้าร่วมด้วย LINE ด้านล่าง</li>
-        <li>กรอกรหัสเมมเบอร์จากโพสต์เฉพาะเมมเบอร์</li>
-      </ol>
-      {YOUTUBE_JOIN_URL && (
-        <a className="yt-join-btn" href={YOUTUBE_JOIN_URL} target="_blank" rel="noopener">
-          สมัครเมมเบอร์ YouTube
-        </a>
-      )}
+      <h3 className="offer-join-title">รับรหัสเลเวล 2</h3>
+      <GetCodeSteps />
       <p className="privacy-note">
         🔒 นิสัย บันทึก และไดอารี่ของคุณเป็นของคุณคนเดียว สมาชิกคนอื่นมองไม่เห็นแน่นอน
         ระบบให้แต่ละบัญชีเปิดได้เฉพาะข้อมูลของตัวเอง ชาเลนจ์กลุ่มจะแสดงแค่ตัวเลขรวมของกลุ่ม
       </p>
-      <h3 className="offer-join-title">เป็นเมมเบอร์แล้ว? เข้าร่วมเลย</h3>
+      <h3 className="offer-join-title">เข้าร่วมด้วย LINE แล้วกรอกรหัส</h3>
       <div className="pledge">
         <span className="identity-label">ฉันคือคนที่</span>
         <strong>{idText}</strong>
@@ -104,7 +137,7 @@ function JoinForm() {
         เข้าร่วมสัปปายะ Space ด้วย LINE
       </button>
       {err && <p className="msg msg-err">{err}</p>}
-      <p className="offer-free">ยังไม่สมัครก็ได้ ใช้แอปในเครื่องนี้ได้ฟรีครบทุกอย่างเหมือนเดิม</p>
+      <p className="offer-free">เลเวล 1 ใช้ฟรีครบทุกอย่างในเครื่องนี้ ไม่ต้องสมัครก็ได้</p>
     </>
   );
 }
@@ -121,8 +154,8 @@ function CodeForm() {
       const until = await redeemCode(code);
       setMsg(
         until
-          ? { kind: 'ok', text: `ยินดีต้อนรับเมมเบอร์ ใช้ได้ถึง ${fmtDate(until)}` }
-          : { kind: 'err', text: 'รหัสไม่ถูกต้องหรือหมดอายุแล้ว ดูรหัสล่าสุดในโพสต์เมมเบอร์ YouTube' },
+          ? { kind: 'ok', text: `เปิดเลเวล 2 แล้ว ใช้ได้ถึง ${fmtDate(until)}` }
+          : { kind: 'err', text: 'รหัสไม่ถูกต้อง ถูกใช้ไปแล้ว หรือหมดอายุ ลองตรวจอีกครั้ง หรือทักทีมงานที่ LINE @sappaya' },
       );
     } catch {
       setMsg({ kind: 'err', text: 'ตรวจรหัสไม่สำเร็จ ลองใหม่อีกครั้ง' });
@@ -132,7 +165,7 @@ function CodeForm() {
   }
   return (
     <form onSubmit={submit} className="code-form">
-      <label htmlFor="member-code">รหัสเมมเบอร์ (ดูในโพสต์เฉพาะเมมเบอร์ YouTube)</label>
+      <label htmlFor="member-code">รหัสเลเวล 2 (ได้จาก LINE @sappaya)</label>
       <div className="code-row">
         <input
           id="member-code"
@@ -166,18 +199,31 @@ export function AccountCard() {
         <>
           <p className="facts-line">
             เข้าร่วมแล้วในชื่อ <strong>{s.displayName ?? 'LINE'}</strong>
-            {s.isMember && s.memberUntil && <> · เมมเบอร์ถึง {fmtDate(s.memberUntil)}</>}
           </p>
+          {s.isMember && s.memberUntil && (
+            <div className={`level2-left${daysLeft(s.memberUntil) <= 30 ? ' soon-end' : ''}`}>
+              <strong>เลเวล 2 · เหลืออีก {daysLeft(s.memberUntil)} วัน</strong>
+              <span>ใช้ได้ถึง {fmtDate(s.memberUntil)}</span>
+              {daysLeft(s.memberUntil) <= 30 && (
+                <span>
+                  ใกล้หมดแล้ว ขอรหัสใหม่ทาง{' '}
+                  <a href={LINE_OA_URL} target="_blank" rel="noopener">
+                    LINE @sappaya
+                  </a>{' '}
+                  แล้วกรอกด้านล่าง วันที่เหลือจะต่อให้ ไม่หาย
+                </span>
+              )}
+            </div>
+          )}
+          {s.isMember && s.memberUntil && daysLeft(s.memberUntil) <= 30 && <CodeForm />}
           <p className="privacy-note">🔒 ข้อมูลของคุณเห็นได้เฉพาะคุณ สมาชิกคนอื่นมองไม่เห็น</p>
           {!s.isMember && (
             <>
-              <p>{s.memberUntil ? 'สิทธิ์เมมเบอร์หมดอายุแล้ว' : 'อีกขั้นเดียว'} กรอกรหัสเมมเบอร์เพื่อเปิดการซิงก์</p>
+              <p>
+                {s.memberUntil ? 'เลเวล 2 หมดอายุแล้ว ขอรหัสใหม่ได้เลย' : 'อีกขั้นเดียว'} กรอกรหัสเลเวล 2 เพื่อเปิดการซิงก์
+              </p>
               <CodeForm />
-              {YOUTUBE_JOIN_URL && (
-                <a className="yt-join-btn" href={YOUTUBE_JOIN_URL} target="_blank" rel="noopener">
-                  ยังไม่เป็นเมมเบอร์? สมัครเมมเบอร์ YouTube
-                </a>
-              )}
+              <GetCodeSteps />
             </>
           )}
           {s.isMember && (

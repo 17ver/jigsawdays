@@ -1,7 +1,7 @@
 # Supabase (ซิงก์ข้อมูลของเมมเบอร์)
 
 1. สร้างโปรเจกต์ที่ supabase.com (Region: Singapore)
-2. SQL Editor → รันไฟล์ใน `migrations/` ตามลำดับ (001, 002, 003)
+2. SQL Editor → รันไฟล์ใน `migrations/` ตามลำดับ (001, 002, 003, 004)
 3. Authentication → Providers → New provider → **Auto-discovery (OIDC)**
    - Identifier: `custom:line` · Issuer: `https://access.line.me` · ใส่ Channel ID / Channel secret จาก LINE Login channel
    - เปิด "email optional" (LINE ไม่ส่งอีเมลถ้าไม่ได้ขอสิทธิ์)
@@ -12,3 +12,10 @@
 ## รหัสเมมเบอร์รายเดือน
 Table Editor → `member_codes` → Insert row: `code` = รหัสใหม่, `valid_until` = วันสุดท้ายที่ใช้ได้ (เช่น 2027-01-31)
 แล้วโพสต์รหัสในโพสต์เฉพาะเมมเบอร์ YouTube สิทธิ์ของคนที่กรอกจะอยู่ถึง `valid_until`
+
+## รหัสเลเวล 2 (ใช้ครั้งเดียว 1 ปี) — หมอนัทกำหนด 2026-12-10
+คนโอน 222 บาท/ปี (ส่งสลิป) หรือเมมเบอร์ YouTube Nosickhandup (ส่งชื่อผู้ใช้) ทัก LINE @sappaya → ทีมงานส่งรหัสให้ 1 รหัส/คน
+- สร้างรหัสทีละชุด: SQL Editor → `select * from public.make_pass_codes(20, 'โอน 222');` (หรือ `'YT'`) ได้รหัสแบบ `ABCD-EF23`
+- ดูรหัสที่ยังไม่ถูกใช้: `select code, note from public.pass_codes where used_by is null order by created_at;`
+- รหัสใช้ได้ครั้งเดียว กรอกแล้วได้ 365 วันนับจากวันกรอก (ถ้ายังไม่หมดอายุ จะต่อจากวันหมดอายุเดิม)
+- รหัสรายเดือนแบบเดิม (`member_codes`) ยังใช้ได้

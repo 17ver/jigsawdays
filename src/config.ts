@@ -9,3 +9,7 @@ export const cloudEnabled = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 /** ลิงก์สมัครเมมเบอร์ช่อง YouTube Nosickhandup ของสัปปายะ (หน้า /join ของช่อง) — ว่าง = ซ่อนปุ่มสมัคร */
 export const YOUTUBE_JOIN_URL = 'https://www.youtube.com/@Nosickhandup/join';
+
+/** LINE OA สำหรับขอรหัสเลเวล 2 (ส่งสลิป 222 บาท/ปี หรือชื่อผู้ใช้ YouTube ของเมมเบอร์) */
+export const LINE_OA_URL = 'https://line.me/R/ti/p/@sappaya';
+export const LEVEL2_PRICE_THB = 222;
