@@ -1,7 +1,7 @@
 # Supabase (ซิงก์ข้อมูลของเมมเบอร์)
 
 1. สร้างโปรเจกต์ที่ supabase.com (Region: Singapore)
-2. SQL Editor → รันไฟล์ใน `migrations/` ตามลำดับ (001, 002)
+2. SQL Editor → รันไฟล์ใน `migrations/` ตามลำดับ (001, 002, 003)
 3. Authentication → Providers → New provider → **Auto-discovery (OIDC)**
    - Identifier: `custom:line` · Issuer: `https://access.line.me` · ใส่ Channel ID / Channel secret จาก LINE Login channel
    - เปิด "email optional" (LINE ไม่ส่งอีเมลถ้าไม่ได้ขอสิทธิ์)
