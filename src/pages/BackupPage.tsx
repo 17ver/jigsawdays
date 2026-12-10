@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { reloadLatestApp } from '../lib/reloadApp';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { db, META } from '../db/db';
 import { makeBackupFile, markBackedUp, readAllData, restoreBackup, shareOrDownload } from '../db/backup';
@@ -144,6 +145,14 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
             </div>
           </div>
         )}
+      </div>
+
+      <div className="card">
+        <h2 className="card-title">อัปเดตแอป</h2>
+        <p>ถ้าหน้าจอดูไม่เหมือนรุ่นล่าสุด กดปุ่มนี้เพื่อล้างไฟล์แอปเก่าแล้วโหลดใหม่ ข้อมูลนิสัย บันทึก และไดอารี่ในเครื่องยังอยู่ครบ</p>
+        <button type="button" className="secondary-btn" onClick={() => void reloadLatestApp()}>
+          โหลดแอปรุ่นล่าสุด
+        </button>
       </div>
 
       {msg && (
