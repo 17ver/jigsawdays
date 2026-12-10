@@ -120,8 +120,7 @@ function WeekBoard({ habits, index, today }: { habits: Habit[]; index: Map<strin
                 </span>
               </div>
               <Jigsaw
-                rows={1}
-                cols={Math.max(1, slots.length)}
+                layout={[Math.max(1, slots.length)]}
                 slots={slots.length ? slots : ['spare']}
                 px={Math.max(1, slots.length) * 40}
                 color={WEEK_COLORS[k % WEEK_COLORS.length]}
@@ -270,7 +269,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
             {puzzle.total > 0 ? `ภาพวันนี้ ต่อได้ ${puzzle.done} จาก ${puzzle.total} ชิ้น` : 'ยังไม่มีนิสัยทุกวัน'}
           </span>
         </div>
-        <Jigsaw size={puzzle.size} slots={puzzle.slots} />
+        <Jigsaw layout={puzzle.layout} slots={puzzle.slots} />
       </div>
 
       <Banner habits={habits} logs={logs} today={today} puzzle={puzzle} />

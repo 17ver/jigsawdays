@@ -163,21 +163,24 @@ describe('never miss twice', () => {
   });
 });
 
-import { dailyPuzzle, gridSizeFor, MAX_HABITS } from '../lib/rules';
+import { dailyPuzzle, MAX_HABITS, puzzleLayout } from '../lib/rules';
 
 describe('จิ๊กซอว์ 1–9 ชิ้น', () => {
   const T = '2026-12-10';
   const hs = (n: number) => Array.from({ length: n }, (_, i) => habit(`h${i}`, '2026-12-01', { order: i }));
 
-  it('ขนาดภาพ: 1 = 1×1, 2–4 = 2×2, 5–9 = 3×3', () => {
-    expect([0, 1, 2, 4, 5, 9].map(gridSizeFor)).toEqual([1, 1, 2, 2, 3, 3]);
+  it('ภาพสมบูรณ์ทุกจำนวน 1–9 ชิ้น: ผลรวมชิ้นทุกแถว = จำนวนนิสัย', () => {
+    for (let n = 1; n <= 9; n++) expect(puzzleLayout(n).reduce((a, b) => a + b, 0)).toBe(n);
+    expect(puzzleLayout(2)).toEqual([2]);
+    expect(puzzleLayout(6)).toEqual([3, 3]);
+    expect(puzzleLayout(0)).toEqual([1]);
     expect(MAX_HABITS).toBe(9);
   });
 
-  it('ช่องที่ไม่มีนิสัยเป็นช่องเกิน ไม่นับในตัวหาร', () => {
+  it('ไม่มีช่องว่าง: ชิ้นเท่าจำนวนนิสัย', () => {
     const p = dailyPuzzle(hs(5), [{ habitId: 'h0', date: T, kind: 'short' }], T, T);
-    expect(p.size).toBe(3);
-    expect(p.slots.filter((s) => s === 'spare')).toHaveLength(4);
+    expect(p.layout).toEqual([2, 3]);
+    expect(p.slots).toEqual(['done', 'todo', 'todo', 'todo', 'todo']);
     expect(p.done).toBe(1);
     expect(p.total).toBe(5);
   });
@@ -186,7 +189,11 @@ describe('จิ๊กซอว์ 1–9 ชิ้น', () => {
     const logs = hs(3).map((h) => ({ habitId: h.id, date: T, kind: 'full' as const }));
     const p = dailyPuzzle(hs(3), logs, T, T);
     expect(p.done).toBe(p.total);
-    expect(p.slots).toEqual(['done', 'done', 'done', 'spare']);
+    expect(p.slots).toEqual(['done', 'done', 'done']);
+  });
+
+  it('ยังไม่มีนิสัยทุกวัน = ช่องว่าง 1 ช่อง ไม่นับ', () => {
+    expect(dailyPuzzle([], [], T, T)).toMatchObject({ slots: ['spare'], total: 0 });
   });
 
   it('ใช้ได้แค่ 9 นิสัยแรก', () => {
@@ -218,7 +225,7 @@ describe('นิสัยรายสัปดาห์ (เช่น ออก�
 
   it('ภาพวันนี้มีแค่นิสัยทุกวัน นิสัยรายสัปดาห์แยกไปภาพของสัปดาห์', () => {
     const p = dailyPuzzle([water, ex], [done('water', THU), done('ex', THU)], THU, THU);
-    expect(p.size).toBe(1);
+    expect(p.layout).toEqual([1]);
     expect(p.slots).toEqual(['done']);
     expect(p.done).toBe(1);
     expect(p.total).toBe(1);

@@ -1,6 +1,6 @@
-// จิ๊กซอว์ของวันแบบ SVG: ชิ้นรูปจิ๊กซอว์จริง (ปุ่มยื่น/ช่องเว้า) ขนาด 1×1, 2×2 หรือ 3×3
+// จิ๊กซอว์แบบ SVG: ชิ้นรูปจิ๊กซอว์จริง (ปุ่มยื่น/ช่องเว้า) จัดเป็นแถวตาม layout ภาพสมบูรณ์ทุกจำนวนชิ้น
 // ชิ้นที่เพิ่งต่อจะเด้งลงช่อง และเมื่อภาพครบจะมีพลุเล็ก ๆ (ปิดเองเมื่อเครื่องตั้งลดการเคลื่อนไหว)
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { PuzzleSlot } from '../lib/rules';
 
 const COLORS = ['#7ACDD1', '#F0B323', '#DB3E33', '#347886', '#8B572A', '#666333', '#F0B323', '#7ACDD1', '#DB3E33'];
@@ -12,14 +12,17 @@ type Pt = [number, number];
 
 /**
  * เส้นขอบหนึ่งด้านจาก a ไป b: sign = 1 ปุ่มยื่นออก, -1 ช่องเว้าเข้า, 0 ขอบตรง
- * n = ทิศ "ออกนอกชิ้น" ของด้านนั้น
+ * n = ทิศ "ออกนอกชิ้น" ของด้านนั้น; ปุ่มมีขนาดคงที่ (อิง CELL) อยู่กลางด้าน
+ * ด้านที่สั้นเกินไป (< 0.6 ช่อง) เป็นขอบตรง
  */
 function edge(a: Pt, b: Pt, n: Pt, sign: number): string {
-  if (sign === 0) return `L${b[0]},${b[1]}`;
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (sign === 0 || L < CELL * 0.6) return `L${b[0]},${b[1]}`;
+  const d: Pt = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+  const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const p = (u: number, v: number) => {
-    const x = a[0] + (b[0] - a[0]) * u + n[0] * v * L * sign;
-    const y = a[1] + (b[1] - a[1]) * u + n[1] * v * L * sign;
+    const x = m[0] + d[0] * (u - 0.5) * CELL + n[0] * v * CELL * sign;
+    const y = m[1] + d[1] * (u - 0.5) * CELL + n[1] * v * CELL * sign;
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   };
   const h = TAB;
@@ -33,26 +36,49 @@ function edge(a: Pt, b: Pt, n: Pt, sign: number): string {
   ].join(' ');
 }
 
-/** ทิศปุ่มของขอบระหว่างชิ้น: สลับกันเป็นลายหมากรุก ให้ทุกชิ้นมีทั้งปุ่มและช่อง */
-function piecePath(r: number, c: number, rows: number, cols: number): string {
-  const x0 = c * CELL;
-  const y0 = r * CELL;
-  const x1 = x0 + CELL;
-  const y1 = y0 + CELL;
-  const hSign = (rr: number, cc: number) => ((rr + cc) % 2 === 0 ? 1 : -1); // ขอบขวาของ (rr,cc)
-  const vSign = (rr: number, cc: number) => ((rr + cc) % 2 === 0 ? -1 : 1); // ขอบล่างของ (rr,cc)
-  const top = r === 0 ? 0 : -vSign(r - 1, c);
-  const right = c === cols - 1 ? 0 : hSign(r, c);
-  const bottom = r === rows - 1 ? 0 : vSign(r, c);
-  const left = c === 0 ? 0 : -hSign(r, c - 1);
-  return [
-    `M${x0},${y0}`,
-    edge([x0, y0], [x1, y0], [0, -1], top),
-    edge([x1, y0], [x1, y1], [1, 0], right),
-    edge([x1, y1], [x0, y1], [0, 1], bottom),
-    edge([x0, y1], [x0, y0], [-1, 0], left),
-    'Z',
-  ].join(' ');
+interface Piece {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  d: string;
+}
+
+/**
+ * สร้างชิ้นจิ๊กซอว์จากรูปภาพ (จำนวนชิ้นในแต่ละแถว) — แถวที่ชิ้นน้อยกว่า ชิ้นจะกว้างขึ้นให้เต็มแถว
+ * ปุ่ม/ช่องสลับกันเป็นลายหมากรุก ให้ชิ้นข้างเคียงต่อกันพอดี
+ */
+function buildPieces(layout: number[]): { pieces: Piece[]; width: number; height: number } {
+  const width = Math.max(...layout) * CELL;
+  const height = layout.length * CELL;
+  const cuts = layout.map((n) => Array.from({ length: n + 1 }, (_, k) => (k * width) / n));
+  // ขอบแนวนอนระหว่างแถว r กับ r+1: แบ่งเป็นช่วงตามรอยตัดของทั้งสองแถว
+  const seams = layout.slice(0, -1).map((_, r) => {
+    const xs = [...new Set([...cuts[r], ...cuts[r + 1]].map((x) => Math.round(x * 100) / 100))].sort((p, q) => p - q);
+    // s = 1: ปุ่มยื่นลงไปในแถวล่าง
+    return xs.slice(0, -1).map((x, k) => ({ a: x, b: xs[k + 1], s: (r + k) % 2 === 0 ? 1 : -1 }));
+  });
+  const hSign = (r: number, c: number) => ((r + c) % 2 === 0 ? 1 : -1); // ขอบขวาของชิ้น: 1 = ปุ่มยื่นไปทางขวา
+  const pieces: Piece[] = [];
+  layout.forEach((n, r) => {
+    for (let c = 0; c < n; c++) {
+      const x0 = cuts[r][c];
+      const x1 = cuts[r][c + 1];
+      const y0 = r * CELL;
+      const y1 = y0 + CELL;
+      const inside = (g: { a: number; b: number }) => g.a >= x0 - 0.01 && g.b <= x1 + 0.01;
+      const parts = [`M${x0},${y0}`];
+      if (r === 0) parts.push(`L${x1},${y0}`);
+      else for (const g of seams[r - 1].filter(inside)) parts.push(edge([g.a, y0], [g.b, y0], [0, -1], -g.s));
+      parts.push(edge([x1, y0], [x1, y1], [1, 0], c === n - 1 ? 0 : hSign(r, c)));
+      if (r === layout.length - 1) parts.push(`L${x0},${y1}`);
+      else for (const g of seams[r].filter(inside).reverse()) parts.push(edge([g.b, y1], [g.a, y1], [0, 1], g.s));
+      parts.push(edge([x0, y1], [x0, y0], [-1, 0], c === 0 ? 0 : -hSign(r, c - 1)));
+      parts.push('Z');
+      pieces.push({ x0, x1, y0, y1, d: parts.join(' ') });
+    }
+  });
+  return { pieces, width, height };
 }
 
 /** ดาว 5 แฉกบนชิ้นทอง */
@@ -67,13 +93,10 @@ function starPath(cx: number, cy: number, r: number): string {
 }
 
 interface Props {
-  /** ภาพสี่เหลี่ยมจัตุรัส size×size (ภาพของวัน) */
-  size?: 1 | 2 | 3;
-  /** หรือกำหนดแถว/คอลัมน์เอง (ภาพของสัปดาห์ = 1 แถว) */
-  rows?: number;
-  cols?: number;
+  /** จำนวนชิ้นในแต่ละแถว เช่น [2, 3] (ภาพของวัน: puzzleLayout, ภาพของสัปดาห์: [เป้า]) */
+  layout: number[];
   slots: PuzzleSlot[];
-  /** ความกว้างเป็น px (ความสูงคิดตามสัดส่วน) */
+  /** ด้านที่ยาวที่สุดของภาพเป็น px (อีกด้านคิดตามสัดส่วน) */
   px?: number;
   /** สีเดียวทุกชิ้น (ไม่ใส่ = สลับสีตามช่อง) */
   color?: string;
@@ -90,9 +113,8 @@ const CONFETTI = Array.from({ length: 12 }, (_, k) => {
   return { dx: Math.cos(a) * d, dy: Math.sin(a) * d, color: COLORS[k % COLORS.length], round: k % 2 === 0 };
 });
 
-export function Jigsaw({ size, rows: rowsIn, cols: colsIn, slots, px = 132, label, still, color, stars = 'all' }: Props) {
-  const rows = rowsIn ?? size ?? 1;
-  const cols = colsIn ?? size ?? 1;
+export function Jigsaw({ layout, slots, px = 132, label, still, color, stars = 'all' }: Props) {
+  const { pieces, width: spanX, height: spanY } = useMemo(() => buildPieces(layout), [layout.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
   const uid = useId().replace(/:/g, '');
   const done = slots.filter((s) => s === 'done' || s === 'gold').length;
   const total = slots.filter((s) => s !== 'spare' && s !== 'rest').length;
@@ -115,16 +137,17 @@ export function Jigsaw({ size, rows: rowsIn, cols: colsIn, slots, px = 132, labe
     return () => clearTimeout(t);
   }, [party]);
 
-  const spanX = cols * CELL;
-  const spanY = rows * CELL;
   const pad = 6;
+  const vbW = spanX + pad * 2;
+  const vbH = spanY + pad * 2;
+  const scale = px / Math.max(vbW, vbH);
   const lastGold = slots.lastIndexOf('gold');
   return (
     <svg
       className={`jigsaw${complete ? ' complete' : ''}`}
-      viewBox={`${-pad} ${-pad} ${spanX + pad * 2} ${spanY + pad * 2}`}
-      width={px}
-      height={Math.round((px * (spanY + pad * 2)) / (spanX + pad * 2))}
+      viewBox={`${-pad} ${-pad} ${vbW} ${vbH}`}
+      width={Math.round(vbW * scale)}
+      height={Math.round(vbH * scale)}
       role="img"
       aria-label={label ?? `จิ๊กซอว์วันนี้ ${done} จาก ${total} ชิ้น${hasGold ? ' มีชิ้นทอง' : ''}${complete ? ' ครบภาพแล้ว' : ''}`}
       style={{ overflow: 'visible' }}
@@ -145,16 +168,19 @@ export function Jigsaw({ size, rows: rowsIn, cols: colsIn, slots, px = 132, labe
       {/* ช่องว่างก่อน แล้วค่อยวางชิ้นที่ต่อแล้วทับ ให้ปุ่มของชิ้นที่ต่อแล้วอยู่ด้านบน */}
       {slots.map((s, i) => {
         if (s === 'done' || s === 'gold') return null;
-        const d = piecePath(Math.floor(i / cols), i % cols, rows, cols);
+        const d = pieces[i]?.d;
+        if (!d) return null;
         if (s === 'spare') return <path key={`e${i}`} d={d} fill="#DCEBEB" stroke="#C7DDDD" strokeWidth={2} />;
         if (s === 'rest') return <path key={`e${i}`} d={d} fill="#F3F9F9" stroke="#B9CFCF" strokeWidth={2.5} strokeDasharray="2 7" strokeLinecap="round" />;
         return <path key={`e${i}`} d={d} fill="#FFFFFF" stroke="#9FB8B8" strokeWidth={2.5} strokeDasharray="7 6" />;
       })}
       {slots.map((s, i) => {
         if (s !== 'done' && s !== 'gold') return null;
-        const r = Math.floor(i / cols);
-        const c = i % cols;
-        const d = piecePath(r, c, rows, cols);
+        const pc = pieces[i];
+        if (!pc) return null;
+        const d = pc.d;
+        const cx = (pc.x0 + pc.x1) / 2;
+        const cy = (pc.y0 + pc.y1) / 2;
         const gold = s === 'gold';
         return (
           <g key={`p${i}-${s}`} className={`jig-piece${popped[i] ? ' pop' : ''}`}>
@@ -163,7 +189,7 @@ export function Jigsaw({ size, rows: rowsIn, cols: colsIn, slots, px = 132, labe
             {gold && (stars === 'all' || i === lastGold) ? (
 
               <path
-                d={starPath(c * CELL + CELL / 2, r * CELL + CELL / 2, CELL * 0.24)}
+                d={starPath(cx, cy, CELL * 0.24)}
                 fill="#FFFFFF"
                 stroke="#8B572A"
                 strokeWidth={3}
@@ -171,7 +197,7 @@ export function Jigsaw({ size, rows: rowsIn, cols: colsIn, slots, px = 132, labe
               />
             ) : (
               // ประกายเล็ก ๆ มุมซ้ายบนของชิ้น
-              <circle cx={c * CELL + CELL * 0.27} cy={r * CELL + CELL * 0.27} r={CELL * 0.055} fill="#FFFFFF" opacity={0.55} />
+              <circle cx={pc.x0 + CELL * 0.27} cy={pc.y0 + CELL * 0.27} r={CELL * 0.055} fill="#FFFFFF" opacity={0.55} />
             )}
           </g>
         );

@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
 import { db, deleteHabit, HabitLimitError, META, moveHabit, newId, saveHabit, setIdentity } from '../db/db';
 import { Jigsaw } from '../components/Jigsaw';
-import { gridSizeFor, isWeekly, MAX_HABITS, MAX_WEEKLY_TARGET, MIN_WEEKLY_TARGET } from '../lib/rules';
+import { isWeekly, puzzleLayout, MAX_HABITS, MAX_WEEKLY_TARGET, MIN_WEEKLY_TARGET } from '../lib/rules';
 import type { Habit } from '../lib/types';
 import { useToday } from '../useToday';
 
@@ -328,7 +328,7 @@ export function HabitsPage() {
   const count = habits.length;
   const full = count >= MAX_HABITS;
   const dailyCount = habits.filter((h) => !isWeekly(h)).length;
-  const size = gridSizeFor(dailyCount);
+  const layout = puzzleLayout(dailyCount);
 
   const save = async (d: Draft) => {
     const base: Habit =
@@ -353,12 +353,12 @@ export function HabitsPage() {
       <header className="page-head">
         <div>
           <p className="page-date">
-            {count} จาก {MAX_HABITS} นิสัย · ภาพวันนี้ {size}×{size}
+            {count} จาก {MAX_HABITS} นิสัย · ภาพวันนี้ {dailyCount} ชิ้น
           </p>
           <h1>นิสัย</h1>
         </div>
         <span className="habits-jigsaw">
-          <Jigsaw size={size} slots={Array.from({ length: size * size }, (_, i) => (i < dailyCount ? 'todo' : 'spare'))} px={64} still label={`จิ๊กซอว์ ${size}×${size}`} />
+          <Jigsaw layout={layout} slots={dailyCount ? Array.from({ length: dailyCount }, () => 'todo' as const) : ['spare']} px={64} still label={`ภาพวันนี้ ${dailyCount} ชิ้น`} />
         </span>
       </header>
 
