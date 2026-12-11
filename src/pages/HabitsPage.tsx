@@ -82,13 +82,13 @@ function HabitIdentity() {
         <button
           type="button"
           className="habits-identity-edit"
-          aria-label="แก้ไขข้อความตัวตน"
+          aria-label="แก้ไข(edit) ข้อความตัวตน"
           onClick={() => {
             setText(current);
             setEditing(true);
           }}
         >
-          แก้ไข
+          แก้ไข(edit)
         </button>
       </div>
     );
