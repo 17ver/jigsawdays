@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { db, saveWeeklyTweak } from '../db/db';
+import { db } from '../db/db';
 import { addDays, formatThaiDate, THAI_WEEKDAY_SHORT, weekStartOf, type ISODate } from '../lib/dates';
 import { weeklyReview } from '../lib/weeklyReview';
 import { useToday } from '../useToday';
@@ -22,75 +22,24 @@ const STATUS = {
   future: ['', 'ยังไม่ถึงวัน'],
 } as const;
 
-// เก็บค่าที่บันทึกไว้เดิม เพื่อให้ตัวเลือกจากสัปดาห์เก่ายังแสดงตรงกัน
-const TWEAKS = [
-  { value: 'เริ่มให้เล็กลง', label: 'ทำให้น้อยลง', example: 'เช่น เดิน 2 นาทีแทน 10 นาที' },
-  { value: 'ทำต่อจากกิจวัตรเดิม', label: 'ทำต่อจากสิ่งที่ทำอยู่แล้ว', example: 'เช่น ยืดแขน 1 ครั้งหลังแปรงฟัน' },
-  { value: 'เตรียมของไว้ให้เห็น', label: 'วางของไว้ให้หยิบง่าย', example: 'เช่น วางรองเท้าเดินไว้ข้างประตู' },
-] as const;
-
-function WeekTweak({ weekStart, chosen }: { weekStart: ISODate; chosen?: string }) {
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
-  const knownChoice = TWEAKS.some(({ value }) => value === chosen);
-
-  async function choose(value: string) {
-    if (busy) return;
-    setBusy(true);
-    setNotice('');
-    try {
-      const next = chosen === value ? undefined : value;
-      await saveWeeklyTweak(weekStart, next);
-      setNotice(next ? 'บันทึกวิธีที่เลือกแล้ว' : 'ยกเลิกตัวเลือกแล้ว');
-    } catch {
-      setNotice('บันทึกไม่สำเร็จ ลองอีกครั้งนะ');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className="card review-tweak" aria-labelledby="review-tweak-heading">
-      <h2 className="review-title" id="review-tweak-heading">ลองปรับนิสัยให้เริ่มง่ายขึ้น</h2>
-      <p id="review-tweak-guide">นึกถึงนิสัยที่เริ่มยาก 1 อย่าง แล้วเลือกวิธีที่จะลองในสัปดาห์ถัดไป</p>
-      <div className="review-tweaks" role="group" aria-label="วิธีที่อยากลอง" aria-describedby="review-tweak-guide">
-        {TWEAKS.map(({ value, label, example }, i) => (
-          <button key={value} type="button" disabled={busy} aria-pressed={chosen === value}
-            aria-labelledby={`review-tweak-label-${i}`} aria-describedby={`review-tweak-example-${i}`}
-            onClick={() => void choose(value)}>
-            <span>
-              <strong id={`review-tweak-label-${i}`}>{label}</strong>
-              <span className="review-tweak-example" id={`review-tweak-example-${i}`}>{example}</span>
-            </span>
-            <span className="review-tweak-mark" aria-hidden="true">{chosen === value ? '✓' : ''}</span>
-          </button>
-        ))}
-      </div>
-      {chosen && !knownChoice && <p>ที่เลือกไว้: {chosen}</p>}
-      <p>ข้ามได้ หรือแตะวิธีเดิมซ้ำเพื่อยกเลิก</p>
-      <p className="review-notice" role="status">{notice}</p>
-    </section>
-  );
-}
-
 export function ReviewPage() {
   const today = useToday();
   const current = weekStartOf(today);
   const [selected, setSelected] = useState<ISODate>();
   const history = useLiveQuery(async () => {
-    const [habits, firstReflection] = await Promise.all([
+    const [habits, [firstReflectionWeek]] = await Promise.all([
       db.habits.orderBy('order').toArray(),
-      db.weeklyReflections.orderBy('weekStart').first(),
+      db.weeklyReflections.orderBy('weekStart').limit(1).primaryKeys(),
     ]);
-    const first = habits.reduce((date, habit) => habit.startDate < date ? habit.startDate : date, firstReflection?.weekStart ?? current);
+    const first = habits.reduce((date, habit) => habit.startDate < date ? habit.startDate : date, firstReflectionWeek ?? current);
     return { habits, earliest: weekStartOf(first < current ? first : current) };
   }, [current]);
   const week = !selected || selected >= current ? current : history && selected < history.earliest ? history.earliest : selected;
   const end = addDays(week, 6);
-  const weekData = useLiveQuery(() => Promise.all([
-    db.logs.where('date').between(week, end, true, true).toArray(),
-    db.weeklyReflections.get(week),
-  ]).then(([logs, reflection]) => ({ week, logs, reflection })), [week]);
+  const weekData = useLiveQuery(async () => ({
+    week,
+    logs: await db.logs.where('date').between(week, end, true, true).toArray(),
+  }), [week]);
   const review = history && weekData?.week === week && weeklyReview(history.habits, weekData.logs, week, today);
   const label = RANGE_FORMAT.formatRange(new Date(week + 'T00:00:00Z'), new Date(end + 'T00:00:00Z'));
 
@@ -98,7 +47,7 @@ export function ReviewPage() {
     <>
       <header className="page-head review-head">
         <h1>ทบทวน</h1>
-        <p className="page-date">มองย้อนดูทีละสัปดาห์ แล้วเลือกสิ่งเล็ก ๆ ที่จะลองต่อ</p>
+        <p className="page-date">มองย้อนดูสิ่งเล็ก ๆ ที่เราทำได้ในแต่ละสัปดาห์</p>
       </header>
 
       <div className="review-nav" role="group" aria-label="เลือกสัปดาห์">
@@ -174,9 +123,12 @@ export function ReviewPage() {
             </section>
           )}
 
-          {(review.rows.length > 0 || weekData?.reflection?.chosenTweak) && (
-            <WeekTweak key={week} weekStart={week} chosen={weekData?.reflection?.chosenTweak} />
-          )}
+          <section className="review-encouragement" aria-labelledby="review-encouragement-heading">
+            <h2 id="review-encouragement-heading">ค่อย ๆ ต่อทีละชิ้นก็พอ</h2>
+            <p>{review.score.pieces > 0
+              ? 'วันที่พลาดไม่ได้ลบชิ้นที่ต่อมาแล้ว ครั้งต่อไปเริ่มจากแบบสั้น ๆ ได้'
+              : 'ยังไม่ต้องทำให้ครบ ครั้งต่อไปลองเริ่มจากแบบสั้น ๆ แค่อย่างเดียว'}</p>
+          </section>
         </>
       )}
     </>
