@@ -88,7 +88,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
       </header>
 
       <div className="card">
-        <h2 className="card-title">สำรองไฟล์</h2>
+        <h2 className="card-title">สำรองและกู้คืนข้อมูล</h2>
         <p className="lead">
           ข้อมูลของคุณเก็บอยู่ในเครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นเซิร์ฟเวอร์ใด ๆ
           ถ้าจะเปลี่ยนเครื่องหรือกลัวข้อมูลหาย ให้แชร์ไฟล์สำรองไปเก็บไว้ เช่น ส่งเข้า LINE ของตัวเอง อีเมล หรือบันทึกลง iCloud/Files
@@ -106,11 +106,10 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
           แชร์ไฟล์สำรองข้อมูล
         </button>
         <p className="hint">ถ้าเบราว์เซอร์แชร์ไฟล์ไม่ได้ ระบบจะดาวน์โหลดไฟล์ .json ให้แทน</p>
-      </div>
 
-      <div className="card">
-        <h2 className="card-title">กู้คืนจากไฟล์สำรอง</h2>
-        <p>เลือกไฟล์ jigsawdays-backup-….json ที่เคยเก็บไว้ (เปิดจาก LINE/อีเมลแล้วบันทึกลง Files ก่อน)</p>
+        <div className="backup-divider" role="presentation" />
+        <h3 className="backup-sub">กู้คืนจากไฟล์สำรอง</h3>
+        <p className="backup-restore-text">เลือกไฟล์ jigsawdays-backup-….json ที่เคยเก็บไว้ (เปิดจาก LINE/อีเมลแล้วบันทึกลง Files ก่อน)</p>
         <input
           ref={inputRef}
           type="file"
@@ -120,7 +119,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
           tabIndex={-1}
           aria-hidden="true"
         />
-        <button type="button" className="secondary-btn" onClick={() => inputRef.current?.click()}>
+        <button type="button" className="secondary-btn backup-pick" onClick={() => inputRef.current?.click()}>
           เลือกไฟล์สำรอง
         </button>
 
