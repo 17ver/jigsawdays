@@ -44,8 +44,7 @@
 }
 
 .review-summary p,
-.review-grid p,
-.review-tweak p {
+.review-grid p {
   margin: 8px 0 0;
   color: var(--muted);
   font-size: 13px;
@@ -163,54 +162,21 @@
   gap: 4px;
 }
 
-.review-tweaks {
-  display: grid;
-  gap: 8px;
-  margin-top: 12px;
+.review-encouragement {
+  margin: 20px auto 0;
+  max-width: 340px;
+  padding: 0 12px 6px;
+  text-align: center;
 }
 
-.review-tweaks button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 20px;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #fff;
-  color: var(--olive-dark);
-  text-align: start;
-  font-size: 14px;
-}
-
-.review-tweak-example {
-  display: block;
-  color: var(--muted);
-  font: 400 13px/1.5 var(--font-body);
-}
-
-.review-tweak-mark {
-  display: grid;
-  width: 20px;
-  height: 20px;
-  place-items: center;
-  border: 1px solid var(--water);
-  border-radius: 50%;
-  font-size: 13px;
-  line-height: 1;
-}
-
-.review-tweaks button[aria-pressed='true'] {
-  background: var(--bg);
-  border-color: var(--water);
-}
-
-.review-tweaks button[aria-pressed='true'] .review-tweak-mark {
-  background: var(--water);
-  color: #fff;
-}
-
-.review-tweak .review-notice:empty {
+.review-encouragement h2 {
   margin: 0;
+  color: var(--olive-dark);
+  font-size: 17px;
+}
+
+.review-encouragement p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
 }
