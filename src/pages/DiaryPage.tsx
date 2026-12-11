@@ -1,0 +1,268 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useState, type FormEvent } from 'react';
+import { db, META, saveDiary } from '../db/db';
+import { addDays, formatShortThaiDate, formatThaiDate, type ISODate } from '../lib/dates';
+import type { Diary } from '../lib/types';
+import { useToday } from '../useToday';
+import './DiaryPage.css';
+
+type DiaryDraft = { oneLine: string; mood?: Diary['mood']; blocker: string; tomorrow: string };
+
+const MOODS = [
+  [1, 'หนักมาก'],
+  [2, 'ค่อนข้างหนัก'],
+  [3, 'กลาง ๆ'],
+  [4, 'ค่อนข้างดี'],
+  [5, 'ดีมาก'],
+] as const;
+
+function toDraft(entry: Diary | null): DiaryDraft {
+  return {
+    oneLine: entry?.oneLine ?? '',
+    mood: entry?.mood,
+    blocker: entry?.extra?.blocker ?? '',
+    tomorrow: entry?.extra?.tomorrow ?? '',
+  };
+}
+
+function DiaryEditor({
+  date,
+  entry,
+  draft,
+  onChange,
+  onSaved,
+}: {
+  date: ISODate;
+  entry: Diary | null;
+  draft?: DiaryDraft;
+  onChange: (draft: DiaryDraft) => void;
+  onSaved: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [hasJustSaved, setHasJustSaved] = useState(false);
+  const current = draft ?? toDraft(entry);
+  const oneLine = current.oneLine.trim();
+  const moodLabel = MOODS.find(([value]) => value === current.mood)?.[1];
+
+  const update = (patch: Partial<DiaryDraft>) => {
+    setHasJustSaved(false);
+    setError(false);
+    onChange({ ...current, ...patch });
+  };
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!oneLine || !draft || busy) return;
+    setBusy(true);
+    setError(false);
+    const blocker = current.blocker.trim();
+    const tomorrow = current.tomorrow.trim();
+    try {
+      await saveDiary({
+        date,
+        oneLine,
+        ...(current.mood !== undefined ? { mood: current.mood } : {}),
+        ...(blocker || tomorrow ? { extra: { ...(blocker ? { blocker } : {}), ...(tomorrow ? { tomorrow } : {}) } } : {}),
+      });
+      onSaved();
+      setHasJustSaved(true);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="card diary-card" onSubmit={submit}>
+      <fieldset className="diary-fields" disabled={busy}>
+        <div className="field">
+          <label htmlFor="diary-line" className="field-label diary-main-label">วันนี้ในหนึ่งบรรทัด</label>
+          <span className="field-hint" id="diary-line-hint">
+            มีชิ้นเล็ก ๆ อะไรที่อยากจำ? จะเป็นสิ่งที่ทำได้ หรือสิ่งที่สังเกตในวันที่ยังไม่ได้ทำก็ได้
+          </span>
+          <textarea
+            id="diary-line"
+            aria-describedby="diary-line-hint"
+            className="text-input diary-input"
+            placeholder="เช่น หลังมื้อเที่ยง ฉันเดินรอบห้องหนึ่งรอบ"
+            rows={3}
+            maxLength={500}
+            value={current.oneLine}
+            onChange={(e) => update({ oneLine: e.target.value })}
+            required
+          />
+        </div>
+
+        <details className="diary-more">
+          <summary>ทบทวนอีกนิด <span className="optional-tag">ไม่บังคับ</span></summary>
+          <div className="diary-extra">
+            <fieldset className="diary-fields">
+              <legend className="field-label">วันนี้รู้สึกอย่างไร?</legend>
+              <div className="diary-moods">
+                {MOODS.map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-label={`อารมณ์ ${value} จาก 5: ${label}`}
+                    aria-pressed={current.mood === value}
+                    onClick={() => update({ mood: current.mood === value ? undefined : value })}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+              <p className="field-hint diary-scale" aria-live="polite">
+                {moodLabel ? `เลือก: ${moodLabel} · แตะซ้ำเพื่อล้าง` : '1 หนักมาก · 5 ดีมาก'}
+              </p>
+            </fieldset>
+
+            <div className="field">
+              <label htmlFor="diary-context" className="field-label">อะไรช่วยให้เริ่ม หรือทำให้เริ่มยาก?</label>
+              <textarea
+                id="diary-context"
+                className="text-input diary-input"
+                rows={2}
+                maxLength={500}
+                placeholder="เช่น วางรองเท้าไว้หน้าประตู เลยไม่ต้องหา"
+                value={current.blocker}
+                onChange={(e) => update({ blocker: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="diary-tomorrow" className="field-label">วันถัดไปจะลองทำอะไรให้ง่ายขึ้น?</label>
+              <textarea
+                id="diary-tomorrow"
+                className="text-input diary-input"
+                rows={2}
+                maxLength={500}
+                placeholder="เช่น หลังกินข้าวเที่ยง จะเดินแค่ 2 นาที"
+                value={current.tomorrow}
+                onChange={(e) => update({ tomorrow: e.target.value })}
+              />
+            </div>
+          </div>
+        </details>
+
+        <button type="submit" className="primary-btn diary-save" disabled={!oneLine || !draft || busy}>
+          {busy ? 'กำลังบันทึก…' : entry ? 'บันทึกการแก้ไข' : 'บันทึกไดอารี่'}
+        </button>
+        <div className="diary-status" role="status">
+          {hasJustSaved ? 'บันทึกแล้ว · ชิ้นเล็ก ๆ วันนี้ก็มีความหมาย' : entry && !draft ? 'บันทึกแล้ว' : ''}
+        </div>
+        {error && <p className="error-text" role="alert">บันทึกไม่สำเร็จ ข้อความยังอยู่ ลองบันทึกอีกครั้งได้</p>}
+      </fieldset>
+    </form>
+  );
+}
+
+export function DiaryPage() {
+  const today = useToday();
+  const [day, setDay] = useState<ISODate | null>(null);
+  const date = day && day <= today ? day : today;
+  // เก็บฉบับร่างไว้เมื่อเปิดดูบันทึกวันอื่นในหน้าเดียวกัน
+  const [drafts, setDrafts] = useState<Partial<Record<ISODate, DiaryDraft>>>({});
+
+  const entries = useLiveQuery(() => db.diaries.where('date').below(today).reverse().limit(7).toArray(), [today]);
+  const entry = useLiveQuery(
+    async () => ({ date, record: (await db.diaries.get(date)) ?? null }),
+    [date],
+  );
+  const nextStep = useLiveQuery(async () => {
+    const previous = await db.diaries.get(addDays(date, -1));
+    return { date, text: previous?.extra?.tomorrow?.trim() ?? '' };
+  }, [date]);
+  const identity = useLiveQuery(() => db.meta.get(META.identity), []);
+  const identityText = typeof identity?.value === 'string' ? identity.value.trim() : '';
+
+  function selectDate(next: ISODate) {
+    if (!next || next > today) return;
+    setDay(next === today ? null : next);
+  }
+
+  function clearDraft() {
+    setDrafts(({ [date]: _saved, ...otherDays }) => otherDays);
+  }
+
+  return (
+    <>
+      <header className="page-head">
+        <div>
+          <p className="page-date">{formatThaiDate(date)}</p>
+          <h1>ไดอารี่</h1>
+          <p className="diary-subtitle">เก็บชิ้นเล็ก ๆ ที่ทำให้รู้จักนิสัยตัวเองมากขึ้น</p>
+        </div>
+      </header>
+
+      {date !== today && (
+        <div className="diary-past">
+          <span>กำลังดูบันทึกย้อนหลัง</span>
+          <button type="button" className="secondary-btn" onClick={() => setDay(null)}>กลับไปวันนี้</button>
+        </div>
+      )}
+
+      {identityText && (
+        <p className="diary-identity">
+          <span>ฉันคือคนที่</span> <strong>{identityText}</strong>
+        </p>
+      )}
+
+      {nextStep?.date === date && nextStep.text && (
+        <aside className="diary-next">
+          <strong>ก้าวเล็กที่ตั้งใจไว้เมื่อวาน</strong>
+          <p>{nextStep.text}</p>
+        </aside>
+      )}
+
+      {entry?.date === date ? (
+        <DiaryEditor
+          key={date}
+          date={date}
+          entry={entry.record}
+          draft={drafts[date]}
+          onChange={(next) => setDrafts((prev) => ({ ...prev, [date]: next }))}
+          onSaved={clearDraft}
+        />
+      ) : (
+        <p className="card" role="status">กำลังเปิดไดอารี่…</p>
+      )}
+
+      <section className="diary-history" aria-labelledby="diary-history-title">
+        <h2 id="diary-history-title">บันทึกย้อนหลัง</h2>
+        {entries && entries.length > 0 && (
+          <ul>
+            {entries.map((past) => (
+              <li key={past.date}>
+                <button
+                  type="button"
+                  className="diary-history-row"
+                  aria-current={date === past.date ? 'date' : undefined}
+                  onClick={() => {
+                    selectDate(past.date);
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  <strong>{formatShortThaiDate(past.date)}</strong>
+                  <span>{past.oneLine || 'เปิดบันทึก'}</span>
+                  <span aria-hidden="true">›</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <label className="diary-date-control">
+          <span>เลือกวันที่</span>
+          <input
+            className="text-input"
+            type="date"
+            max={today}
+            value={date}
+            onChange={(e) => selectDate(e.target.value)}
+          />
+        </label>
+      </section>
+    </>
+  );
+}
