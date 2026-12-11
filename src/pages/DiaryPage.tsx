@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
 import diaryIllustration from '../assets/diary-one-line.webp';
+import moodArtwork from '../assets/diary-mood-puzzles.webp?inline';
 import { db, META, saveDiary } from '../db/db';
 import { addDays, formatShortThaiDate, formatThaiDate, type ISODate } from '../lib/dates';
 import type { Diary } from '../lib/types';
@@ -9,12 +10,13 @@ import './DiaryPage.css';
 
 type DiaryDraft = { oneLine: string; mood?: Diary['mood']; blocker: string; tomorrow: string };
 
+// ตำแหน่งกึ่งกลางของแต่ละชิ้นบนภาพอารมณ์ 2172 × 724
 const MOODS = [
-  [1, 'หนักมาก'],
-  [2, 'ค่อนข้างหนัก'],
-  [3, 'กลาง ๆ'],
-  [4, 'ค่อนข้างดี'],
-  [5, 'ดีมาก'],
+  [1, 'หนักมาก', 278],
+  [2, 'ค่อนข้างหนัก', 691],
+  [3, 'กลาง ๆ', 1104],
+  [4, 'ค่อนข้างดี', 1516],
+  [5, 'ดีมาก', 1928],
 ] as const;
 
 function toDraft(entry: Diary | null): DiaryDraft {
@@ -109,7 +111,7 @@ function DiaryEditor({
             <fieldset className="diary-fields">
               <legend className="field-label">วันนี้รู้สึกอย่างไร?</legend>
               <div className="diary-moods">
-                {MOODS.map(([value, label]) => (
+                {MOODS.map(([value, label, center]) => (
                   <button
                     key={value}
                     type="button"
@@ -117,12 +119,20 @@ function DiaryEditor({
                     aria-pressed={current.mood === value}
                     onClick={() => update({ mood: current.mood === value ? undefined : value })}
                   >
-                    {value}
+                    <svg
+                      className="diary-mood-icon"
+                      viewBox={`${center - 194} 172 388 372`}
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <image href={moodArtwork} width={2172} height={724} />
+                    </svg>
+                    {current.mood === value && <span className="diary-mood-check" aria-hidden="true">✓</span>}
                   </button>
                 ))}
               </div>
               <p className="field-hint diary-scale" aria-live="polite">
-                {moodLabel ? `เลือก: ${moodLabel} · แตะซ้ำเพื่อล้าง` : '1 หนักมาก · 5 ดีมาก'}
+                {moodLabel ? `เลือก: ${moodLabel} · แตะซ้ำเพื่อล้าง` : 'แตะรูปที่ตรงกับความรู้สึก'}
               </p>
             </fieldset>
 
