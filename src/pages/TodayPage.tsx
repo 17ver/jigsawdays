@@ -349,7 +349,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
             PRO
           </span>
           <span>
-            ใช้ <strong>Jigsawdays Pro</strong> อยู่ · {pro.daysLeft <= 30 ? `เหลือ ${pro.daysLeft} วัน ต่ออายุได้` : 'ซิงก์ทุกเครื่องแล้ว'}
+            ใช้ <strong>Jigsawdays Pro</strong> อยู่ · {pro.daysLeft <= 30 ? `เหลือ ${pro.daysLeft} วัน ต่ออายุได้` : 'ซิงก์ข้ามเครื่องได้'}
           </span>
         </button>
       )}
