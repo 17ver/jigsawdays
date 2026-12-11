@@ -168,7 +168,7 @@ export async function saveDiary(diary: Diary, database: JigsawDB = db) {
   });
 }
 
-/** ตั้ง/แก้ข้อความตัวตน "ฉันคือคนที่…" */
+/** ตั้ง/แก้ข้อความตัวตน "ฉันกำลังเป็นคนที่…" */
 export async function setIdentity(text: string, database: JigsawDB = db) {
   await database.transaction('rw', database.meta, database.outbox, async () => {
     await database.meta.put({ key: META.identity, value: text.trim() });

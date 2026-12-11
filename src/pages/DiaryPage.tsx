@@ -223,7 +223,7 @@ export function DiaryPage() {
 
       {identityText && (
         <p className="diary-identity">
-          <span>ฉันคือคนที่</span> <strong>{identityText}</strong>
+          <span>ฉันกำลังเป็นคนที่</span> <strong>{identityText}</strong>
         </p>
       )}
 

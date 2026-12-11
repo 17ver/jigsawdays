@@ -75,7 +75,7 @@ function IdentityCard() {
   if (!editing) {
     return (
       <div className="card">
-        <span className="identity-label">ฉันคือคนที่</span>
+        <span className="identity-label">ฉันกำลังเป็นคนที่</span>
         <p className="identity-big">{current || 'ยังไม่ได้ตั้ง'}</p>
         <button
           type="button"
@@ -101,7 +101,7 @@ function IdentityCard() {
       }}
     >
       <label className="field">
-        <span className="field-label">ฉันคือคนที่…</span>
+        <span className="field-label">ฉันกำลังเป็นคนที่…</span>
         <input
           className="text-input"
           value={text}
