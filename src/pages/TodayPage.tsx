@@ -299,7 +299,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
         eyebrow: `ภาพ${dayWord}สมบูรณ์`,
         title: 'ครบทุกชิ้นแล้ว!',
         line: identityText
-          ? `${who}พิสูจน์อีกครั้งว่า คุณคือคนที่${identityText}`
+          ? `${who}พิสูจน์อีกครั้งว่า คุณกำลังเป็นคนที่${identityText}`
           : `${who}ทำครบทุกอย่างที่ตั้งใจไว้`,
         foot: 'ชิ้นเล็ก ๆ ทุกวัน ต่อเป็นตัวตนใหม่',
       });
@@ -394,7 +394,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
 
       <div className="identity-card" ref={setCardEl}>
         <div className="identity-text">
-          <span className="identity-label">ฉันคือคนที่</span>
+          <span className="identity-label">ฉันกำลังเป็นคนที่</span>
           <strong>{typeof identity?.value === 'string' ? identity.value : 'ตั้งตัวตนของคุณ'}</strong>
           <span className="identity-sub">
             {puzzle.total > 0 ? `ภาพ${dayWord} ต่อได้ ${puzzle.done} จาก ${puzzle.total} ชิ้น` : 'ยังไม่มีนิสัยทุกวัน'}

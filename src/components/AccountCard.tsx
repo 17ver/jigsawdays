@@ -272,7 +272,7 @@ function JoinForm() {
         <>
           <h3 className="wizard-title">ตั้งใจและยินยอม</h3>
           <div className="pledge">
-            <span className="identity-label">ฉันคือคนที่</span>
+            <span className="identity-label">ฉันกำลังเป็นคนที่</span>
             <strong>{idText}</strong>
           </div>
           <label className="check-row">
