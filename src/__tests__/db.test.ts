@@ -39,6 +39,30 @@ describe('ฐานข้อมูล', () => {
     await saveDiary({ date: TODAY, oneLine: 'วันนี้ดี', mood: 4 }, db);
     expect(await db.logs.get([diaryHabit.id, TODAY])).toEqual({ habitId: diaryHabit.id, date: TODAY, kind: 'full' });
   });
+
+  it('แก้ไดอารี่ย้อนหลังได้โดยไม่สร้างชิ้นซ้ำหรือเปลี่ยนชนิดที่เคยติ๊ก', async () => {
+    await seedIfNeeded(db, '2026-12-09');
+    const habit = (await db.habits.toArray()).find((h) => h.autoFromDiary)!;
+    await pressHabit(habit.id, '2026-12-09', 'short', db);
+    await saveDiary({ date: '2026-12-09', oneLine: 'เริ่มจากหนึ่งบรรทัด' }, db);
+    const edited = {
+      date: '2026-12-09',
+      oneLine: 'เขียนหนึ่งบรรทัดหลังแปรงฟัน',
+      extra: { blocker: 'เตรียมสมุดไว้แล้ว', tomorrow: 'วางสมุดไว้ข้างแก้วน้ำ' },
+    };
+    await saveDiary(edited, db);
+    expect(await db.diaries.toArray()).toEqual([edited]);
+    expect(await db.logs.toArray()).toEqual([{ habitId: habit.id, date: '2026-12-09', kind: 'short' }]);
+    expect((await db.outbox.get(['diaries', '2026-12-09']))?.op).toBe('put');
+  });
+
+  it('เขียนย้อนหลังได้ แต่ไม่ติ๊กนิสัยสำหรับวันก่อนเริ่ม', async () => {
+    await seedIfNeeded(db, TODAY);
+    const past = { date: '2026-12-09', oneLine: 'สังเกตว่าเริ่มง่ายขึ้นเมื่อวางหนังสือไว้ใกล้มือ' };
+    await saveDiary(past, db);
+    expect(await db.diaries.get(past.date)).toEqual(past);
+    expect(await db.logs.count()).toBe(0);
+  });
 });
 
 describe('สำรอง/กู้คืน', () => {
@@ -46,7 +70,7 @@ describe('สำรอง/กู้คืน', () => {
     await seedIfNeeded(db, TODAY);
     const [h0] = await db.habits.orderBy('order').toArray();
     await pressHabit(h0.id, TODAY, 'short', db);
-    await saveDiary({ date: TODAY, oneLine: 'ทดสอบ', mood: 3, extra: { tomorrow: 'เดินเพิ่ม' } }, db);
+    await saveDiary({ date: TODAY, oneLine: 'ทดสอบ', mood: 3, extra: { blocker: 'วางรองเท้าไว้หน้าประตู', tomorrow: 'เดิน 2 นาทีหลังมื้อเที่ยง' } }, db);
     await db.weeklyReflections.put({ weekStart: '2026-12-07', chosenTweak: 'ลดให้เล็กลง' });
 
     const json = JSON.stringify(buildBackup(await readAllData(db)));

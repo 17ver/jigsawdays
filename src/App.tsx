@@ -4,6 +4,7 @@ import { TodayPage } from './pages/TodayPage';
 import { Placeholder } from './pages/Placeholder';
 import { BackupPage } from './pages/BackupPage';
 import { HabitsPage } from './pages/HabitsPage';
+import { DiaryPage } from './pages/DiaryPage';
 import { cloudEnabled } from './config';
 
 // หน้าแอดมิน: jigsawdays.com/#admin (ไม่มีลิงก์ในแอป)
@@ -51,7 +52,7 @@ export function App() {
       <main className="page">
         {tab === 'today' && <TodayPage onOpenBackup={() => setShowBackup(true)} />}
         {tab === 'habits' && <HabitsPage />}
-        {tab === 'diary' && <Placeholder title="ไดอารี่" text="บันทึกอารมณ์และ “วันนี้ในหนึ่งบรรทัด” จะมาในเฟส 2" />}
+        {tab === 'diary' && <DiaryPage />}
         {tab === 'review' && <Placeholder title="ทบทวน" text="ตารางนิสัย × จ–อา และคะแนนรายสัปดาห์จะมาในเฟส 2" />}
       </main>
       <BottomNav tab={tab} onChange={setTab} />
