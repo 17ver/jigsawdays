@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addTemplateHabits, deleteHabit, HabitLimitError, JigsawDB, META, moveHabit, pressHabit, saveDiary, saveHabit, seedIfNeeded, setIdentity } from '../db/db';
+import { addTemplateHabits, deleteHabit, HabitLimitError, JigsawDB, META, moveHabit, pressHabit, saveDiary, saveHabit, saveWeeklyTweak, seedIfNeeded, setIdentity } from '../db/db';
 import { readAllData, restoreBackup } from '../db/backup';
 import { BackupError, buildBackup, parseBackup } from '../lib/backup';
 
@@ -62,6 +62,31 @@ describe('ฐานข้อมูล', () => {
     await saveDiary(past, db);
     expect(await db.diaries.get(past.date)).toEqual(past);
     expect(await db.logs.count()).toBe(0);
+  });
+});
+
+describe('ตัวเลือกทบทวนรายสัปดาห์', () => {
+  const week = '2026-12-07';
+
+  it('บันทึก แก้ และยกเลิกตัวเลือกโดยแยกสัปดาห์และลง outbox', async () => {
+    await saveWeeklyTweak(week, 'เริ่มให้เล็กลง', db);
+    await saveWeeklyTweak('2026-11-30', 'เตรียมของไว้ให้เห็น', db);
+    await saveWeeklyTweak(week, 'ทำต่อจากกิจวัตรเดิม', db);
+    expect(await db.weeklyReflections.get(week)).toEqual({ weekStart: week, chosenTweak: 'ทำต่อจากกิจวัตรเดิม' });
+    expect((await db.outbox.get(['weeklyReflections', week]))?.op).toBe('put');
+    await saveWeeklyTweak(week, undefined, db);
+    expect(await db.weeklyReflections.get(week)).toBeUndefined();
+    expect((await db.outbox.get(['weeklyReflections', week]))?.op).toBe('delete');
+    expect((await db.weeklyReflections.get('2026-11-30'))?.chosenTweak).toBe('เตรียมของไว้ให้เห็น');
+  });
+
+  it('ไม่ลบโน้ตจากข้อมูลเดิมเมื่อเปลี่ยนหรือล้างตัวเลือก', async () => {
+    await db.weeklyReflections.put({ weekStart: week, note: 'ทำแบบสั้นง่ายกว่า' });
+    await saveWeeklyTweak(week, 'เริ่มให้เล็กลง', db);
+    expect((await db.weeklyReflections.get(week))?.note).toBe('ทำแบบสั้นง่ายกว่า');
+    await saveWeeklyTweak(week, undefined, db);
+    expect(await db.weeklyReflections.get(week)).toEqual({ weekStart: week, note: 'ทำแบบสั้นง่ายกว่า' });
+    expect((await db.outbox.get(['weeklyReflections', week]))?.op).toBe('put');
   });
 });
 

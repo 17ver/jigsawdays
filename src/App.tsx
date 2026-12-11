@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { BottomNav, type Tab } from './components/BottomNav';
 import { TodayPage } from './pages/TodayPage';
-import { Placeholder } from './pages/Placeholder';
+import { ReviewPage } from './pages/ReviewPage';
 import { BackupPage } from './pages/BackupPage';
 import { HabitsPage } from './pages/HabitsPage';
 import { DiaryPage } from './pages/DiaryPage';
@@ -53,7 +53,7 @@ export function App() {
         {tab === 'today' && <TodayPage onOpenBackup={() => setShowBackup(true)} />}
         {tab === 'habits' && <HabitsPage />}
         {tab === 'diary' && <DiaryPage />}
-        {tab === 'review' && <Placeholder title="ทบทวน" text="ตารางนิสัย × จ–อา และคะแนนรายสัปดาห์จะมาในเฟส 2" />}
+        {tab === 'review' && <ReviewPage />}
       </main>
       <BottomNav tab={tab} onChange={setTab} />
     </div>
