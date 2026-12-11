@@ -1,6 +1,6 @@
-import { useLiveQuery } from 'dexie-react-hooks';
-import { useState, useSyncExternalStore } from 'react';
-import { db, META } from '../db/db';
+import { useLiveQuery } from "dexie-react-hooks";
+import { useState, useSyncExternalStore } from "react";
+import { db, META } from "../db/db";
 import {
   accountStore,
   deleteCloudData,
@@ -8,20 +8,27 @@ import {
   signInWithLine,
   signOut,
   syncNow,
-} from '../sync/controller';
-import { LEVEL2_PRICE_THB, LINE_OA_URL, YOUTUBE_JOIN_URL } from '../config';
+} from "../sync/controller";
+import { LEVEL2_PRICE_THB, LINE_OA_URL, YOUTUBE_JOIN_URL } from "../config";
 
 function fmtDate(d: string) {
-  const [y, m, day] = d.split('-').map(Number);
-  return new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, day)));
+  const [y, m, day] = d.split("-").map(Number);
+  return new Intl.DateTimeFormat("th-TH", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y, m - 1, day)));
 }
 
 function daysLeft(until: string): number {
-  const [y, m, d] = until.split('-').map(Number);
+  const [y, m, d] = until.split("-").map(Number);
   const end = Date.UTC(y, m - 1, d);
   const now = new Date();
   const bkk = new Date(now.getTime() + 7 * 3600_000);
-  const today = Date.UTC(bkk.getUTCFullYear(), bkk.getUTCMonth(), bkk.getUTCDate());
+  const today = Date.UTC(
+    bkk.getUTCFullYear(),
+    bkk.getUTCMonth(),
+    bkk.getUTCDate(),
+  );
   return Math.max(0, Math.round((end - today) / 86_400_000));
 }
 
@@ -40,13 +47,26 @@ function GetCodeSteps() {
           <span>ส่งชื่อผู้ใช้ YouTube ช่อง Nosickhandup ทาง LINE @sappaya</span>
         </div>
       </div>
-      <p className="get-code-note">ทีมงานจะส่งรหัสให้ทาง LINE กรอกแล้วใช้ได้ 1 ปีนับจากวันที่กรอก หมดแล้วขอรหัสใหม่ได้</p>
+      <p className="get-code-note">
+        ทีมงานจะส่งรหัสให้ทาง LINE กรอกแล้วใช้ได้ 1 ปีนับจากวันที่กรอก
+        หมดแล้วขอรหัสใหม่ได้
+      </p>
       <div className="get-code-btns">
-        <a className="line-oa-btn" href={LINE_OA_URL} target="_blank" rel="noopener">
+        <a
+          className="line-oa-btn"
+          href={LINE_OA_URL}
+          target="_blank"
+          rel="noopener"
+        >
           แอด LINE @sappaya
         </a>
         {YOUTUBE_JOIN_URL && (
-          <a className="yt-link-btn" href={YOUTUBE_JOIN_URL} target="_blank" rel="noopener">
+          <a
+            className="yt-link-btn"
+            href={YOUTUBE_JOIN_URL}
+            target="_blank"
+            rel="noopener"
+          >
             สมัครเมมเบอร์ YouTube
           </a>
         )}
@@ -55,14 +75,16 @@ function GetCodeSteps() {
   );
 }
 
-const STEP_KEY = 'jigsawdays.passStep';
+const STEP_KEY = "jigsawdays.passStep";
 const STEPS = 4;
 
 /** สมัคร Jigsawdays Pro ทีละขั้น (หมอนัทขอ 2026-12-10): อ่านทีละหน้า กดถัดไปเรื่อย ๆ */
 function JoinForm() {
   const identity = useLiveQuery(() => db.meta.get(META.identity), []);
   // จำขั้นไว้ เผื่อผู้ใช้สลับไปแอป LINE แล้วกลับมา
-  const [step, setStepRaw] = useState<number>(() => Number(sessionStorage.getItem(STEP_KEY)) || 0);
+  const [step, setStepRaw] = useState<number>(
+    () => Number(sessionStorage.getItem(STEP_KEY)) || 0,
+  );
   const setStep = (n: number) => {
     sessionStorage.setItem(STEP_KEY, String(n));
     setStepRaw(n);
@@ -71,7 +93,8 @@ function JoinForm() {
   const [consent, setConsent] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const idText = typeof identity?.value === 'string' ? identity.value : 'ดูแลตัวเองทุกวัน';
+  const idText =
+    typeof identity?.value === "string" ? identity.value : "ดูแลตัวเองทุกวัน";
 
   async function join() {
     setBusy(true);
@@ -80,7 +103,7 @@ function JoinForm() {
       sessionStorage.removeItem(STEP_KEY);
       await signInWithLine();
     } catch {
-      setErr('เปิดหน้า LINE ไม่สำเร็จ ลองใหม่อีกครั้ง');
+      setErr("เปิดหน้า LINE ไม่สำเร็จ ลองใหม่อีกครั้ง");
       setBusy(false);
     }
   }
@@ -89,16 +112,69 @@ function JoinForm() {
     return (
       <>
         <div className="offer-hero">
-          <span className="offer-badge">Jigsawdays Pro</span>
-          <strong className="offer-title">เปิดได้ทุกเครื่อง ข้อมูลอัปเดตเอง</strong>
-          <span className="offer-sub">
-            {LEVEL2_PRICE_THB} บาท/ปี (ตกวันละราว {Math.round((LEVEL2_PRICE_THB * 100) / 365)} สตางค์) · เมมเบอร์ YouTube ใช้ฟรี
+          <div className="offer-top">
+            <span className="offer-badge">Jigsawdays Pro</span>
+            <svg className="offer-art" viewBox="0 0 120 96" aria-hidden="true">
+              <path
+                className="offer-cloud"
+                d="M34 44a18 18 0 0 1 34-8 14 14 0 0 1 22 12 12 12 0 0 1-2 24H36a14 14 0 0 1-2-28z"
+              />
+              <path
+                className="offer-sync"
+                d="M50 52a12 12 0 0 1 20 0M70 60a12 12 0 0 1-20 0"
+              />
+              <path
+                className="offer-sync-tip"
+                d="M70 52l-4-1 3-3M50 60l4 1-3 3"
+              />
+              <rect
+                className="offer-device"
+                x="6"
+                y="62"
+                width="20"
+                height="32"
+                rx="4"
+              />
+              <rect
+                className="offer-device"
+                x="84"
+                y="66"
+                width="32"
+                height="20"
+                rx="3"
+              />
+              <path className="offer-device" d="M80 90h40" />
+              <path className="offer-link" d="M16 62V54h14M100 66V58H90" />
+            </svg>
+          </div>
+          <strong className="offer-title">
+            เปิดได้ทุกเครื่อง
+            <br />
+            ข้อมูลอยู่บน Cloud
+          </strong>
+          <div className="offer-price">
+            <span className="offer-price-num">{LEVEL2_PRICE_THB}</span>
+            <span>
+              บาท/ปี
+              <small>
+                ตกวันละราว {Math.round((LEVEL2_PRICE_THB * 100) / 365)} สตางค์
+              </small>
+            </span>
+          </div>
+          <span className="offer-yt">
+            <span aria-hidden="true">▶</span> เมมเบอร์ YouTube ใช้ฟรี
           </span>
         </div>
-        <button type="button" className="primary-btn" onClick={() => setStep(1)}>
+        <button
+          type="button"
+          className="primary-btn"
+          onClick={() => setStep(1)}
+        >
           ดูวิธีสมัคร
         </button>
-        <p className="offer-free">ไม่สมัคร Pro ก็ใช้ฟรีครบทุกอย่างในเครื่องนี้</p>
+        <p className="offer-free">
+          ไม่สมัคร Pro ก็ใช้ฟรีครบทุกอย่างในเครื่องนี้
+        </p>
       </>
     );
   }
@@ -106,12 +182,19 @@ function JoinForm() {
   return (
     <div className="wizard">
       <div className="wizard-top">
-        <button type="button" className="link-btn" onClick={() => setStep(step - 1)}>
+        <button
+          type="button"
+          className="link-btn"
+          onClick={() => setStep(step - 1)}
+        >
           ‹ ย้อนกลับ
         </button>
-        <span className="wizard-count" aria-label={`ขั้นที่ ${step} จาก ${STEPS}`}>
+        <span
+          className="wizard-count"
+          aria-label={`ขั้นที่ ${step} จาก ${STEPS}`}
+        >
           {Array.from({ length: STEPS }, (_, i) => (
-            <span key={i} className={`wizard-dot${i < step ? ' on' : ''}`} />
+            <span key={i} className={`wizard-dot${i < step ? " on" : ""}`} />
           ))}
           <span>
             ขั้นที่ {step}/{STEPS}
@@ -124,21 +207,29 @@ function JoinForm() {
           <h3 className="wizard-title">Jigsawdays Pro ได้อะไรบ้าง</h3>
           <ul className="offer-perks">
             <li>
-              <span className="perk-icon" aria-hidden="true">📱</span>
+              <span className="perk-icon" aria-hidden="true">
+                📱
+              </span>
               <span>
                 <strong>ข้อมูลตามไปทุกเครื่อง</strong>
-                <span>มือถือ แท็บเล็ต คอม เปลี่ยนเครื่องก็ต่อจิ๊กซอว์ต่อได้ทันที</span>
+                <span>
+                  มือถือ แท็บเล็ต คอม เปลี่ยนเครื่องก็ต่อจิ๊กซอว์ต่อได้ทันที
+                </span>
               </span>
             </li>
             <li>
-              <span className="perk-icon" aria-hidden="true">☁️</span>
+              <span className="perk-icon" aria-hidden="true">
+                ☁️
+              </span>
               <span>
                 <strong>ไม่ต้องคอยสำรองไฟล์เอง</strong>
                 <span>ติ๊กแล้วซิงก์ให้อัตโนมัติ</span>
               </span>
             </li>
             <li>
-              <span className="perk-icon" aria-hidden="true">🧩</span>
+              <span className="perk-icon" aria-hidden="true">
+                🧩
+              </span>
               <span>
                 <strong>
                   ชาเลนจ์กลุ่ม <em className="soon">เร็ว ๆ นี้</em>
@@ -147,8 +238,14 @@ function JoinForm() {
               </span>
             </li>
           </ul>
-          <p className="privacy-note">🔒 นิสัยและไดอารี่ของคุณ คนอื่นมองไม่เห็นแน่นอน</p>
-          <button type="button" className="primary-btn" onClick={() => setStep(2)}>
+          <p className="privacy-note">
+            🔒 นิสัยและไดอารี่ของคุณ คนอื่นมองไม่เห็นแน่นอน
+          </p>
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={() => setStep(2)}
+          >
             ถัดไป
           </button>
         </>
@@ -157,9 +254,15 @@ function JoinForm() {
       {step === 2 && (
         <>
           <h3 className="wizard-title">ขอรหัส Jigsawdays Pro</h3>
-          <p className="wizard-lead">แอด LINE @sappaya แล้วส่งอย่างใดอย่างหนึ่ง ทีมงานจะส่งรหัสกลับมาให้</p>
+          <p className="wizard-lead">
+            แอด LINE @sappaya แล้วส่งอย่างใดอย่างหนึ่ง ทีมงานจะส่งรหัสกลับมาให้
+          </p>
           <GetCodeSteps />
-          <button type="button" className="primary-btn" onClick={() => setStep(3)}>
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={() => setStep(3)}
+          >
             ส่งแล้ว ไปขั้นถัดไป
           </button>
         </>
@@ -173,20 +276,35 @@ function JoinForm() {
             <strong>{idText}</strong>
           </div>
           <label className="check-row">
-            <input type="checkbox" checked={committed} onChange={(e) => setCommitted(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={committed}
+              onChange={(e) => setCommitted(e.target.checked)}
+            />
             <span>ฉันตั้งใจจะเป็นคนแบบนี้ และจะต่อจิ๊กซอว์ทุกวัน</span>
           </label>
           <label className="check-row">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+            />
             <span>
-              ฉันยินยอมให้เก็บข้อมูลนิสัยและไดอารี่ (ซึ่งอาจเป็นข้อมูลด้านสุขภาพ) ไว้บนคลาวด์อย่างปลอดภัย เพื่อซิงก์ระหว่างเครื่อง ตาม{' '}
+              ฉันยินยอมให้เก็บข้อมูลนิสัยและไดอารี่
+              (ซึ่งอาจเป็นข้อมูลด้านสุขภาพ) ไว้บนคลาวด์อย่างปลอดภัย
+              เพื่อซิงก์ระหว่างเครื่อง ตาม{" "}
               <a href="./privacy.html" target="_blank" rel="noopener">
                 นโยบายความเป็นส่วนตัว
-              </a>{' '}
+              </a>{" "}
               และขอถอนความยินยอมได้ทุกเมื่อ
             </span>
           </label>
-          <button type="button" className="primary-btn" disabled={!committed || !consent} onClick={() => setStep(4)}>
+          <button
+            type="button"
+            className="primary-btn"
+            disabled={!committed || !consent}
+            onClick={() => setStep(4)}
+          >
             ถัดไป
           </button>
         </>
@@ -196,9 +314,15 @@ function JoinForm() {
         <>
           <h3 className="wizard-title">เข้าสู่ระบบด้วย LINE</h3>
           <p className="wizard-lead">
-            กดปุ่มด้านล่าง ระบบจะพาไปยืนยันตัวตนที่ LINE แล้วกลับมาที่หน้านี้ จากนั้นกรอกรหัสที่ได้จากทีมงาน ก็เปิดใช้ Jigsawdays Pro ได้ทันที
+            กดปุ่มด้านล่าง ระบบจะพาไปยืนยันตัวตนที่ LINE แล้วกลับมาที่หน้านี้
+            จากนั้นกรอกรหัสที่ได้จากทีมงาน ก็เปิดใช้ Jigsawdays Pro ได้ทันที
           </p>
-          <button type="button" className="line-oa-btn line-login" disabled={busy} onClick={join}>
+          <button
+            type="button"
+            className="line-oa-btn line-login"
+            disabled={busy}
+            onClick={join}
+          >
             เข้าสู่ระบบด้วย LINE
           </button>
           {err && <p className="msg msg-err">{err}</p>}
@@ -209,8 +333,10 @@ function JoinForm() {
 }
 
 function CodeForm() {
-  const [code, setCode] = useState('');
-  const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -220,18 +346,26 @@ function CodeForm() {
       const until = await redeemCode(code);
       setMsg(
         until
-          ? { kind: 'ok', text: `เปิด Jigsawdays Pro แล้ว ใช้ได้ถึง ${fmtDate(until)}` }
-          : { kind: 'err', text: 'รหัสไม่ถูกต้อง ถูกใช้ไปแล้ว หรือหมดอายุ ลองตรวจอีกครั้ง หรือทักทีมงานที่ LINE @sappaya' },
+          ? {
+              kind: "ok",
+              text: `เปิด Jigsawdays Pro แล้ว ใช้ได้ถึง ${fmtDate(until)}`,
+            }
+          : {
+              kind: "err",
+              text: "รหัสไม่ถูกต้อง ถูกใช้ไปแล้ว หรือหมดอายุ ลองตรวจอีกครั้ง หรือทักทีมงานที่ LINE @sappaya",
+            },
       );
     } catch {
-      setMsg({ kind: 'err', text: 'ตรวจรหัสไม่สำเร็จ ลองใหม่อีกครั้ง' });
+      setMsg({ kind: "err", text: "ตรวจรหัสไม่สำเร็จ ลองใหม่อีกครั้ง" });
     } finally {
       setBusy(false);
     }
   }
   return (
     <form onSubmit={submit} className="code-form">
-      <label htmlFor="member-code">รหัส Jigsawdays Pro (ได้จาก LINE @sappaya)</label>
+      <label htmlFor="member-code">
+        รหัส Jigsawdays Pro (ได้จาก LINE @sappaya)
+      </label>
       <div className="code-row">
         <input
           id="member-code"
@@ -241,7 +375,11 @@ function CodeForm() {
           autoComplete="off"
           autoCapitalize="characters"
         />
-        <button type="submit" className="secondary-btn" disabled={!code.trim() || busy}>
+        <button
+          type="submit"
+          className="secondary-btn"
+          disabled={!code.trim() || busy}
+        >
           ยืนยัน
         </button>
       </div>
@@ -264,28 +402,38 @@ export function AccountCard() {
       {s.session && (
         <>
           <p className="facts-line">
-            เข้าสู่ระบบด้วย LINE: <strong>{s.displayName ?? 'LINE'}</strong>
+            เข้าสู่ระบบด้วย LINE: <strong>{s.displayName ?? "LINE"}</strong>
           </p>
           {s.isMember && s.memberUntil && (
-            <div className={`level2-left${daysLeft(s.memberUntil) <= 30 ? ' soon-end' : ''}`}>
-              <strong>Jigsawdays Pro · เหลืออีก {daysLeft(s.memberUntil)} วัน</strong>
+            <div
+              className={`level2-left${daysLeft(s.memberUntil) <= 30 ? " soon-end" : ""}`}
+            >
+              <strong>
+                Jigsawdays Pro · เหลืออีก {daysLeft(s.memberUntil)} วัน
+              </strong>
               <span>ใช้ได้ถึง {fmtDate(s.memberUntil)}</span>
             </div>
           )}
           {s.isMember && (
             <div className="sync-row">
-              <span className={`chip chip-${s.phase === 'error' ? 'skipped' : 'done'}`}>
-                {s.phase === 'syncing'
-                  ? 'กำลังซิงก์…'
-                  : s.phase === 'offline'
-                    ? 'ออฟไลน์ จะซิงก์เมื่อมีเน็ต'
-                    : s.phase === 'error'
-                      ? 'ซิงก์ไม่สำเร็จ'
+              <span
+                className={`chip chip-${s.phase === "error" ? "skipped" : "done"}`}
+              >
+                {s.phase === "syncing"
+                  ? "กำลังซิงก์…"
+                  : s.phase === "offline"
+                    ? "ออฟไลน์ จะซิงก์เมื่อมีเน็ต"
+                    : s.phase === "error"
+                      ? "ซิงก์ไม่สำเร็จ"
                       : pending
                         ? `รอส่ง ${pending} รายการ`
-                        : 'ซิงก์ครบแล้ว'}
+                        : "ซิงก์ครบแล้ว"}
               </span>
-              <button type="button" className="secondary-btn" onClick={() => void syncNow()}>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => void syncNow()}
+              >
                 ซิงก์ตอนนี้
               </button>
             </div>
@@ -294,7 +442,8 @@ export function AccountCard() {
             <div className="renew-box">
               <h3>ต่ออายุอีก 1 ปี</h3>
               <p>
-                ขอรหัสใหม่ทาง LINE @sappaya (โอน {LEVEL2_PRICE_THB} บาท หรือเมมเบอร์ YouTube ใช้ฟรี) แล้วกรอกด้านล่าง
+                ขอรหัสใหม่ทาง LINE @sappaya (โอน {LEVEL2_PRICE_THB} บาท
+                หรือเมมเบอร์ YouTube ใช้ฟรี) แล้วกรอกด้านล่าง
                 วันที่เหลืออยู่จะต่อให้ ไม่หาย
               </p>
               <CodeForm />
@@ -307,7 +456,9 @@ export function AccountCard() {
           {!s.isMember && (
             <>
               <h3 className="wizard-title">
-                {s.memberUntil ? 'Pro หมดอายุแล้ว กรอกรหัสใหม่' : 'ขั้นสุดท้าย: กรอกรหัส Jigsawdays Pro'}
+                {s.memberUntil
+                  ? "Pro หมดอายุแล้ว กรอกรหัสใหม่"
+                  : "ขั้นสุดท้าย: กรอกรหัส Jigsawdays Pro"}
               </h3>
               <CodeForm />
               <details className="no-code">
@@ -316,24 +467,48 @@ export function AccountCard() {
               </details>
             </>
           )}
-          <p className="privacy-note">🔒 ข้อมูลของคุณเห็นได้เฉพาะคุณ สมาชิกคนอื่นมองไม่เห็น</p>
+          <p className="privacy-note">
+            🔒 ข้อมูลของคุณเห็นได้เฉพาะคุณ สมาชิกคนอื่นมองไม่เห็น
+          </p>
           <div className="account-actions">
-            <button type="button" className="link-btn" onClick={() => void signOut()}>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => void signOut()}
+            >
               ออกจากระบบ (ล้างข้อมูลในเครื่องนี้)
             </button>
             {!confirmDelete ? (
-              <button type="button" className="link-btn danger" onClick={() => setConfirmDelete(true)}>
+              <button
+                type="button"
+                className="link-btn danger"
+                onClick={() => setConfirmDelete(true)}
+              >
                 ลบข้อมูลของฉันบนคลาวด์
               </button>
             ) : (
-              <div className="confirm" role="alertdialog" aria-labelledby="del-title">
+              <div
+                className="confirm"
+                role="alertdialog"
+                aria-labelledby="del-title"
+              >
                 <strong id="del-title">ลบข้อมูลทั้งหมดของคุณบนคลาวด์?</strong>
-                <p className="warn">ลบแล้วกู้คืนไม่ได้ ข้อมูลในเครื่องนี้ยังอยู่</p>
+                <p className="warn">
+                  ลบแล้วกู้คืนไม่ได้ ข้อมูลในเครื่องนี้ยังอยู่
+                </p>
                 <div className="confirm-actions">
-                  <button type="button" className="secondary-btn" onClick={() => setConfirmDelete(false)}>
+                  <button
+                    type="button"
+                    className="secondary-btn"
+                    onClick={() => setConfirmDelete(false)}
+                  >
                     ยกเลิก
                   </button>
-                  <button type="button" className="danger-btn" onClick={() => void deleteCloudData()}>
+                  <button
+                    type="button"
+                    className="danger-btn"
+                    onClick={() => void deleteCloudData()}
+                  >
                     ลบเลย
                   </button>
                 </div>
