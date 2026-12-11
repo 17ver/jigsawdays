@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
+import diaryIllustration from '../assets/diary-one-line.webp';
 import { db, META, saveDiary } from '../db/db';
 import { addDays, formatShortThaiDate, formatThaiDate, type ISODate } from '../lib/dates';
 import type { Diary } from '../lib/types';
@@ -78,10 +79,17 @@ function DiaryEditor({
     <form className="card diary-card" onSubmit={submit}>
       <fieldset className="diary-fields" disabled={busy}>
         <div className="field">
-          <label htmlFor="diary-line" className="field-label diary-main-label">วันนี้ในหนึ่งบรรทัด</label>
-          <span className="field-hint" id="diary-line-hint">
-            มีชิ้นเล็ก ๆ อะไรที่อยากจำ? จะเป็นสิ่งที่ทำได้ หรือสิ่งที่สังเกตในวันที่ยังไม่ได้ทำก็ได้
-          </span>
+          <div className="diary-prompt">
+            <div className="diary-prompt-copy">
+              <label htmlFor="diary-line" className="field-label diary-main-label">วันนี้ในหนึ่งบรรทัด</label>
+              <span className="field-hint" id="diary-line-hint">
+                มีชิ้นเล็ก ๆ อะไรที่อยากจำ? จะเป็นสิ่งที่ทำได้ หรือสิ่งที่สังเกตในวันที่ยังไม่ได้ทำก็ได้
+              </span>
+            </div>
+            {!hasJustSaved && !entry?.oneLine.trim() && (
+              <img className="diary-illustration" src={diaryIllustration} alt="" width={64} height={64} />
+            )}
+          </div>
           <textarea
             id="diary-line"
             aria-describedby="diary-line-hint"
