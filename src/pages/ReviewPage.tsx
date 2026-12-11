@@ -22,16 +22,17 @@ const STATUS = {
   future: ['', 'ยังไม่ถึงวัน'],
 } as const;
 
+// เก็บค่าที่บันทึกไว้เดิม เพื่อให้ตัวเลือกจากสัปดาห์เก่ายังแสดงตรงกัน
 const TWEAKS = [
-  { label: 'เริ่มให้เล็กลง', example: 'เช่น จากเดิน 10 นาที เหลือเดินรอบห้อง 1 รอบ' },
-  { label: 'ทำต่อจากกิจวัตรเดิม', example: 'เช่น หลังแปรงฟัน จะยืดแขนขึ้นฟ้า 1 ครั้ง' },
-  { label: 'เตรียมของไว้ให้เห็น', example: 'เช่น วางรองเท้าเดินไว้ข้างประตูตั้งแต่คืนนี้' },
+  { value: 'เริ่มให้เล็กลง', label: 'ทำให้น้อยลง', example: 'เช่น เดิน 2 นาทีแทน 10 นาที' },
+  { value: 'ทำต่อจากกิจวัตรเดิม', label: 'ทำต่อจากสิ่งที่ทำอยู่แล้ว', example: 'เช่น ยืดแขน 1 ครั้งหลังแปรงฟัน' },
+  { value: 'เตรียมของไว้ให้เห็น', label: 'วางของไว้ให้หยิบง่าย', example: 'เช่น วางรองเท้าเดินไว้ข้างประตู' },
 ] as const;
 
 function WeekTweak({ weekStart, chosen }: { weekStart: ISODate; chosen?: string }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
-  const selected = TWEAKS.find(({ label }) => label === chosen);
+  const knownChoice = TWEAKS.some(({ value }) => value === chosen);
 
   async function choose(value: string) {
     if (busy) return;
@@ -40,7 +41,7 @@ function WeekTweak({ weekStart, chosen }: { weekStart: ISODate; chosen?: string 
     try {
       const next = chosen === value ? undefined : value;
       await saveWeeklyTweak(weekStart, next);
-      setNotice(next ? 'บันทึกแล้ว' : 'ยกเลิกตัวเลือกแล้ว');
+      setNotice(next ? 'บันทึกวิธีที่เลือกแล้ว' : 'ยกเลิกตัวเลือกแล้ว');
     } catch {
       setNotice('บันทึกไม่สำเร็จ ลองอีกครั้งนะ');
     } finally {
@@ -50,16 +51,23 @@ function WeekTweak({ weekStart, chosen }: { weekStart: ISODate; chosen?: string 
 
   return (
     <section className="card review-tweak" aria-labelledby="review-tweak-heading">
-      <h2 className="review-title" id="review-tweak-heading">ครั้งหน้าจะลองปรับอะไร?</h2>
-      <p>เลือกแค่อย่างเดียวให้เริ่มง่ายขึ้น หรือข้ามได้</p>
-      <div className="review-tweaks">
-        {TWEAKS.map(({ label }) => (
-          <button key={label} type="button" disabled={busy} aria-pressed={chosen === label} onClick={() => void choose(label)}>
-            {chosen === label && <span aria-hidden="true">✓ </span>}{label}
+      <h2 className="review-title" id="review-tweak-heading">ลองปรับนิสัยให้เริ่มง่ายขึ้น</h2>
+      <p id="review-tweak-guide">นึกถึงนิสัยที่เริ่มยาก 1 อย่าง แล้วเลือกวิธีที่จะลองในสัปดาห์ถัดไป</p>
+      <div className="review-tweaks" role="group" aria-label="วิธีที่อยากลอง" aria-describedby="review-tweak-guide">
+        {TWEAKS.map(({ value, label, example }, i) => (
+          <button key={value} type="button" disabled={busy} aria-pressed={chosen === value}
+            aria-labelledby={`review-tweak-label-${i}`} aria-describedby={`review-tweak-example-${i}`}
+            onClick={() => void choose(value)}>
+            <span>
+              <strong id={`review-tweak-label-${i}`}>{label}</strong>
+              <span className="review-tweak-example" id={`review-tweak-example-${i}`}>{example}</span>
+            </span>
+            <span className="review-tweak-mark" aria-hidden="true">{chosen === value ? '✓' : ''}</span>
           </button>
         ))}
       </div>
-      {selected ? <p className="review-example">{selected.example}</p> : chosen && <p className="review-example">ที่เลือกไว้: {chosen}</p>}
+      {chosen && !knownChoice && <p>ที่เลือกไว้: {chosen}</p>}
+      <p>ข้ามได้ หรือแตะวิธีเดิมซ้ำเพื่อยกเลิก</p>
       <p className="review-notice" role="status">{notice}</p>
     </section>
   );
