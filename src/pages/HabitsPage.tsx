@@ -66,7 +66,7 @@ const toDraft = (h: Habit): Draft => ({
   weeklyTarget: isWeekly(h) ? h.weeklyTarget! : null,
 });
 
-function IdentityCard() {
+function HabitIdentity() {
   const identity = useLiveQuery(() => db.meta.get(META.identity), []);
   const current = typeof identity?.value === 'string' ? identity.value : '';
   const [editing, setEditing] = useState(false);
@@ -74,18 +74,21 @@ function IdentityCard() {
 
   if (!editing) {
     return (
-      <div className="card">
-        <span className="identity-label">ฉันกำลังเป็นคนที่</span>
-        <p className="identity-big">{current || 'ยังไม่ได้ตั้ง'}</p>
+      <div className="habits-identity">
+        <div>
+          <span className="habits-identity-label">ฉันกำลังเป็นคนที่</span>
+          <p className="habits-identity-value">{current || 'ยังไม่ได้ตั้ง'}</p>
+        </div>
         <button
           type="button"
-          className="secondary-btn"
+          className="habits-identity-edit"
+          aria-label="แก้ไขข้อความตัวตน"
           onClick={() => {
             setText(current);
             setEditing(true);
           }}
         >
-          แก้ตัวตน
+          แก้ไข
         </button>
       </div>
     );
@@ -550,7 +553,7 @@ export function HabitsPage() {
         </div>
       </header>
 
-      <IdentityCard />
+      <HabitIdentity />
 
       <p className="field-hint center habits-tip">เริ่มน้อย ๆ แล้วค่อยเพิ่ม ทำได้สม่ำเสมอสำคัญกว่าทำได้เยอะ</p>
 
