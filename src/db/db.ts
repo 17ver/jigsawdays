@@ -178,6 +178,26 @@ export async function setIdentity(text: string, database: JigsawDB = db) {
 
 export class HabitLimitError extends Error {}
 
+/** เปลี่ยนตัวเลือกสัปดาห์นี้โดยคงโน้ตเดิม และบันทึกการเปลี่ยนแปลงสำหรับซิงก์ */
+export async function saveWeeklyTweak(weekStart: ISODate, chosenTweak?: string, database: JigsawDB = db) {
+  await database.transaction('rw', database.weeklyReflections, database.outbox, async () => {
+    const previous = await database.weeklyReflections.get(weekStart);
+    if (chosenTweak) {
+      await database.weeklyReflections.put({ ...previous, weekStart, chosenTweak });
+    } else if (previous?.note) {
+      const { note } = previous;
+      await database.weeklyReflections.put({ weekStart, note });
+    } else {
+      if (previous) {
+        await database.weeklyReflections.delete(weekStart);
+        await track(database, 'weeklyReflections', weekStart, 'delete');
+      }
+      return;
+    }
+    await track(database, 'weeklyReflections', weekStart, 'put');
+  });
+}
+
 /** เพิ่มหรือแก้นิสัย — จำกัดแยกกลุ่ม: ทุกวันไม่เกิน 9, รายสัปดาห์ไม่เกิน 4 */
 export async function saveHabit(habit: Habit, database: JigsawDB = db) {
   await database.transaction('rw', database.habits, database.outbox, async () => {
