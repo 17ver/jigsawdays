@@ -732,6 +732,10 @@ button:disabled {
   align-items: flex-start;
 }
 
+.habit-card .habit-name {
+  font-size: 18px;
+}
+
 .habit-no {
   flex-shrink: 0;
   width: 32px;
