@@ -52,6 +52,30 @@
   color: var(--olive-dark);
 }
 
+.diary-prompt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.diary-prompt-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.diary-prompt-copy .field-hint {
+  display: block;
+  margin-top: 4px;
+}
+
+.diary-illustration {
+  display: block;
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+}
+
 .diary-input {
   display: block;
   width: 100%;
