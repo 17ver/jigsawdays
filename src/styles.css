@@ -2260,3 +2260,27 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   width: 100%;
   box-sizing: border-box;
 }
+
+/* สำรอง + กู้คืน ในกล่องเดียว */
+.backup-divider {
+  height: 1px;
+  margin: 18px 0 14px;
+  background: var(--line);
+}
+
+.backup-sub {
+  margin: 0 0 4px;
+  font-family: var(--font-head);
+  font-size: 16px;
+  color: var(--olive);
+}
+
+.backup-restore-text {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.backup-pick {
+  width: 100%;
+}
