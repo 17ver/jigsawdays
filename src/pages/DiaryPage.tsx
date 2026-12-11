@@ -137,13 +137,13 @@ function DiaryEditor({
             </fieldset>
 
             <div className="field">
-              <label htmlFor="diary-context" className="field-label">อะไรช่วยให้เริ่ม หรือทำให้เริ่มยาก?</label>
+              <label htmlFor="diary-context" className="field-label">อุปสรรคคืออะไร?</label>
               <textarea
                 id="diary-context"
                 className="text-input diary-input"
                 rows={2}
                 maxLength={500}
-                placeholder="เช่น วางรองเท้าไว้หน้าประตู เลยไม่ต้องหา"
+                placeholder="เช่น กลับบ้านดึก เลยไม่ได้ออกไปเดิน"
                 value={current.blocker}
                 onChange={(e) => update({ blocker: e.target.value })}
               />
