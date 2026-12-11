@@ -164,26 +164,50 @@
 }
 
 .review-tweaks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .review-tweaks button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 12px;
   min-height: 44px;
-  padding: 6px 11px;
+  padding: 9px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--bg);
+  background: #fff;
   color: var(--olive-dark);
+  text-align: start;
+  font-size: 14px;
+}
+
+.review-tweak-example {
+  display: block;
+  color: var(--muted);
+  font: 400 13px/1.5 var(--font-body);
+}
+
+.review-tweak-mark {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 1px solid var(--water);
+  border-radius: 50%;
   font-size: 13px;
-  font-weight: 600;
+  line-height: 1;
 }
 
 .review-tweaks button[aria-pressed='true'] {
-  background: var(--olive);
-  border-color: var(--olive);
+  background: var(--bg);
+  border-color: var(--water);
+}
+
+.review-tweaks button[aria-pressed='true'] .review-tweak-mark {
+  background: var(--water);
   color: #fff;
 }
 
