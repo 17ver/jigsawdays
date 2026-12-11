@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { addTemplateHabits, db, deleteHabit, HabitLimitError, META, moveHabit, newId, saveHabit, setIdentity } from '../db/db';
 import { HABIT_PACKS, PACK_DISCLAIMER, type HabitPack } from '../lib/templates';
 import { Jigsaw } from '../components/Jigsaw';
@@ -511,6 +511,7 @@ export function HabitsPage() {
   // เป้ารายสัปดาห์เป็นทางเลือก: ซ่อนโซนไว้จนกว่าจะมีนิสัยรายสัปดาห์ หรือกดเปิดเอง
   const [showWeekly, setShowWeekly] = useState(false);
   const [showPacks, setShowPacks] = useState(false);
+  const packButton = useRef<HTMLButtonElement>(null);
 
   if (!habits) return null;
   const daily = habits.filter((h) => !isWeekly(h));
@@ -557,15 +558,6 @@ export function HabitsPage() {
 
       <p className="field-hint center habits-tip">เริ่มน้อย ๆ แล้วค่อยเพิ่ม ทำได้สม่ำเสมอสำคัญกว่าทำได้เยอะ</p>
 
-      {showPacks ? (
-        <PackPicker room={MAX_HABITS - daily.length} existing={habits} today={today} onClose={() => setShowPacks(false)} />
-      ) : (
-        <button type="button" className="pack-open" onClick={() => setShowPacks(true)}>
-          <strong>✨ เลือกจากชุดนิสัยแนะนำ</strong>
-          <span>ดูแลการย่อย · ดูแลข้อ · ดูแลลำไส้ · นอนหลับดี</span>
-        </button>
-      )}
-
       <Zone weekly={false} list={daily} editing={editing} setEditing={setEditing} save={save} today={today} />
       {weekly.length > 0 || showWeekly || editing === 'new-weekly' ? (
         <Zone
@@ -590,6 +582,34 @@ export function HabitsPage() {
           <span>ไม่บังคับ · เช่น ออกกำลังกายสัปดาห์ละ 3 ครั้ง</span>
         </button>
       )}
+
+      <div>
+        <button
+          ref={packButton}
+          type="button"
+          className="link-btn pack-open"
+          aria-expanded={showPacks}
+          aria-controls="habit-packs"
+          aria-describedby="habit-packs-optional"
+          onClick={() => setShowPacks(!showPacks)}
+        >
+          เลือกจากชุดนิสัยแนะนำ
+        </button>
+        <span id="habit-packs-optional" className="optional-tag">ไม่บังคับ</span>
+        <div id="habit-packs" hidden={!showPacks}>
+          {showPacks && (
+            <PackPicker
+              room={MAX_HABITS - daily.length}
+              existing={habits}
+              today={today}
+              onClose={() => {
+                setShowPacks(false);
+                packButton.current?.focus();
+              }}
+            />
+          )}
+        </div>
+      </div>
     </section>
   );
 }
