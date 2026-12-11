@@ -659,7 +659,7 @@ button:disabled {
 .habits-identity {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  align-items: start;
   gap: 8px;
   padding: 3px 0 8px;
   margin-bottom: 12px;
@@ -680,14 +680,19 @@ button:disabled {
 }
 
 .habits-identity-edit {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: flex-end;
   min-width: 44px;
   min-height: 44px;
-  padding: 0 6px;
+  padding: 2px 0 0 6px;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--water);
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
