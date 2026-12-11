@@ -1612,36 +1612,126 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 
 /* ข้อเสนอ Jigsawdays Pro */
 .offer-hero {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 16px;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px 18px 18px;
   margin-bottom: 14px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, var(--olive), #4f4d26);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(122, 205, 209, 0.35), transparent 55%),
+    linear-gradient(140deg, #6f6c38 0%, var(--olive) 45%, #3e3c1d 100%);
   color: #fff;
+  box-shadow: 0 8px 20px rgba(62, 60, 29, 0.25);
+}
+
+.offer-top {
+  align-self: stretch;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.offer-art {
+  flex: none;
+  width: 96px;
+  height: 77px;
+  margin: -6px -4px -18px 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.offer-cloud {
+  fill: rgba(255, 255, 255, 0.16);
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 2.5;
+}
+
+.offer-sync,
+.offer-sync-tip {
+  stroke: var(--gold);
+  stroke-width: 2.5;
+}
+
+.offer-device {
+  fill: rgba(255, 255, 255, 0.1);
+  stroke: rgba(255, 255, 255, 0.8);
+  stroke-width: 2.2;
+}
+
+.offer-link {
+  stroke: rgba(122, 205, 209, 0.9);
+  stroke-width: 2;
+  stroke-dasharray: 3 4;
 }
 
 .offer-badge {
-  align-self: flex-start;
+  position: relative;
   padding: 3px 10px;
   border-radius: 999px;
   background: var(--gold);
   color: #3a2c00;
   font-family: var(--font-head);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 13px;
+  letter-spacing: 0.3px;
 }
 
 .offer-title {
+  position: relative;
   font-family: var(--font-head);
-  font-size: 22px;
+  font-size: 23px;
+  font-weight: 700;
   line-height: 1.3;
 }
 
-.offer-sub {
+.offer-price {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px 14px 8px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.offer-price-num {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--gold);
+}
+
+.offer-price small {
+  display: block;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 12.5px;
+  opacity: 0.9;
+}
+
+.offer-yt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fff;
+  color: #b1271e;
+  font-family: var(--font-head);
+  font-weight: 600;
   font-size: 14px;
-  opacity: 0.92;
 }
 
 .offer-perks {
