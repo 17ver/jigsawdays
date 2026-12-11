@@ -656,12 +656,41 @@ button:disabled {
   margin: 8px 0 14px;
 }
 
-.identity-big {
-  font-family: var(--font-head);
-  font-size: 20px;
-  font-weight: 600;
-  margin: 2px 0 12px;
+.habits-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.habits-identity-label {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.habits-identity-value {
+  margin: 1px 0 0;
   color: var(--olive-dark);
+  font: 500 15px/1.45 var(--font-head);
+  overflow-wrap: anywhere;
+}
+
+.habits-identity-edit {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--water);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .optional-fields {
