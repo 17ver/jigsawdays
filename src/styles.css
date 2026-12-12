@@ -180,11 +180,30 @@ button:disabled {
   opacity: 0.92;
 }
 
+.identity-card .identity-label {
+  font-family: var(--font-head);
+  font-size: 16px;
+  font-weight: 500;
+  opacity: 0.95;
+}
+
+.identity-text {
+  min-width: 0;
+}
+
 .identity-text strong {
   font-family: var(--font-head);
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.22;
+  margin: 2px 0 6px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 380px) {
+  .identity-text strong {
+    font-size: 24px;
+  }
 }
 
 .identity-card svg {
