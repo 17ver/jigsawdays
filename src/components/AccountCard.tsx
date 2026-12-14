@@ -421,7 +421,7 @@ export function AccountCard() {
   const syncBusy = pressing || s.phase === "syncing";
 
   return (
-    <div className="card">
+    <div className={`card${s.session && s.isMember ? " pro-card" : ""}`}>
       <h2 className="card-title">Jigsawdays Pro</h2>
       {!s.session && <JoinForm />}
       {s.session && (

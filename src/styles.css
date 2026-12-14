@@ -2331,23 +2331,57 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   color: #5a3a17;
 }
 
-/* การ์ด Pro: กล่องวันที่เหลือ + ป้ายสถานะซิงก์ เป็นพื้นเข้ม ตัวอักษรสีอ่อน (หมอนัทขอ 2026-12-14) */
-.level2-left {
-  background: #1f4e57;
+/* การ์ด Pro ทั้งใบ (ตอนใช้ Pro อยู่): พื้นเข้ม ตัวอักษรสีอ่อน (หมอนัทขอ 2026-12-14) */
+.pro-card {
+  background: #1f3d43;
   color: #e6f4f5;
 }
-.level2-left.soon-end {
+.pro-card .card-title {
+  color: var(--gold);
+}
+.pro-card .facts-line strong {
+  color: #fff;
+}
+.pro-card .level2-left {
+  background: #355258;
+  color: #e6f4f5;
+}
+.pro-card .level2-left strong {
+  color: #fff;
+}
+.pro-card .level2-left.soon-end {
   background: #6b4b00;
   color: #fff4d6;
 }
-.sync-row .chip {
+.pro-card .sync-row .chip {
   padding: 6px 12px;
-  background: #1f4e57;
-  border-color: #1f4e57;
+  background: #355258;
+  border-color: #355258;
   color: #fff;
 }
-.sync-row .chip-skipped {
+.pro-card .sync-row .chip-skipped {
   background: #9e2a22;
   border-color: #9e2a22;
-  color: #fff;
+}
+.pro-card .primary-btn.sync-now {
+  background: #f8f4f0;
+  color: var(--olive-dark);
+}
+.pro-card .privacy-note {
+  background: #355258;
+  color: #e6f4f5;
+}
+.pro-card .link-btn {
+  color: #9fdde0;
+}
+.pro-card .link-btn.danger {
+  color: #ffb3ab;
+}
+.pro-card button:focus-visible {
+  outline-color: var(--gold);
+}
+/* กล่องที่ยังเป็นพื้นอ่อนในการ์ดเข้ม: ตัวอักษรเข้มเหมือนเดิม */
+.pro-card .renew-box,
+.pro-card .confirm {
+  color: var(--ink, #26261a);
 }
