@@ -11,6 +11,7 @@ import '@fontsource/maitree/thai-600.css';
 import '@fontsource/maitree/latin-400.css';
 import '@fontsource/maitree/latin-600.css';
 import './styles.css';
+import './press.css';
 import { App } from './App';
 import { requestPersistentStorage, seedIfNeeded } from './db/db';
 import { cloudEnabled } from './config';
