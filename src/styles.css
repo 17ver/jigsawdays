@@ -2343,32 +2343,39 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   color: #fff;
 }
 .pro-card .level2-left {
-  background: #355258;
+  padding: 0;
+  margin: 4px 0 14px;
+  background: none;
   color: #e6f4f5;
 }
 .pro-card .level2-left strong {
   color: #fff;
 }
 .pro-card .level2-left.soon-end {
-  background: #6b4b00;
+  background: none;
   color: #fff4d6;
 }
+.pro-card .level2-left.soon-end strong {
+  color: var(--gold);
+}
 .pro-card .sync-row .chip {
-  padding: 6px 12px;
-  background: #355258;
-  border-color: #355258;
-  color: #fff;
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: 14px;
+  color: #e6f4f5;
 }
 .pro-card .sync-row .chip-skipped {
-  background: #9e2a22;
-  border-color: #9e2a22;
+  color: #ffb3ab;
 }
 .pro-card .primary-btn.sync-now {
   background: #f8f4f0;
   color: var(--olive-dark);
 }
 .pro-card .privacy-note {
-  background: #355258;
+  padding: 0;
+  margin-top: 16px;
+  background: none;
   color: #e6f4f5;
 }
 .pro-card .link-btn {
