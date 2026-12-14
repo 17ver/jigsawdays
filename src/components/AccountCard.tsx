@@ -457,7 +457,7 @@ export function AccountCard() {
               </span>
               <button
                 type="button"
-                className="secondary-btn busy-btn"
+                className="primary-btn busy-btn sync-now"
                 aria-busy={syncBusy}
                 disabled={syncBusy}
                 onClick={() => void pressSync()}

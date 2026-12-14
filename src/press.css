@@ -131,6 +131,12 @@ button:focus-visible,
   to { transform: rotate(360deg); }
 }
 
+/* ปุ่มซิงก์ตอนนี้: พื้นเข้ม ตัวอักษรขาว (หมอนัทขอ 2026-12-14) */
+.primary-btn.sync-now {
+  width: auto;
+  background: var(--olive-dark);
+}
+
 /* ป้ายสถานะซิงก์: เด้งเบา ๆ เมื่อซิงก์เสร็จหลังกด */
 .chip-pop {
   display: inline-block;
