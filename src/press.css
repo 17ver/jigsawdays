@@ -1,0 +1,160 @@
+/* ---------- ปุ่มตอบสนองตอนกด (เบา ๆ ไม่เว่อร์) ---------- */
+
+/* ทุกปุ่ม: ยุบลงนิดหนึ่งตอนกด */
+button,
+.day-pick {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 120ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    box-shadow 200ms ease,
+    filter 150ms ease;
+}
+
+button:not(:disabled):not(.sticky-puzzle):active,
+.day-pick:active {
+  transform: scale(0.97);
+}
+
+/* ปุ่มกลมติ๊ก/ปุ่มเมนู ยุบมากขึ้นอีกหน่อยให้รู้สึกว่ากดติด */
+.check-btn:not(:disabled):active {
+  transform: scale(0.9);
+}
+
+/* คอม: เอาเมาส์ชี้แล้วเข้มขึ้น */
+@media (hover: hover) and (pointer: fine) {
+  .primary-btn:not(:disabled):hover,
+  .danger-btn:not(:disabled):hover,
+  .line-oa-btn:hover,
+  .celebrate-btn:hover {
+    filter: brightness(0.92);
+  }
+  .secondary-btn:not(:disabled):hover,
+  .zone-add:not(:disabled):hover,
+  .freq-btn:hover,
+  .suggest-chip:hover,
+  .mini-btn:not(:disabled):hover,
+  .icon-btn:hover,
+  .diary-moods button:hover {
+    filter: brightness(0.96);
+  }
+  .check-btn:not(:disabled):not(.checked):hover {
+    background: #eef8f8;
+  }
+  .nav-btn:hover,
+  .day-switch button:hover,
+  .day-pick:hover {
+    color: var(--olive-dark);
+  }
+}
+
+/* แป้นพิมพ์: เห็นขอบชัดว่าอยู่ปุ่มไหน */
+button:focus-visible,
+.day-pick:focus-within {
+  outline: 3px solid var(--water);
+  outline-offset: 2px;
+}
+
+/* 1. ปุ่มติ๊ก: เด้งเบา ๆ 1 ครั้ง + วาดเครื่องหมายถูก (เฉพาะตอนเพิ่งติ๊ก) */
+.check-btn.just-done {
+  animation: check-pop 360ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.check-btn.just-done path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: check-draw 260ms 60ms ease-out forwards;
+}
+.check-btn.just-done .short-mark {
+  display: inline-block;
+  animation: check-pop 360ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes check-pop {
+  0% { transform: scale(0.85); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes check-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* 3. เมนูล่าง: ป้ายไอคอนแท็บที่เลือกขยายออกจากกลาง + ยกขึ้นนิดหนึ่ง */
+.nav-btn svg {
+  transition: transform 200ms ease;
+}
+.nav-btn.active svg {
+  transform: translateY(-2px);
+  animation: nav-pill 240ms ease-out;
+}
+@keyframes nav-pill {
+  from { background-color: transparent; transform: translateY(0) scaleX(0.6); }
+  to { transform: translateY(-2px) scaleX(1); }
+}
+
+/* 5. อารมณ์: หน้าที่เลือกเด้งขึ้น หน้าอื่นจางลง */
+.diary-mood-icon {
+  transition: transform 200ms ease, opacity 200ms ease;
+}
+.diary-moods button[aria-pressed='true'] .diary-mood-icon {
+  transform: scale(1.12);
+}
+.diary-moods:has(button[aria-pressed='true']) button:not([aria-pressed='true']) .diary-mood-icon {
+  opacity: 0.55;
+}
+.diary-moods button[aria-pressed='true'] .diary-mood-check {
+  animation: check-pop 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+/* 7. ปุ่มโหลดแอปรุ่นล่าสุด: วงหมุนระหว่างโหลด */
+.reload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.reload-btn[aria-busy='true'] {
+  opacity: 1;
+  cursor: progress;
+}
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .day-pick,
+  .nav-btn svg,
+  .diary-mood-icon {
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+  button:not(:disabled):active,
+  .day-pick:active,
+  .check-btn:not(:disabled):active {
+    transform: none;
+  }
+  .check-btn.just-done,
+  .check-btn.just-done .short-mark,
+  .nav-btn.active svg,
+  .diary-moods button[aria-pressed='true'] .diary-mood-check {
+    animation: none;
+  }
+  .check-btn.just-done path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .diary-moods button[aria-pressed='true'] .diary-mood-icon {
+    transform: none;
+  }
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}

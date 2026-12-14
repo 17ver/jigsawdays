@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { db, META, pressHabit } from '../db/db';
 import { Jigsaw } from '../components/Jigsaw';
+import { tapHaptic } from '../lib/haptics';
 import { addDays, formatShortThaiDate, formatThaiDate, weekStartOf } from '../lib/dates';
 
 const formatShortThai = (d: string) =>
@@ -154,9 +155,15 @@ function HabitRow({
   /** เรียกเมื่อการกดนี้ได้ชิ้นใหม่ (ไม่ใช่ยกเลิก หรือสลับเต็ม/สั้น) เพื่อโชว์รางวัลทันที */
   onGain: (habit: Habit) => void;
 }) {
+  const [justDone, setJustDone] = useState(false);
   const press = (kind: 'full' | 'short') => {
     const wasDone = log?.kind === 'full' || log?.kind === 'short';
-    if (!wasDone) onGain(habit);
+    if (!wasDone) {
+      onGain(habit);
+      tapHaptic();
+    }
+    // เด้งเฉพาะตอนได้ชิ้น หรือสลับไปอีกแบบ ไม่เด้งตอนยกเลิก
+    setJustDone(log?.kind !== kind);
     void pressHabit(habit.id, date, kind);
   };
   // มองวันที่ดูอยู่เหมือน "วันนี้" ที่ยังติ๊กได้ จึงยังไม่ทำ = ยังไม่ได้ทำ (ไม่ใช่ข้าม)
@@ -168,7 +175,10 @@ function HabitRow({
     <li className={`habit-row status-${status}`}>
       <button
         type="button"
-        className={`check-btn${isFull || isShort ? ' checked' : ''}`}
+        className={`check-btn${isFull || isShort ? ' checked' : ''}${justDone && (isFull || isShort) ? ' just-done' : ''}`}
+        onAnimationEnd={(e) => {
+          if (e.target === e.currentTarget) setJustDone(false);
+        }}
         aria-pressed={isFull}
         aria-label={isFull ? `ยกเลิก ${habit.name}` : `ทำ ${habit.name} แบบเต็ม`}
         disabled={disabled}

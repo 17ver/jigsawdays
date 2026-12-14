@@ -29,6 +29,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
 
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
+  const [reloading, setReloading] = useState(false);
   const [pending, setPending] = useState<BackupFile | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -152,8 +153,18 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
       <div className="card">
         <h2 className="card-title">อัปเดตแอป</h2>
         <p>ถ้าหน้าจอดูไม่เหมือนรุ่นล่าสุด กดปุ่มนี้เพื่อล้างไฟล์แอปเก่าแล้วโหลดใหม่ ข้อมูลนิสัย บันทึก และไดอารี่ในเครื่องยังอยู่ครบ</p>
-        <button type="button" className="secondary-btn" onClick={() => void reloadLatestApp()}>
-          โหลดแอปรุ่นล่าสุด
+        <button
+          type="button"
+          className="secondary-btn reload-btn"
+          aria-busy={reloading}
+          disabled={reloading}
+          onClick={() => {
+            setReloading(true);
+            void reloadLatestApp();
+          }}
+        >
+          {reloading && <span className="spinner" aria-hidden="true" />}
+          {reloading ? 'กำลังโหลดรุ่นล่าสุด…' : 'โหลดแอปรุ่นล่าสุด'}
         </button>
       </div>
 
