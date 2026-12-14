@@ -392,8 +392,32 @@ export function AccountCard() {
   const s = useSyncExternalStore(accountStore.subscribe, accountStore.get);
   const pending = useLiveQuery(() => db.outbox.count(), []);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // กดแล้วต้องเห็นว่ากำลังทำงาน แม้ซิงก์จะเสร็จเร็วมาก (ค้างวงหมุนไว้อย่างน้อย ~0.7 วิ)
+  const [pressing, setPressing] = useState(false);
+  const [justSynced, setJustSynced] = useState(0);
+  const [leaving, setLeaving] = useState<null | "signout" | "delete">(null);
+
+  const pressSync = async () => {
+    setPressing(true);
+    const min = new Promise((r) => setTimeout(r, 700));
+    try {
+      await Promise.all([syncNow(), min]);
+    } finally {
+      setPressing(false);
+      setJustSynced((n) => n + 1);
+    }
+  };
+  const runLeave = async (kind: "signout" | "delete", fn: () => Promise<void>) => {
+    setLeaving(kind);
+    try {
+      await fn();
+    } finally {
+      setLeaving(null);
+    }
+  };
 
   if (!s.enabled || !s.ready) return null;
+  const syncBusy = pressing || s.phase === "syncing";
 
   return (
     <div className="card">
@@ -417,9 +441,11 @@ export function AccountCard() {
           {s.isMember && (
             <div className="sync-row">
               <span
-                className={`chip chip-${s.phase === "error" ? "skipped" : "done"}`}
+                key={justSynced}
+                role="status"
+                className={`chip chip-${s.phase === "error" ? "skipped" : "done"}${justSynced && !syncBusy ? " chip-pop" : ""}`}
               >
-                {s.phase === "syncing"
+                {syncBusy
                   ? "กำลังซิงก์…"
                   : s.phase === "offline"
                     ? "ออฟไลน์ จะซิงก์เมื่อมีเน็ต"
@@ -427,14 +453,17 @@ export function AccountCard() {
                       ? "ซิงก์ไม่สำเร็จ"
                       : pending
                         ? `รอส่ง ${pending} รายการ`
-                        : "ซิงก์ครบแล้ว"}
+                        : "ซิงก์ครบแล้ว ✓"}
               </span>
               <button
                 type="button"
-                className="secondary-btn"
-                onClick={() => void syncNow()}
+                className="secondary-btn busy-btn"
+                aria-busy={syncBusy}
+                disabled={syncBusy}
+                onClick={() => void pressSync()}
               >
-                ซิงก์ตอนนี้
+                {syncBusy && <span className="spinner" aria-hidden="true" />}
+                {syncBusy ? "กำลังซิงก์…" : "ซิงก์ตอนนี้"}
               </button>
             </div>
           )}
@@ -473,10 +502,13 @@ export function AccountCard() {
           <div className="account-actions">
             <button
               type="button"
-              className="link-btn"
-              onClick={() => void signOut()}
+              className="link-btn busy-btn"
+              aria-busy={leaving === "signout"}
+              disabled={leaving !== null}
+              onClick={() => void runLeave("signout", signOut)}
             >
-              ออกจากระบบ (ล้างข้อมูลในเครื่องนี้)
+              {leaving === "signout" && <span className="spinner" aria-hidden="true" />}
+              {leaving === "signout" ? "กำลังออกจากระบบ…" : "ออกจากระบบ (ล้างข้อมูลในเครื่องนี้)"}
             </button>
             {!confirmDelete ? (
               <button
@@ -506,10 +538,13 @@ export function AccountCard() {
                   </button>
                   <button
                     type="button"
-                    className="danger-btn"
-                    onClick={() => void deleteCloudData()}
+                    className="danger-btn busy-btn"
+                    aria-busy={leaving === "delete"}
+                    disabled={leaving !== null}
+                    onClick={() => void runLeave("delete", deleteCloudData)}
                   >
-                    ลบเลย
+                    {leaving === "delete" && <span className="spinner" aria-hidden="true" />}
+                    {leaving === "delete" ? "กำลังลบ…" : "ลบเลย"}
                   </button>
                 </div>
               </div>
