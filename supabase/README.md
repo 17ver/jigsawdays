@@ -1,7 +1,7 @@
 # Supabase (ซิงก์ข้อมูลของเมมเบอร์)
 
 1. สร้างโปรเจกต์ที่ supabase.com (Region: Singapore)
-2. SQL Editor → รันไฟล์ใน `migrations/` ตามลำดับ (001 ถึง 006)
+2. SQL Editor → รันไฟล์ใน `migrations/` ตามลำดับ (001 ถึง 007)
 3. Authentication → Providers → New provider → **Auto-discovery (OIDC)**
    - Identifier: `custom:line` · Issuer: `https://access.line.me` · ใส่ Channel ID / Channel secret จาก LINE Login channel
    - เปิด "email optional" (LINE ไม่ส่งอีเมลถ้าไม่ได้ขอสิทธิ์)
@@ -27,3 +27,9 @@
 3. รหัสมี 3 แบบ: โอน 250 บาท (1 ปี), เมมเบอร์ YouTube (1 ปี), ทดลอง 30 วัน (ตั้งแต่ migration 006: สร้าง 1 รหัสต่องานบรรยาย ทุกคนในห้องกรอกรหัสเดียวกันได้ คนละ 1 บัญชี เปิดให้กรอกได้ 1–60 วัน ค่าเริ่ม 7 วัน; ได้ Pro ถึงวันนี้+30 ไม่บวกซ้อน) — กรอกรหัส 1 ปีทับรหัสทดลองได้ วันที่เหลือต่อให้
 4. เข้าแล้วอยู่ได้ 12 ชั่วโมง; ใส่ผิดรวมกัน 10 ครั้งใน 15 นาที ระบบล็อก 15 นาที
 หน้าแอดมินเห็นแค่รหัส หมายเหตุ ชื่อ LINE ของคนที่ใช้ และวันหมดอายุ ไม่เห็นนิสัย/ไดอารี่ของใคร
+
+## ลบข้อมูลบนคลาวด์เมื่อ Pro หมดอายุเกิน 1 เดือน (migration 007) — หมอนัทสั่ง 2026-12-14
+- รัน `007_purge_lapsed.sql` ใน SQL Editor ครั้งเดียว: เปิด pg_cron และตั้งงาน `purge-lapsed-cloud-data` ทุกวันตี 3 เวลาไทย
+- ลบเฉพาะแถวใน `records` ของคนที่ `member_until` + 30 วัน ผ่านไปแล้ว ไม่ลบบัญชี/โปรไฟล์ และจด `profiles.cloud_purged_at`
+- ต่ออายุภายหลัง: แอปเห็น `cloud_purged_at` ใหม่ → ส่งข้อมูลในเครื่องขึ้นคลาวด์ใหม่ทั้งหมด
+- ตรวจงาน: `select * from cron.job;` และประวัติ `select * from cron.job_run_details order by start_time desc limit 5;`

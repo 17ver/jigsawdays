@@ -54,6 +54,8 @@ export const META = {
   syncUser: 'syncUser',
   /** updated_at ล่าสุดที่ดึงจากคลาวด์แล้ว */
   syncCursor: 'syncCursor',
+  /** cloud_purged_at ล่าสุดที่เครื่องนี้ส่งข้อมูลขึ้นใหม่แล้ว (คลาวด์ถูกลบหลัง Pro หมดอายุเกิน 1 เดือน) */
+  cloudPurgeSeen: 'cloudPurgeSeen',
 } as const;
 
 export function logKey(habitId: string, date: ISODate) {

@@ -13,6 +13,8 @@ export interface AccountState {
   displayName: string | null;
   memberUntil: string | null; // YYYY-MM-DD
   isMember: boolean;
+  /** เวลาที่ระบบลบข้อมูลบนคลาวด์เพราะ Pro หมดอายุเกิน 1 เดือน (null = ยังไม่เคยลบ) */
+  cloudPurgedAt: string | null;
   phase: SyncPhase;
   lastSyncedAt: number | null;
   error: string | null;
@@ -25,6 +27,7 @@ let state: AccountState = {
   displayName: null,
   memberUntil: null,
   isMember: false,
+  cloudPurgedAt: null,
   phase: 'idle',
   lastSyncedAt: null,
   error: null,
@@ -93,10 +96,13 @@ const CONSENT_KEY = 'jigsawdays.pendingConsent';
 async function loadProfile() {
   const s = state.session;
   if (!s) return;
-  const { data } = await sb().from('profiles').select('member_until').eq('user_id', s.user.id).maybeSingle();
-  const until = (data?.member_until as string | undefined) ?? null;
+  let res = await sb().from('profiles').select('member_until, cloud_purged_at').eq('user_id', s.user.id).maybeSingle();
+  // ยังไม่ได้รัน migration 007 (ไม่มีคอลัมน์ cloud_purged_at) → อ่านแค่วันหมดอายุ
+  if (res.error) res = await sb().from('profiles').select('member_until').eq('user_id', s.user.id).maybeSingle();
+  const data = res.data as { member_until?: string | null; cloud_purged_at?: string | null } | null;
+  const until = data?.member_until ?? null;
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
-  set({ memberUntil: until, isMember: !!until && until >= today });
+  set({ memberUntil: until, isMember: !!until && until >= today, cloudPurgedAt: data?.cloud_purged_at ?? null });
 }
 
 let syncing: Promise<void> | null = null;
@@ -114,9 +120,18 @@ export async function syncNow(): Promise<void> {
   syncing = (async () => {
     set({ phase: 'syncing', error: null });
     try {
+      // คลาวด์เคยถูกลบ (หมดอายุเกิน 1 เดือน) แล้วกลับมาต่ออายุ → ส่งข้อมูลในเครื่องขึ้นใหม่ทั้งหมด
+      const purgedAt = state.cloudPurgedAt;
+      const seen = (await db.meta.get(META.cloudPurgeSeen))?.value;
+      const reupload = !!purgedAt && seen !== purgedAt;
+      if (reupload) {
+        await db.meta.delete(META.syncUser);
+        attached = false;
+      }
       if (!attached) {
         await attachAccount(remote, state.session!.user.id);
         attached = true;
+        if (purgedAt) await db.meta.put({ key: META.cloudPurgeSeen, value: purgedAt });
       } else {
         await syncOnce(remote);
       }
@@ -143,7 +158,7 @@ async function onSession(session: Session | null) {
     displayName: (meta.name || meta.full_name || meta.nickname || null) as string | null,
   });
   if (!session) {
-    set({ memberUntil: null, isMember: false });
+    set({ memberUntil: null, isMember: false, cloudPurgedAt: null });
     return;
   }
   const pending = localStorage.getItem(CONSENT_KEY);
@@ -205,7 +220,7 @@ export async function signOut() {
   await detachAccount(remote);
   attached = false;
   await sb().auth.signOut();
-  set({ session: null, memberUntil: null, isMember: false, lastSyncedAt: null, phase: 'idle' });
+  set({ session: null, memberUntil: null, isMember: false, cloudPurgedAt: null, lastSyncedAt: null, phase: 'idle' });
 }
 
 /** ลบข้อมูลทั้งหมดบนคลาวด์ (ข้อมูลในเครื่องยังอยู่) แล้วออกจากระบบ */
@@ -218,7 +233,7 @@ export async function deleteCloudData() {
   await db.outbox.clear();
   attached = false;
   await sb().auth.signOut();
-  set({ session: null, memberUntil: null, isMember: false, lastSyncedAt: null, phase: 'idle' });
+  set({ session: null, memberUntil: null, isMember: false, cloudPurgedAt: null, lastSyncedAt: null, phase: 'idle' });
 }
 
 export async function pendingCount() {
