@@ -9,6 +9,7 @@ import {
   signOut,
   syncNow,
 } from "../sync/controller";
+import { cloudPurgeDate } from "../lib/pro";
 import { LEVEL2_PRICE_THB, LINE_OA_URL, YOUTUBE_JOIN_URL } from "../config";
 
 function fmtDate(d: string) {
@@ -473,7 +474,8 @@ export function AccountCard() {
               <p>
                 ขอรหัสใหม่ทาง LINE @sappaya (โอน {LEVEL2_PRICE_THB} บาท
                 หรือเมมเบอร์ YouTube ใช้ฟรี) แล้วกรอกด้านล่าง
-                วันที่เหลืออยู่จะต่อให้ ไม่หาย
+                วันที่เหลืออยู่จะต่อให้ ไม่หาย ถ้าหมดอายุแล้วไม่ต่อ
+                ข้อมูลบนคลาวด์จะเก็บไว้อีก 1 เดือนแล้วลบ (ข้อมูลในเครื่องยังอยู่)
               </p>
               <CodeForm />
               <details className="no-code">
@@ -489,6 +491,13 @@ export function AccountCard() {
                   ? "Pro หมดอายุแล้ว กรอกรหัสใหม่"
                   : "ขั้นสุดท้าย: กรอกรหัส Jigsawdays Pro"}
               </h3>
+              {s.memberUntil && (
+                <p className="lapse-note" role="note">
+                  {s.cloudPurgedAt && s.cloudPurgedAt.slice(0, 10) > s.memberUntil
+                    ? "ข้อมูลบนคลาวด์ถูกลบแล้ว เพราะหมดอายุเกิน 1 เดือน ข้อมูลในเครื่องนี้ยังอยู่ครบ ต่ออายุแล้วแอปจะส่งขึ้นคลาวด์ให้ใหม่"
+                    : `ตอนนี้หยุดซิงก์ ข้อมูลในเครื่องนี้ยังใช้ได้ตามปกติ ถ้ายังไม่ต่ออายุ ข้อมูลบนคลาวด์จะถูกลบวันที่ ${fmtDate(cloudPurgeDate(s.memberUntil))}`}
+                </p>
+              )}
               <CodeForm />
               <details className="no-code">
                 <summary>ยังไม่มีรหัส? ดูวิธีขอรหัส</summary>
