@@ -44,8 +44,8 @@ button:not(:disabled):not(.sticky-puzzle):active,
     background: #eef8f8;
   }
   .nav-btn:hover,
-  .day-switch button:hover,
-  .day-pick:hover {
+  .day-switch button:not([aria-pressed='true']):hover,
+  .day-pick:not([data-pressed='true']):hover {
     color: var(--olive-dark);
   }
 }
