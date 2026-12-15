@@ -2412,7 +2412,8 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 }
 .pro-card .privacy-note {
   padding: 0;
-  margin-top: 16px;
+  margin-top: 14px;
+  font-size: 13px;
   background: none;
   color: #e6f4f5;
 }
@@ -2425,8 +2426,161 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 .pro-card button:focus-visible {
   outline-color: var(--gold);
 }
+/* การ์ด Pro จัดใหม่ (หมอนัทขอ 2026-12-15): หัว + บัญชี + วันที่เหลือตัวใหญ่ + กล่องซิงก์ + ลิงก์ท้าย */
+.pro-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pro-head .card-title {
+  margin: 0;
+}
+.pro-card .pro-head {
+  margin-bottom: 14px;
+}
+.pro-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+.pro-avatar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #067a3c;
+  color: #fff;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 18px;
+}
+.pro-account-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+  min-width: 0;
+}
+.pro-account-text small {
+  font-size: 12px;
+  color: #b9dadd;
+}
+.pro-account-text strong {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 17px;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pro-days {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(240, 179, 35, 0.35);
+}
+.pro-days-label {
+  font-size: 13px;
+  color: #b9dadd;
+}
+.pro-days-num {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 44px;
+  line-height: 1.1;
+  color: var(--gold);
+}
+.pro-days-unit {
+  margin-left: 6px;
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+}
+.pro-days-until {
+  font-size: 14px;
+  color: #e6f4f5;
+}
+.pro-days.soon-end {
+  border-color: var(--gold);
+  background: rgba(240, 179, 35, 0.14);
+}
+.pro-sync {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.pro-sync-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  color: #fff;
+  min-width: 0;
+}
+.pro-sync-status > span:last-child {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+.pro-sync-status small {
+  font-size: 12px;
+  color: #b9dadd;
+}
+.pro-sync-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #6fe0a0;
+  box-shadow: 0 0 0 4px rgba(111, 224, 160, 0.18);
+}
+.pro-sync-status.is-error {
+  color: #ffb3ab;
+}
+.pro-sync-status.is-error .pro-sync-dot {
+  background: #ff8a7d;
+  box-shadow: 0 0 0 4px rgba(255, 138, 125, 0.2);
+}
+.pro-card .primary-btn.sync-now {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+}
+.pro-card .account-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.pro-card .account-actions .link-btn {
+  font-size: 14px;
+  font-weight: 500;
+}
+.pro-card .account-actions .confirm {
+  flex-basis: 100%;
+}
+
 /* กล่องที่ยังเป็นพื้นอ่อนในการ์ดเข้ม: ตัวอักษรเข้มเหมือนเดิม */
 .pro-card .renew-box,
 .pro-card .confirm {
   color: var(--ink, #26261a);
+}
+.pro-card .pro-mark {
+  background: var(--gold);
+  color: #1f3d43;
 }
