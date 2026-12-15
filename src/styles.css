@@ -1637,9 +1637,44 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   border-color: var(--water);
 }
 
+/* หมอนัทบอกว่าหน้าเมื่อวานสียังไม่ชัด (2026-12-15): ทั้งหน้าเปลี่ยนเป็นพื้นฟ้าอมน้ำเงิน แถบย้อนหลังทึบ การ์ดนิสัยขอบน้ำเงิน */
+body:has(.past-mode) {
+  background: #d3e4ec;
+}
+
+.past-mode .section-title.tone-daily {
+  color: var(--water);
+}
+
+.past-mode .banner-past {
+  background: var(--water);
+  border-left: none;
+  color: #fff;
+}
+
+.past-mode .banner-past strong {
+  color: #fff;
+  font-size: 17px;
+}
+
+.past-mode .banner-past .back-today {
+  border-color: #fff;
+  color: var(--water);
+}
+
 .past-mode .habit-row {
-  background: #f1f7f8;
-  box-shadow: inset 4px 0 0 var(--water);
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--water);
+}
+
+.past-mode .check-btn:not(.checked) {
+  border-color: var(--water);
+}
+
+.past-mode .mini-btn {
+  border-color: #8fb7c1;
+  background: #eef5f8;
+  color: #1f4e59;
 }
 
 .back-today {
