@@ -10,13 +10,13 @@ import {
   type PassCodeRow,
 } from "../sync/controller";
 
-// ทางเมมเบอร์ YouTube ตัดออกแล้ว (หมอนัทสั่ง 2026-12-15); รหัสทดลองเปลี่ยน 30 → 60 วัน
+// ทางเมมเบอร์ YouTube ตัดออกแล้ว (หมอนัทสั่ง 2026-12-15)
+// รหัสทดลอง: แอดมินใส่จำนวนวันเอง 1–364 ค่าเริ่ม 60 (หมอนัทสั่ง 2026-12-15, migration 009)
 type Kind = "pay" | "trial";
-const TRIAL_DAYS = 60;
-const KIND_LABEL: Record<Kind, string> = {
-  pay: `โอน ${LEVEL2_PRICE_THB}`,
-  trial: `ทดลอง ${TRIAL_DAYS} วัน`,
-};
+const TRIAL_DEFAULT_DAYS = 60;
+const TRIAL_MAX_DAYS = 364;
+const clampTrial = (v: string) =>
+  Math.max(1, Math.min(TRIAL_MAX_DAYS, Math.round(Number(v)) || TRIAL_DEFAULT_DAYS));
 
 function fmt(iso: string | null) {
   if (!iso) return "-";
@@ -51,6 +51,8 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   const [pass, setPass] = useState("");
   const [kind, setKind] = useState<Kind>("pay");
   const [openDays, setOpenDays] = useState(7);
+  const [trialDaysText, setTrialDaysText] = useState(String(TRIAL_DEFAULT_DAYS));
+  const trialDays = clampTrial(trialDaysText);
   const [freshDays, setFreshDays] = useState<number>(365);
   const [who, setWho] = useState("");
   const [busy, setBusy] = useState(false);
@@ -106,13 +108,15 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     setBusy(true);
     setErr(null);
     try {
-      const note = `${KIND_LABEL[kind]}${who.trim() ? `: ${who.trim()}` : ""}`;
+      const label = kind === "trial" ? `ทดลอง ${trialDays} วัน` : `โอน ${LEVEL2_PRICE_THB}`;
+      const note = `${label}${who.trim() ? `: ${who.trim()}` : ""}`;
       const codes =
         kind === "trial"
-          ? await adminMakeCodes(1, note, TRIAL_DAYS, openDays)
+          ? await adminMakeCodes(1, note, trialDays, openDays)
           : await adminMakeCodes(1, note, 365);
       setFresh(codes);
-      setFreshDays(kind === "trial" ? TRIAL_DAYS : 365);
+      setFreshDays(kind === "trial" ? trialDays : 365);
+      if (kind === "trial") setTrialDaysText(String(trialDays));
       setWho("");
       await load();
     } catch {
@@ -205,7 +209,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                 aria-checked={kind === "trial"}
                 onClick={() => setKind("trial")}
               >
-                ทดลอง {TRIAL_DAYS} วัน
+                ทดลอง
               </button>
             </div>
             <label className="admin-label" htmlFor="admin-who">
@@ -227,6 +231,20 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
             />
             {kind === "trial" && (
               <>
+                <label className="admin-label admin-gap" htmlFor="admin-trial-days">
+                  ใช้ Pro ได้กี่วัน (1–{TRIAL_MAX_DAYS} วัน)
+                </label>
+                <input
+                  id="admin-trial-days"
+                  className="text-input"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={TRIAL_MAX_DAYS}
+                  value={trialDaysText}
+                  onChange={(e) => setTrialDaysText(e.target.value)}
+                  onBlur={() => setTrialDaysText(String(trialDays))}
+                />
                 <label className="admin-label admin-gap" htmlFor="admin-open">
                   เปิดให้กรอกรหัสได้กี่วัน (1–60 วัน)
                 </label>
@@ -245,7 +263,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                   }
                 />
                 <p className="admin-meta">
-                  ได้ 1 รหัส ทุกคนในห้องกรอกรหัสเดียวกัน คนละ 1 บัญชี ได้ใช้ Pro {TRIAL_DAYS} วันนับจากวันที่กรอก
+                  ได้ 1 รหัส ทุกคนในห้องกรอกรหัสเดียวกัน คนละ 1 บัญชี ได้ใช้ Pro {trialDays} วันนับจากวันที่กรอก
                   พ้นช่วงนี้แล้วรหัสจะกรอกไม่ได้
                 </p>
               </>
