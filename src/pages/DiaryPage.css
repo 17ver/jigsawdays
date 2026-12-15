@@ -232,3 +232,56 @@
   justify-content: space-between;
   margin-bottom: 12px;
 }
+
+/* เลือกวันที่: ปุ่มแสดงวันที่ภาษาไทย ช่อง date จริงโปร่งใสทับ */
+.diary-date-label {
+  display: block;
+  margin: 4px 0 6px;
+  font-family: var(--font-head);
+  color: var(--olive-dark);
+}
+
+.diary-date-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--olive-dark);
+  cursor: pointer;
+}
+
+.diary-date-pick input[type='date'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.diary-date-pick:focus-within {
+  outline: 3px solid var(--water);
+  outline-offset: 2px;
+}
+
+/* ไดอารี่ย้อนหลัง: การ์ดขอบน้ำเงิน */
+.past-mode .diary-card {
+  box-shadow: inset 0 0 0 2px var(--water);
+}
+
+.past-mode .diary-date-pick {
+  border-color: var(--water);
+  color: var(--water);
+}

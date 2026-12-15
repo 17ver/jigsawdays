@@ -68,6 +68,17 @@ export function formatThaiDate(d: ISODate): string {
 }
 
 /** วันที่แบบสั้น เช่น "ศ. 5 ธ.ค." */
+/** เช่น "วันจันทร์ที่ 14 ธันวาคม 2569" (มีปี พ.ศ.) */
+export function formatThaiDateYear(d: ISODate): string {
+  return new Intl.DateTimeFormat('th-TH', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(parse(d));
+}
+
 export function formatShortThaiDate(d: ISODate): string {
   return new Intl.DateTimeFormat('th-TH', {
     weekday: 'short',
