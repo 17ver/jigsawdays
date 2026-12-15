@@ -2296,6 +2296,15 @@ body:has(.past-mode) {
   font-size: 17px;
   text-align: left;
 }
+.admin-search {
+  margin-top: 10px;
+}
+
+.admin-more {
+  width: 100%;
+  margin-top: 10px;
+}
+
 .admin-list {
   list-style: none;
   margin: 0;

@@ -14,9 +14,13 @@ import {
 // รหัสทดลอง: แอดมินใส่จำนวนวันเอง 1–364 ค่าเริ่ม 60 (หมอนัทสั่ง 2026-12-15, migration 009)
 type Kind = "pay" | "trial";
 const TRIAL_DEFAULT_DAYS = 60;
+const PAGE = 20;
 const TRIAL_MAX_DAYS = 364;
 const clampTrial = (v: string) =>
-  Math.max(1, Math.min(TRIAL_MAX_DAYS, Math.round(Number(v)) || TRIAL_DEFAULT_DAYS));
+  Math.max(
+    1,
+    Math.min(TRIAL_MAX_DAYS, Math.round(Number(v)) || TRIAL_DEFAULT_DAYS),
+  );
 
 function fmt(iso: string | null) {
   if (!iso) return "-";
@@ -51,7 +55,9 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   const [pass, setPass] = useState("");
   const [kind, setKind] = useState<Kind>("pay");
   const [openDays, setOpenDays] = useState(7);
-  const [trialDaysText, setTrialDaysText] = useState(String(TRIAL_DEFAULT_DAYS));
+  const [trialDaysText, setTrialDaysText] = useState(
+    String(TRIAL_DEFAULT_DAYS),
+  );
   const trialDays = clampTrial(trialDaysText);
   const [freshDays, setFreshDays] = useState<number>(365);
   const [who, setWho] = useState("");
@@ -61,6 +67,10 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   const [copied, setCopied] = useState<string | null>(null);
   const [rows, setRows] = useState<PassCodeRow[] | null>(null);
   const [filter, setFilter] = useState<"unused" | "used">("unused");
+  // คนสมัครเยอะแล้วรายการยาว (หมอนัทขอ 2026-12-15): ค้นหา + แสดงทีละ PAGE รายการ
+  const [query, setQuery] = useState("");
+  const [shown, setShown] = useState(PAGE);
+  useEffect(() => setShown(PAGE), [filter, query]);
 
   const load = () =>
     adminListCodes()
@@ -108,7 +118,8 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     setBusy(true);
     setErr(null);
     try {
-      const label = kind === "trial" ? `ทดลอง ${trialDays} วัน` : `โอน ${LEVEL2_PRICE_THB}`;
+      const label =
+        kind === "trial" ? `ทดลอง ${trialDays} วัน` : `โอน ${LEVEL2_PRICE_THB}`;
       const note = `${label}${who.trim() ? `: ${who.trim()}` : ""}`;
       const codes =
         kind === "trial"
@@ -134,12 +145,21 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   };
 
   // รหัสใช้ร่วม: อยู่แท็บ "ยังไม่ใช้" ระหว่างยังเปิดให้กรอก แล้วย้ายไป "ใช้แล้ว"
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  const today = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Bangkok",
+  });
   const isUsed = (r: PassCodeRow) =>
     r.shared ? !!r.redeem_until && r.redeem_until < today : !!r.used_at;
-  const list = (rows ?? []).filter((r) =>
-    filter === "unused" ? !isUsed(r) : isUsed(r),
+  const q = query.trim().toLowerCase().replace(/-/g, "");
+  const matches = (r: PassCodeRow) =>
+    !q ||
+    [r.code.replace(/-/g, ""), r.note ?? "", r.used_by_name ?? ""].some((t) =>
+      t.toLowerCase().replace(/-/g, "").includes(q),
+    );
+  const list = (rows ?? []).filter(
+    (r) => (filter === "unused" ? !isUsed(r) : isUsed(r)) && matches(r),
   );
+  const visible = list.slice(0, shown);
 
   return (
     <section>
@@ -188,7 +208,9 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
         <>
           <div className="card admin-card">
             <h2 className="card-title">
-              {kind === "trial" ? "สร้างรหัสทดลอง (1 รหัสใช้ได้ทั้งห้อง)" : "สร้างรหัสใหม่ (1 คน 1 รหัส)"}
+              {kind === "trial"
+                ? "สร้างรหัสทดลอง (1 รหัสใช้ได้ทั้งห้อง)"
+                : "สร้างรหัสใหม่ (1 คน 1 รหัส)"}
             </h2>
             <div
               className="admin-kind"
@@ -231,7 +253,10 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
             />
             {kind === "trial" && (
               <>
-                <label className="admin-label admin-gap" htmlFor="admin-trial-days">
+                <label
+                  className="admin-label admin-gap"
+                  htmlFor="admin-trial-days"
+                >
                   ใช้ Pro ได้กี่วัน (1–{TRIAL_MAX_DAYS} วัน)
                 </label>
                 <input
@@ -263,8 +288,8 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                   }
                 />
                 <p className="admin-meta">
-                  ได้ 1 รหัส ทุกคนในห้องกรอกรหัสเดียวกัน คนละ 1 บัญชี ได้ใช้ Pro {trialDays} วันนับจากวันที่กรอก
-                  พ้นช่วงนี้แล้วรหัสจะกรอกไม่ได้
+                  ได้ 1 รหัส ทุกคนในห้องกรอกรหัสเดียวกัน คนละ 1 บัญชี ได้ใช้ Pro{" "}
+                  {trialDays} วันนับจากวันที่กรอก พ้นช่วงนี้แล้วรหัสจะกรอกไม่ได้
                 </p>
               </>
             )}
@@ -333,53 +358,74 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                 ใช้แล้ว ({(rows ?? []).filter(isUsed).length})
               </button>
             </div>
+            <input
+              className="text-input admin-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ค้นหารหัส ชื่อ LINE หรือหมายเหตุ"
+              aria-label="ค้นหารหัส"
+            />
             {rows === null ? (
               <p>กำลังโหลด…</p>
             ) : list.length === 0 ? (
-              <p className="admin-meta">ยังไม่มี</p>
+              <p className="admin-meta">{q ? "ไม่พบ" : "ยังไม่มี"}</p>
             ) : (
-              <ul className="admin-list">
-                {list.map((r) => (
-                  <li key={r.code}>
-                    <div>
-                      <span className="admin-code small">{r.code}</span>
-                      <span className="admin-meta">
-                        {r.note ?? "-"} · {r.days >= 365 ? "1 ปี" : `${r.days} วัน`} ·
-                        สร้าง {fmt(r.created_at)}
-                      </span>
-                      {r.shared && (
+              <>
+                {q && <p className="admin-meta">พบ {list.length} รายการ</p>}
+                <ul className="admin-list">
+                  {visible.map((r) => (
+                    <li key={r.code}>
+                      <div>
+                        <span className="admin-code small">{r.code}</span>
                         <span className="admin-meta">
-                          รหัสใช้ร่วม · ใช้แล้ว {r.uses ?? 0} คน · กรอกได้ถึง{" "}
-                          {fmt(r.redeem_until ?? null)}
+                          {r.note ?? "-"} ·{" "}
+                          {r.days >= 365 ? "1 ปี" : `${r.days} วัน`} · สร้าง{" "}
+                          {fmt(r.created_at)}
                         </span>
+                        {r.shared && (
+                          <span className="admin-meta">
+                            รหัสใช้ร่วม · ใช้แล้ว {r.uses ?? 0} คน · กรอกได้ถึง{" "}
+                            {fmt(r.redeem_until ?? null)}
+                          </span>
+                        )}
+                        {r.used_at && (
+                          <span className="admin-meta">
+                            ใช้โดย {r.used_by_name ?? "ไม่ทราบชื่อ"} เมื่อ{" "}
+                            {fmt(r.used_at)}
+                            {r.member_until
+                              ? ` · Pro ถึง ${fmt(r.member_until)}`
+                              : ""}
+                          </span>
+                        )}
+                      </div>
+                      {!isUsed(r) && (
+                        <button
+                          type="button"
+                          className="secondary-btn"
+                          onClick={() =>
+                            void doCopy(
+                              `row-${r.code}`,
+                              messageFor(r.code, r.days),
+                            )
+                          }
+                        >
+                          {copied === `row-${r.code}` ? "✓" : "คัดลอก"}
+                        </button>
                       )}
-                      {r.used_at && (
-                        <span className="admin-meta">
-                          ใช้โดย {r.used_by_name ?? "ไม่ทราบชื่อ"} เมื่อ{" "}
-                          {fmt(r.used_at)}
-                          {r.member_until
-                            ? ` · Pro ถึง ${fmt(r.member_until)}`
-                            : ""}
-                        </span>
-                      )}
-                    </div>
-                    {!isUsed(r) && (
-                      <button
-                        type="button"
-                        className="secondary-btn"
-                        onClick={() =>
-                          void doCopy(
-                            `row-${r.code}`,
-                            messageFor(r.code, r.days),
-                          )
-                        }
-                      >
-                        {copied === `row-${r.code}` ? "✓" : "คัดลอก"}
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
+                    </li>
+                  ))}
+                </ul>
+                {list.length > shown && (
+                  <button
+                    type="button"
+                    className="secondary-btn admin-more"
+                    onClick={() => setShown((n) => n + PAGE)}
+                  >
+                    ดูเพิ่ม ({list.length - shown} รายการ)
+                  </button>
+                )}
+              </>
             )}
           </div>
           <p className="privacy-note">
