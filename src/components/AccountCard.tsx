@@ -488,39 +488,75 @@ export function AccountCard() {
 
   return (
     <div className={`card${s.session && s.isMember ? " pro-card" : ""}`}>
-      <h2 className="card-title">Jigsawdays Pro</h2>
+      <div className="pro-head">
+        <h2 className="card-title">Jigsawdays Pro</h2>
+        {s.session && s.isMember && (
+          <span className="pro-mark" aria-hidden="true">
+            PRO
+          </span>
+        )}
+      </div>
       {!s.session && <JoinForm />}
       {s.session && (
         <>
-          <p className="facts-line">
-            เข้าสู่ระบบด้วย LINE: <strong>{s.displayName ?? "LINE"}</strong>
-          </p>
+          {s.isMember ? (
+            <div className="pro-account">
+              <span className="pro-avatar" aria-hidden="true">
+                {(s.displayName ?? "L").trim().charAt(0)}
+              </span>
+              <span className="pro-account-text">
+                <small>เข้าสู่ระบบด้วย LINE</small>
+                <strong>{s.displayName ?? "LINE"}</strong>
+              </span>
+            </div>
+          ) : (
+            <p className="facts-line">
+              เข้าสู่ระบบด้วย LINE: <strong>{s.displayName ?? "LINE"}</strong>
+            </p>
+          )}
           {s.isMember && s.memberUntil && (
             <div
-              className={`level2-left${daysLeft(s.memberUntil) <= 30 ? " soon-end" : ""}`}
+              className={`pro-days${daysLeft(s.memberUntil) <= 30 ? " soon-end" : ""}`}
             >
-              <strong>
-                Jigsawdays Pro · เหลืออีก {daysLeft(s.memberUntil)} วัน
-              </strong>
-              <span>ใช้ได้ถึง {fmtDate(s.memberUntil)}</span>
+              <span className="pro-days-label">เหลืออีก</span>
+              <span className="pro-days-num">
+                {daysLeft(s.memberUntil)}
+                <span className="pro-days-unit">วัน</span>
+              </span>
+              <span className="pro-days-until">
+                ใช้ได้ถึง {fmtDate(s.memberUntil)}
+              </span>
             </div>
           )}
           {s.isMember && (
-            <div className="sync-row">
+            <div className="pro-sync">
               <span
                 key={justSynced}
                 role="status"
-                className={`chip chip-${s.phase === "error" ? "skipped" : "done"}${justSynced && !syncBusy ? " chip-pop" : ""}`}
+                className={`pro-sync-status${s.phase === "error" ? " is-error" : ""}${justSynced && !syncBusy ? " chip-pop" : ""}`}
               >
-                {syncBusy
-                  ? "กำลังซิงก์…"
-                  : s.phase === "offline"
-                    ? "ออฟไลน์ จะซิงก์เมื่อมีเน็ต"
-                    : s.phase === "error"
-                      ? "ซิงก์ไม่สำเร็จ"
-                      : pending
-                        ? `รอส่ง ${pending} รายการ`
-                        : "ซิงก์ครบแล้ว ✓"}
+                <span className="pro-sync-dot" aria-hidden="true" />
+                <span>
+                  {syncBusy
+                    ? "กำลังซิงก์…"
+                    : s.phase === "offline"
+                      ? "ออฟไลน์ จะซิงก์เมื่อมีเน็ต"
+                      : s.phase === "error"
+                        ? "ซิงก์ไม่สำเร็จ"
+                        : pending
+                          ? `รอส่ง ${pending} รายการ`
+                          : "ซิงก์ครบแล้ว"}
+                  {!syncBusy && s.lastSyncedAt && s.phase === "idle" && (
+                    <small>
+                      ล่าสุด{" "}
+                      {new Intl.DateTimeFormat("th-TH", {
+                        timeStyle: "short",
+                        timeZone: "Asia/Bangkok",
+                      }).format(new Date(s.lastSyncedAt))}{" "}
+                      น.
+                    </small>
+                  )}
+                </span>
               </span>
               <button
                 type="button"
