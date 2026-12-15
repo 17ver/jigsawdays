@@ -370,6 +370,13 @@ button:disabled {
   z-index: 10;
 }
 
+.nav-side {
+  flex: 1;
+  max-width: 260px;
+  display: flex;
+  justify-content: space-evenly;
+}
+
 .nav-btn {
   flex: 1;
   max-width: 130px;
@@ -391,7 +398,37 @@ button:disabled {
   font-weight: 700;
 }
 
-.nav-btn.active svg {
+/* วันนี้ = ปุ่มกลาง ยกขึ้นเป็นวงกลม ให้เห็นชัดว่าเป็นหน้าหลัก */
+.nav-btn.nav-today {
+  flex: 0 0 84px;
+  max-width: 84px;
+  position: relative;
+  justify-content: flex-end;
+  padding-bottom: 4px;
+}
+
+.nav-btn.nav-today svg,
+.nav-btn.nav-today.active svg {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 50px;
+  height: 50px;
+  padding: 12px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--olive);
+  border: 2px solid var(--olive);
+  box-shadow: 0 2px 8px rgba(38, 38, 26, 0.18);
+}
+
+.nav-btn.nav-today.active svg {
+  background: var(--olive);
+  color: #fff;
+}
+
+.nav-btn.active:not(.nav-today) svg {
   background: #eef0dc;
   border-radius: 10px;
   padding: 2px 10px;
