@@ -25,7 +25,7 @@ import {
 import type { DayStatus, Habit, HabitLog } from '../lib/types';
 import type { ISODate } from '../lib/dates';
 import { useToday } from '../useToday';
-import { usePro } from '../sync/usePro';
+import { PRO_LOGIN_KEY, usePro, useSignedOut } from '../sync/usePro';
 
 const STATUS_LABEL: Record<DayStatus, string> = {
   done: 'ทำแล้ว',
@@ -222,6 +222,7 @@ function HabitRow({
 
 export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const pro = usePro();
+  const signedOut = useSignedOut();
   const today = useToday();
   // ติ๊กย้อนหลังได้ (นิสัยที่ทำตอนดึก เช่น นอนห้าทุ่ม หรือลืมติ๊ก): ปุ่มลัด วันนี้/เมื่อวาน + เลือกวันในอดีต
   const [picked, setPicked] = useState<ISODate | null>(null);
@@ -348,6 +349,19 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
           <span>Sync &amp; Share</span>
         </button>
       </div>
+      {signedOut && (
+        <button
+          type="button"
+          className="pro-login-link"
+          onClick={() => {
+            sessionStorage.setItem(PRO_LOGIN_KEY, '1');
+            onOpenBackup();
+          }}
+        >
+          <span className="pro-login-text">เข้าสู่ระบบ</span>
+          <span className="pro-login-note">สำหรับสมาชิก Pro</span>
+        </button>
+      )}
       {pro && (
         <button
           type="button"

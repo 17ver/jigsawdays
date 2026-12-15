@@ -1,5 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { db, META } from "../db/db";
 import {
   accountStore,
@@ -10,6 +10,7 @@ import {
   syncNow,
 } from "../sync/controller";
 import { cloudPurgeDate } from "../lib/pro";
+import { PRO_LOGIN_KEY } from "../sync/usePro";
 import { LEVEL2_PRICE_THB, LINE_OA_URL, YOUTUBE_JOIN_URL } from "../config";
 
 function fmtDate(d: string) {
@@ -93,7 +94,16 @@ function JoinForm() {
   const [committed, setCommitted] = useState(false);
   const [consent, setConsent] = useState(false);
   // เคยสมัคร Pro แล้ว (เช่น เพิ่งออกจากระบบ หรือเปลี่ยนเครื่อง) → เข้าสู่ระบบได้เลย ไม่ต้องเดินทุกขั้น
-  const [returning, setReturning] = useState(false);
+  const [returning, setReturning] = useState(() => {
+    const fromToday = sessionStorage.getItem(PRO_LOGIN_KEY) === "1";
+    sessionStorage.removeItem(PRO_LOGIN_KEY);
+    return fromToday;
+  });
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (returning) cardRef.current?.scrollIntoView({ block: "start" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const idText =
@@ -113,7 +123,7 @@ function JoinForm() {
 
   if (returning) {
     return (
-      <div className="wizard">
+      <div className="wizard" ref={cardRef}>
         <div className="wizard-top">
           <button
             type="button"
