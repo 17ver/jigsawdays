@@ -297,7 +297,7 @@ export async function adminMakeCodes(count: number, note: string, days = 365, op
 
 /** แอดมิน: รหัสล่าสุดและผู้ใช้ */
 export async function adminListCodes(): Promise<PassCodeRow[]> {
-  const { data, error } = await sb().rpc('admin_list_pass_codes', { p_token: needToken(), p_limit: 300 });
+  const { data, error } = await sb().rpc('admin_list_pass_codes', { p_token: needToken(), p_limit: 500 });
   if (error) throw error;
   return (data as PassCodeRow[] | null) ?? [];
 }
