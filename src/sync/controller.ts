@@ -282,14 +282,14 @@ function needToken(): string {
   return t;
 }
 
-/** แอดมิน: สร้างรหัส Jigsawdays Pro — 365 วัน = ใช้ครั้งเดียว; 30 วัน = 1 รหัสใช้ร่วมทั้งห้อง กรอกได้ภายใน openDays วัน */
-export async function adminMakeCodes(count: number, note: string, days: 30 | 365 = 365, openDays = 7): Promise<string[]> {
+/** แอดมิน: สร้างรหัส Jigsawdays Pro — 365 วัน = ใช้ครั้งเดียว; 60 วัน (ทดลอง, migration 008) = 1 รหัสใช้ร่วมทั้งห้อง กรอกได้ภายใน openDays วัน */
+export async function adminMakeCodes(count: number, note: string, days: 60 | 365 = 365, openDays = 7): Promise<string[]> {
   const { data, error } = await sb().rpc('admin_make_pass_codes', {
     p_token: needToken(),
     p_count: count,
     p_note: note,
     p_days: days,
-    ...(days === 30 ? { p_open_days: openDays } : {}),
+    ...(days !== 365 ? { p_open_days: openDays } : {}),
   });
   if (error) throw error;
   return ((data as { code: string }[] | null) ?? []).map((r) => r.code);

@@ -1777,20 +1777,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   opacity: 0.9;
 }
 
-.offer-yt {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: #fff;
-  color: #b1271e;
-  font-family: var(--font-head);
-  font-weight: 600;
-  font-size: 14px;
-}
-
 .offer-perks {
   list-style: none;
   margin: 0 0 14px;
@@ -1853,21 +1839,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   line-height: 1.7;
 }
 
-.yt-join-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  margin: 0 0 14px;
-  border-radius: 14px;
-  background: var(--red);
-  color: #fff;
-  font-family: var(--font-head);
-  font-weight: 600;
-  font-size: 16px;
-  text-decoration: none;
-}
-
 .offer-join-title {
   margin: 18px 0 8px;
   font-size: 17px;
@@ -1892,7 +1863,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   color: var(--muted);
 }
 
-/* รับรหัส Jigsawdays Pro: 250 บาท/ปี หรือ เมมเบอร์ YouTube ฟรี */
+/* รับรหัส Jigsawdays Pro: 250 บาท/ปี */
 .get-code {
   display: flex;
   align-items: stretch;
@@ -1919,16 +1890,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   color: var(--olive);
 }
 
-.get-code-opt.yt strong {
-  color: var(--red-text);
-}
-
-.get-code-or {
-  align-self: center;
-  font-size: 13px;
-  color: var(--muted);
-}
-
 .get-code-note {
   margin: 0 0 10px;
   font-size: 13px;
@@ -1942,8 +1903,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   margin-bottom: 14px;
 }
 
-.line-oa-btn,
-.yt-link-btn {
+.line-oa-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1958,12 +1918,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 .line-oa-btn {
   background: #067a3c; /* เขียว LINE แบบเข้ม ให้ตัวขาวผ่าน AA */
   color: #fff;
-}
-
-.yt-link-btn {
-  background: #fff;
-  color: var(--red-text);
-  border: 1.5px solid var(--red-text);
 }
 
 .level2-left {
