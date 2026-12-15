@@ -419,11 +419,12 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       </div>
 
       <div className="day-switch" role="group" aria-label="เลือกวันที่จะติ๊ก">
-        <button type="button" aria-pressed={isToday} onClick={() => setPicked(null)}>
-          วันนี้
-        </button>
         <button type="button" aria-pressed={isYesterday} onClick={() => setPicked(yesterday)}>
           เมื่อวาน
+        </button>
+        {/* วันนี้อยู่ตรงกลาง เมื่อวานอยู่ซ้าย (หมอนัทขอ 2026-12-15) */}
+        <button type="button" aria-pressed={isToday} onClick={() => setPicked(null)}>
+          วันนี้
         </button>
         <label className="day-pick" data-pressed={isOther}>
           <span aria-hidden="true">{isOther ? formatShortThaiDate(viewDate) : 'เลือกวัน'}</span>
