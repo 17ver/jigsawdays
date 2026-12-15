@@ -10,11 +10,12 @@ import {
   type PassCodeRow,
 } from "../sync/controller";
 
-type Kind = "pay" | "yt" | "trial";
+// ทางเมมเบอร์ YouTube ตัดออกแล้ว (หมอนัทสั่ง 2026-12-15); รหัสทดลองเปลี่ยน 30 → 60 วัน
+type Kind = "pay" | "trial";
+const TRIAL_DAYS = 60;
 const KIND_LABEL: Record<Kind, string> = {
   pay: `โอน ${LEVEL2_PRICE_THB}`,
-  yt: "YT",
-  trial: "ทดลอง 30 วัน",
+  trial: `ทดลอง ${TRIAL_DAYS} วัน`,
 };
 
 function fmt(iso: string | null) {
@@ -28,8 +29,8 @@ function fmt(iso: string | null) {
 function messageFor(code: string, days = 365) {
   return [
     `รหัส Jigsawdays Pro ของคุณ: ${code}`,
-    days === 30
-      ? "ทดลองใช้ฟรี 30 วันนับจากวันที่กรอก (ทุกคนในห้องใช้รหัสเดียวกันนี้ได้ คนละ 1 บัญชี)"
+    days < 365
+      ? `ทดลองใช้ฟรี ${days} วันนับจากวันที่กรอก (ทุกคนในห้องใช้รหัสเดียวกันนี้ได้ คนละ 1 บัญชี)`
       : "ใช้ได้ 1 ปีนับจากวันที่กรอก (ใช้ได้ 1 บัญชี)",
     "วิธีใช้: เปิด jigsawdays.com → แตะ Sync & Share → เข้าสู่ระบบด้วย LINE → กรอกรหัส",
   ].join("\n");
@@ -50,7 +51,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   const [pass, setPass] = useState("");
   const [kind, setKind] = useState<Kind>("pay");
   const [openDays, setOpenDays] = useState(7);
-  const [freshDays, setFreshDays] = useState<30 | 365>(365);
+  const [freshDays, setFreshDays] = useState<number>(365);
   const [who, setWho] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -108,10 +109,10 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
       const note = `${KIND_LABEL[kind]}${who.trim() ? `: ${who.trim()}` : ""}`;
       const codes =
         kind === "trial"
-          ? await adminMakeCodes(1, note, 30, openDays)
+          ? await adminMakeCodes(1, note, TRIAL_DAYS, openDays)
           : await adminMakeCodes(1, note, 365);
       setFresh(codes);
-      setFreshDays(kind === "trial" ? 30 : 365);
+      setFreshDays(kind === "trial" ? TRIAL_DAYS : 365);
       setWho("");
       await load();
     } catch {
@@ -201,26 +202,16 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
               <button
                 type="button"
                 role="radio"
-                aria-checked={kind === "yt"}
-                onClick={() => setKind("yt")}
-              >
-                เมมเบอร์ YouTube
-              </button>
-              <button
-                type="button"
-                role="radio"
                 aria-checked={kind === "trial"}
                 onClick={() => setKind("trial")}
               >
-                ทดลอง 30 วัน
+                ทดลอง {TRIAL_DAYS} วัน
               </button>
             </div>
             <label className="admin-label" htmlFor="admin-who">
               {kind === "pay"
                 ? "ชื่อผู้โอน (ไว้จำ ไม่บังคับ)"
-                : kind === "yt"
-                  ? "ชื่อผู้ใช้ YouTube (ไว้จำ ไม่บังคับ)"
-                  : "ชื่องานบรรยาย (ไว้จำ ไม่บังคับ)"}
+                : "ชื่องานบรรยาย (ไว้จำ ไม่บังคับ)"}
             </label>
             <input
               id="admin-who"
@@ -231,9 +222,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
               placeholder={
                 kind === "pay"
                   ? "เช่น สมชาย 10/12"
-                  : kind === "yt"
-                    ? "เช่น @somchai"
-                    : "เช่น บรรยาย รพ.ศิริราช 12/12"
+                  : "เช่น บรรยาย รพ.ศิริราช 12/12"
               }
             />
             {kind === "trial" && (
@@ -256,7 +245,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                   }
                 />
                 <p className="admin-meta">
-                  ได้ 1 รหัส ทุกคนในห้องกรอกรหัสเดียวกัน คนละ 1 บัญชี ได้ใช้ Pro 30 วันนับจากวันที่กรอก
+                  ได้ 1 รหัส ทุกคนในห้องกรอกรหัสเดียวกัน คนละ 1 บัญชี ได้ใช้ Pro {TRIAL_DAYS} วันนับจากวันที่กรอก
                   พ้นช่วงนี้แล้วรหัสจะกรอกไม่ได้
                 </p>
               </>
@@ -337,7 +326,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                     <div>
                       <span className="admin-code small">{r.code}</span>
                       <span className="admin-meta">
-                        {r.note ?? "-"} · {r.days === 30 ? "30 วัน" : "1 ปี"} ·
+                        {r.note ?? "-"} · {r.days >= 365 ? "1 ปี" : `${r.days} วัน`} ·
                         สร้าง {fmt(r.created_at)}
                       </span>
                       {r.shared && (

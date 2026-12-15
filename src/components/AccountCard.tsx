@@ -11,7 +11,7 @@ import {
 } from "../sync/controller";
 import { cloudPurgeDate } from "../lib/pro";
 import { PRO_LOGIN_KEY } from "../sync/usePro";
-import { LEVEL2_PRICE_THB, LINE_OA_URL, YOUTUBE_JOIN_URL } from "../config";
+import { LEVEL2_PRICE_THB, LINE_OA_URL } from "../config";
 
 function fmtDate(d: string) {
   const [y, m, day] = d.split("-").map(Number);
@@ -34,7 +34,7 @@ function daysLeft(until: string): number {
   return Math.max(0, Math.round((end - today) / 86_400_000));
 }
 
-/** วิธีรับรหัส Jigsawdays Pro: โอน 250 บาท/ปี หรือเมมเบอร์ YouTube ใช้ฟรี → ขอรหัสทาง LINE @sappaya */
+/** วิธีรับรหัส Jigsawdays Pro: โอน 250 บาท/ปี → ส่งสลิปทาง LINE @sappaya → ได้รหัส (หมอนัทตัดทางเมมเบอร์ YouTube 2026-12-15) */
 function GetCodeSteps() {
   return (
     <>
@@ -42,11 +42,6 @@ function GetCodeSteps() {
         <div className="get-code-opt">
           <strong>{LEVEL2_PRICE_THB} บาท / ปี</strong>
           <span>โอนเงิน แล้วส่งสลิปทาง LINE @sappaya</span>
-        </div>
-        <div className="get-code-or">หรือ</div>
-        <div className="get-code-opt yt">
-          <strong>เมมเบอร์ YouTube ใช้ฟรี</strong>
-          <span>ส่งชื่อผู้ใช้ YouTube ช่อง Nosickhandup ทาง LINE @sappaya</span>
         </div>
       </div>
       <p className="get-code-note">
@@ -62,16 +57,6 @@ function GetCodeSteps() {
         >
           แอด LINE @sappaya
         </a>
-        {YOUTUBE_JOIN_URL && (
-          <a
-            className="yt-link-btn"
-            href={YOUTUBE_JOIN_URL}
-            target="_blank"
-            rel="noopener"
-          >
-            สมัครเมมเบอร์ YouTube
-          </a>
-        )}
       </div>
     </>
   );
@@ -218,9 +203,6 @@ function JoinForm() {
               </small>
             </span>
           </div>
-          <span className="offer-yt">
-            <span aria-hidden="true">▶</span> เมมเบอร์ YouTube ใช้ฟรี
-          </span>
         </div>
         <button
           type="button"
@@ -322,7 +304,7 @@ function JoinForm() {
         <>
           <h3 className="wizard-title">ขอรหัส Jigsawdays Pro</h3>
           <p className="wizard-lead">
-            แอด LINE @sappaya แล้วส่งอย่างใดอย่างหนึ่ง ทีมงานจะส่งรหัสกลับมาให้
+            โอนเงินแล้วส่งสลิปทาง LINE @sappaya ทีมงานจะส่งรหัสกลับมาให้
           </p>
           <GetCodeSteps />
           <button
@@ -575,7 +557,7 @@ export function AccountCard() {
               <h3>ต่ออายุอีก 1 ปี</h3>
               <p>
                 ขอรหัสใหม่ทาง LINE @sappaya (โอน {LEVEL2_PRICE_THB} บาท
-                หรือเมมเบอร์ YouTube ใช้ฟรี) แล้วกรอกด้านล่าง
+                แล้วส่งสลิป) แล้วกรอกด้านล่าง
                 วันที่เหลืออยู่จะต่อให้ ไม่หาย ถ้าหมดอายุแล้วไม่ต่อ
                 ข้อมูลบนคลาวด์จะเก็บไว้อีก 1 เดือนแล้วลบ (ข้อมูลในเครื่องยังอยู่)
               </p>
