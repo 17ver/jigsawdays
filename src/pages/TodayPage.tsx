@@ -449,6 +449,14 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
             max={today}
             min={earliest}
             value={viewDate}
+            // คอม (Chrome/Edge/Firefox): คลิกช่องวันที่ที่โปร่งใสไม่เปิดปฏิทินเอง ต้องเรียก showPicker (หมอนัทแจ้ง 2026-12-15)
+            onClick={(e) => {
+              try {
+                e.currentTarget.showPicker?.();
+              } catch {
+                /* เบราว์เซอร์ที่ไม่รองรับ: ปล่อยให้เปิดตามปกติ */
+              }
+            }}
             onChange={(e) => {
               const v = e.target.value;
               setPicked(v && v < today ? v : null);
