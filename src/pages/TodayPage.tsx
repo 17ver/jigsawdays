@@ -321,7 +321,8 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
 
   const lastBackupAt = typeof lastBackup?.value === 'string' ? new Date(lastBackup.value) : null;
   const daysSinceBackup = lastBackupAt ? (Date.now() - lastBackupAt.getTime()) / 86_400_000 : Infinity;
-  const remindBackup = total > 0 && daysSinceBackup > BACKUP_REMIND_DAYS;
+  // ใช้ Pro อยู่ = ข้อมูลซิงก์ขึ้นคลาวด์แล้ว ไม่ต้องเตือนสำรองไฟล์ (หมอนัทถาม 2026-12-15) ปุ่มสำรองใน Sync & Share ยังใช้ได้
+  const remindBackup = !pro && total > 0 && daysSinceBackup > BACKUP_REMIND_DAYS;
 
   return (
     <section className={isToday ? undefined : 'past-mode'}>
