@@ -8,10 +8,13 @@ import {
   signInWithLine,
   signOut,
   syncNow,
+  verifySlip,
+  type SlipReason,
 } from "../sync/controller";
+import { prepareSlip } from "../lib/slipImage";
 import { cloudPurgeDate } from "../lib/pro";
 import { PRO_LOGIN_KEY } from "../sync/usePro";
-import { LEVEL2_PRICE_THB, LINE_OA_URL } from "../config";
+import { LEVEL2_PRICE_THB, LINE_OA_URL, PAY_ACCOUNT } from "../config";
 
 function fmtDate(d: string) {
   const [y, m, day] = d.split("-").map(Number);
@@ -59,6 +62,121 @@ function GetCodeSteps() {
         </a>
       </div>
     </>
+  );
+}
+
+/** บัญชีที่ต้องโอน (ระบบสลิปอัตโนมัติ, หมอนัทเลือก 2026-12-15) */
+function PayInfo() {
+  const [copied, setCopied] = useState(false);
+  const acct = PAY_ACCOUNT;
+  if (!acct) return null;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(acct.number.replace(/[^0-9]/g, ""));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // คัดลอกไม่ได้ ให้ผู้ใช้จดเอง
+    }
+  };
+  return (
+    <div className="pay-info">
+      <div className="pay-amount">
+        โอน <strong>{LEVEL2_PRICE_THB}</strong> บาท
+      </div>
+      <dl>
+        <dt>ธนาคาร</dt>
+        <dd>{acct.bank}</dd>
+        <dt>เลขบัญชี</dt>
+        <dd className="pay-number">
+          <span>{acct.number}</span>
+          <button type="button" className="secondary-btn" onClick={() => void copy()}>
+            {copied ? "คัดลอกแล้ว" : "คัดลอก"}
+          </button>
+        </dd>
+        <dt>ชื่อบัญชี</dt>
+        <dd>{acct.name}</dd>
+      </dl>
+    </div>
+  );
+}
+
+function slipMessage(reason: SlipReason, detail?: string): string {
+  switch (reason) {
+    case "not_slip":
+      return "อ่านสลิปไม่ได้ ลองใช้ภาพสลิปตัวเต็มที่บันทึกจากแอปธนาคาร (ไม่ครอป ไม่ถ่ายจากหน้าจอ)";
+    case "amount":
+      return `ยอดในสลิปไม่ใช่ ${LEVEL2_PRICE_THB} บาทพอดี ถ้าโอนผิดยอด ทักทีมงานที่ LINE @sappaya`;
+    case "receiver":
+      return "สลิปนี้ไม่ได้โอนเข้าบัญชีของ Jigsawdays ตรวจเลขบัญชีอีกครั้ง";
+    case "too_old":
+      return "สลิปนี้โอนมานานเกิน 3 วัน ส่งสลิปให้ทีมงานตรวจที่ LINE @sappaya";
+    case "pending":
+      return detail || "ธนาคารยังไม่อัปเดตรายการ ลองส่งใหม่อีก 5–10 นาที";
+    case "used":
+      return "สลิปนี้ถูกใช้สมัคร Pro ไปแล้ว ถ้าคิดว่าผิดพลาด ทักทีมงานที่ LINE @sappaya";
+    case "too_big":
+      return "ไฟล์ภาพใหญ่เกินไป ลองใช้ภาพสลิปจากแอปธนาคาร";
+    case "signin":
+      return "กรุณาเข้าสู่ระบบด้วย LINE อีกครั้ง";
+    default:
+      return "ตรวจสลิปไม่สำเร็จตอนนี้ ลองใหม่อีกครั้ง หรือส่งสลิปทาง LINE @sappaya";
+  }
+}
+
+/** อัปโหลดสลิป → ตรวจอัตโนมัติ → เปิด Pro ทันที */
+function SlipForm() {
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!file) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await verifySlip(await prepareSlip(file));
+      if (r.ok) {
+        setMsg({ kind: "ok", text: `ตรวจสลิปผ่านแล้ว เปิด Jigsawdays Pro ใช้ได้ถึง ${fmtDate(r.until)}` });
+        setFile(null);
+        if (inputRef.current) inputRef.current.value = "";
+      } else {
+        setMsg({ kind: "err", text: slipMessage(r.reason, r.detail) });
+      }
+    } catch {
+      setMsg({ kind: "err", text: slipMessage("network") });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={submit} className="slip-form">
+      <label htmlFor="slip-file" className="slip-pick">
+        <span className="slip-pick-icon" aria-hidden="true">🧾</span>
+        <span>{file ? file.name : "เลือกภาพสลิป"}</span>
+      </label>
+      <input
+        id="slip-file"
+        ref={inputRef}
+        className="visually-hidden"
+        type="file"
+        accept="image/*"
+        onChange={(e) => {
+          setFile(e.target.files?.[0] ?? null);
+          setMsg(null);
+        }}
+      />
+      <button type="submit" className="primary-btn busy-btn" aria-busy={busy} disabled={!file || busy}>
+        {busy && <span className="spinner" aria-hidden="true" />}
+        {busy ? "กำลังตรวจสลิป…" : "ส่งสลิป เปิด Pro"}
+      </button>
+      {msg && (
+        <p className={`msg msg-${msg.kind}`} role="status">
+          {msg.text}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -300,7 +418,32 @@ function JoinForm() {
         </>
       )}
 
-      {step === 2 && (
+      {step === 2 && PAY_ACCOUNT && (
+        <>
+          <h3 className="wizard-title">โอนเงิน {LEVEL2_PRICE_THB} บาท</h3>
+          <p className="wizard-lead">
+            โอนเข้าบัญชีด้านล่าง แล้วบันทึกสลิปไว้ หลังเข้าสู่ระบบ LINE
+            ให้อัปโหลดสลิป ระบบจะตรวจและเปิด Pro ให้ทันที ไม่ต้องรอรหัส
+          </p>
+          <PayInfo />
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={() => setStep(3)}
+          >
+            โอนแล้ว ไปขั้นถัดไป
+          </button>
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => setStep(3)}
+          >
+            มีรหัสจากทีมงานหรืองานบรรยาย? ข้ามขั้นนี้
+          </button>
+        </>
+      )}
+
+      {step === 2 && !PAY_ACCOUNT && (
         <>
           <h3 className="wizard-title">ขอรหัส Jigsawdays Pro</h3>
           <p className="wizard-lead">
@@ -364,7 +507,9 @@ function JoinForm() {
           <h3 className="wizard-title">เข้าสู่ระบบด้วย LINE</h3>
           <p className="wizard-lead">
             กดปุ่มด้านล่าง ระบบจะพาไปยืนยันตัวตนที่ LINE แล้วกลับมาที่หน้านี้
-            จากนั้นกรอกรหัสที่ได้จากทีมงาน ก็เปิดใช้ Jigsawdays Pro ได้ทันที
+            {PAY_ACCOUNT
+              ? "จากนั้นอัปโหลดสลิป (หรือกรอกรหัสจากทีมงาน) ก็เปิดใช้ Jigsawdays Pro ได้ทันที"
+              : "จากนั้นกรอกรหัสที่ได้จากทีมงาน ก็เปิดใช้ Jigsawdays Pro ได้ทันที"}
           </p>
           <button
             type="button"
@@ -555,6 +700,22 @@ export function AccountCard() {
           {s.isMember && s.memberUntil && daysLeft(s.memberUntil) <= 30 && (
             <div className="renew-box">
               <h3>ต่ออายุอีก 1 ปี</h3>
+              {PAY_ACCOUNT ? (
+                <>
+                  <p>
+                    โอน {LEVEL2_PRICE_THB} บาท แล้วอัปโหลดสลิป ระบบต่อให้ทันที
+                    วันที่เหลืออยู่ไม่หาย ถ้าหมดอายุแล้วไม่ต่อ
+                    ข้อมูลบนคลาวด์จะเก็บไว้อีก 1 เดือนแล้วลบ (ข้อมูลในเครื่องยังอยู่)
+                  </p>
+                  <PayInfo />
+                  <SlipForm />
+                  <details className="no-code">
+                    <summary>มีรหัสจากทีมงาน? กรอกรหัส</summary>
+                    <CodeForm />
+                  </details>
+                </>
+              ) : (
+              <>
               <p>
                 ขอรหัสใหม่ทาง LINE @sappaya (โอน {LEVEL2_PRICE_THB} บาท
                 แล้วส่งสลิป) แล้วกรอกด้านล่าง
@@ -566,14 +727,20 @@ export function AccountCard() {
                 <summary>ดูวิธีขอรหัส</summary>
                 <GetCodeSteps />
               </details>
+              </>
+              )}
             </div>
           )}
           {!s.isMember && (
             <>
               <h3 className="wizard-title">
-                {s.memberUntil
-                  ? "Pro หมดอายุแล้ว กรอกรหัสใหม่"
-                  : "ขั้นสุดท้าย: กรอกรหัส Jigsawdays Pro"}
+                {PAY_ACCOUNT
+                  ? s.memberUntil
+                    ? "Pro หมดอายุแล้ว ต่ออายุด้วยสลิป"
+                    : "ขั้นสุดท้าย: ส่งสลิปโอนเงิน"
+                  : s.memberUntil
+                    ? "Pro หมดอายุแล้ว กรอกรหัสใหม่"
+                    : "ขั้นสุดท้าย: กรอกรหัส Jigsawdays Pro"}
               </h3>
               {s.memberUntil && (
                 <p className="lapse-note" role="note">
@@ -582,11 +749,24 @@ export function AccountCard() {
                     : `ตอนนี้หยุดซิงก์ ข้อมูลในเครื่องนี้ยังใช้ได้ตามปกติ ถ้ายังไม่ต่ออายุ ข้อมูลบนคลาวด์จะถูกลบวันที่ ${fmtDate(cloudPurgeDate(s.memberUntil))}`}
                 </p>
               )}
-              <CodeForm />
-              <details className="no-code">
-                <summary>ยังไม่มีรหัส? ดูวิธีขอรหัส</summary>
-                <GetCodeSteps />
-              </details>
+              {PAY_ACCOUNT ? (
+                <>
+                  <PayInfo />
+                  <SlipForm />
+                  <details className="no-code">
+                    <summary>มีรหัสจากทีมงานหรืองานบรรยาย? กรอกรหัส</summary>
+                    <CodeForm />
+                  </details>
+                </>
+              ) : (
+                <>
+                  <CodeForm />
+                  <details className="no-code">
+                    <summary>ยังไม่มีรหัส? ดูวิธีขอรหัส</summary>
+                    <GetCodeSteps />
+                  </details>
+                </>
+              )}
             </>
           )}
           <p className="privacy-note">

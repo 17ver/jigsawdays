@@ -1,7 +1,7 @@
 # Supabase (ซิงก์ข้อมูลของเมมเบอร์)
 
 1. สร้างโปรเจกต์ที่ supabase.com (Region: Singapore)
-2. SQL Editor → รันไฟล์ใน `migrations/` ตามลำดับ (001 ถึง 009)
+2. SQL Editor → รันไฟล์ใน `migrations/` ตามลำดับ (001 ถึง 010)
 3. Authentication → Providers → New provider → **Auto-discovery (OIDC)**
    - Identifier: `custom:line` · Issuer: `https://access.line.me` · ใส่ Channel ID / Channel secret จาก LINE Login channel
    - เปิด "email optional" (LINE ไม่ส่งอีเมลถ้าไม่ได้ขอสิทธิ์)
@@ -33,3 +33,17 @@
 - ลบเฉพาะแถวใน `records` ของคนที่ `member_until` + 30 วัน ผ่านไปแล้ว ไม่ลบบัญชี/โปรไฟล์ และจด `profiles.cloud_purged_at`
 - ต่ออายุภายหลัง: แอปเห็น `cloud_purged_at` ใหม่ → ส่งข้อมูลในเครื่องขึ้นคลาวด์ใหม่ทั้งหมด
 - ตรวจงาน: `select * from cron.job;` และประวัติ `select * from cron.job_run_details order by start_time desc limit 5;`
+
+## สมัคร/ต่อ Pro อัตโนมัติด้วยสลิป (migration 010 + Edge Function `verify-slip`) — หมอนัทเลือก 2026-12-15
+ผู้ใช้โอน 250 บาท → เข้าสู่ระบบ LINE → อัปโหลดสลิปในแอป → ตรวจกับ SlipOK → ได้ Pro 365 วันทันที (ต่อจากวันที่เหลือ) ไม่ต้องรอรหัส
+รหัสจากหน้าแอดมิน (โอน/ทดลอง) ยังใช้ได้เหมือนเดิม
+1. SlipOK: สมัคร แล้วสร้างสาขา (branch) แยกไว้สำหรับ Jigsawdays เท่านั้น ตั้งบัญชีรับเงินในสาขานั้น (SlipOK เช็กบัญชีผู้รับ + สลิปซ้ำให้)
+2. รัน `010_slip_payments.sql` ใน SQL Editor
+3. Edge Functions → Deploy a new function → ชื่อ `verify-slip` → วางโค้ดจาก `supabase/functions/verify-slip/index.ts` และ `logic.ts` (หรือใช้ CLI: `supabase functions deploy verify-slip`)
+4. Edge Functions → Secrets ใส่ (ห้ามใส่ในโค้ด repo เป็นสาธารณะ):
+   - `SLIPOK_API_KEY`, `SLIPOK_BRANCH_ID` (จำเป็น)
+   - `PRO_PRICE_THB` (ไม่ใส่ = 250), `SLIP_MAX_AGE_DAYS` (ไม่ใส่ = 3), `PRO_DAYS` (ไม่ใส่ = 365)
+5. ใส่บัญชีรับโอนใน `src/config.ts` → `PAY_ACCOUNT` (ธนาคาร เลขบัญชี ชื่อ) แอปจึงจะเปลี่ยนจาก "ขอรหัสทาง LINE" เป็น "อัปโหลดสลิป"
+กติกา: ยอดต้อง 250 บาทพอดี, โอนมาไม่เกิน 3 วัน, เข้าบัญชีที่ตั้งใน SlipOK, สลิปเดียวใช้ได้ครั้งเดียว (`slip_payments.trans_ref`)
+เก็บแค่เลขอ้างอิง ยอด เวลาโอน และบัญชีผู้ใช้ ไม่เก็บชื่อ/เลขบัญชีผู้โอน
+ดูรายการ: `select s.*, p.display_name from public.slip_payments s left join public.profiles p using (user_id) order by s.created_at desc;`
