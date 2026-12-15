@@ -84,6 +84,20 @@ function PayInfo() {
       <div className="pay-amount">
         โอน <strong>{LEVEL2_PRICE_THB}</strong> บาท
       </div>
+      {acct.qr && (
+        <figure className="pay-qr">
+          <img src={`./${acct.qr}`} alt={`QR พร้อมเพย์ ${LEVEL2_PRICE_THB} บาท`} width={720} height={1055} loading="lazy" />
+          <figcaption>
+            สแกนด้วยแอปธนาคาร ยอด {LEVEL2_PRICE_THB} บาทใส่ไว้ให้แล้ว
+            <br />
+            ใช้มือถือเครื่องนี้จ่าย? บันทึกรูป QR แล้วเปิดในแอปธนาคาร
+          </figcaption>
+          <a className="secondary-btn" href={`./${acct.qr}`} download="jigsawdays-promptpay-250.jpg">
+            บันทึกรูป QR
+          </a>
+        </figure>
+      )}
+      <p className="pay-or">หรือโอนเข้าบัญชี</p>
       <dl>
         <dt>ธนาคาร</dt>
         <dd>{acct.bank}</dd>
@@ -422,7 +436,7 @@ function JoinForm() {
         <>
           <h3 className="wizard-title">โอนเงิน {LEVEL2_PRICE_THB} บาท</h3>
           <p className="wizard-lead">
-            โอนเข้าบัญชีด้านล่าง แล้วบันทึกสลิปไว้ หลังเข้าสู่ระบบ LINE
+            สแกน QR หรือโอนเข้าบัญชีด้านล่าง แล้วบันทึกสลิปไว้ หลังเข้าสู่ระบบ LINE
             ให้อัปโหลดสลิป ระบบจะตรวจและเปิด Pro ให้ทันที ไม่ต้องรอรหัส
           </p>
           <PayInfo />

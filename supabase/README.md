@@ -43,7 +43,7 @@
 4. Edge Functions → Secrets ใส่ (ห้ามใส่ในโค้ด repo เป็นสาธารณะ):
    - `SLIPOK_API_KEY`, `SLIPOK_BRANCH_ID` (จำเป็น)
    - `PRO_PRICE_THB` (ไม่ใส่ = 250), `SLIP_MAX_AGE_DAYS` (ไม่ใส่ = 3), `PRO_DAYS` (ไม่ใส่ = 365)
-5. ใส่บัญชีรับโอนใน `src/config.ts` → `PAY_ACCOUNT` (ธนาคาร เลขบัญชี ชื่อ) แอปจึงจะเปลี่ยนจาก "ขอรหัสทาง LINE" เป็น "อัปโหลดสลิป"
+5. บัญชีรับโอน (SCB) + QR พร้อมเพย์ 250 บาท (`public/promptpay-250.jpg`) ใส่ไว้ใน `src/config.ts` แล้ว → เปลี่ยน `SLIP_CHECK_LIVE` เป็น `true` แอปจึงจะเปลี่ยนจาก "ขอรหัสทาง LINE" เป็น "อัปโหลดสลิป" (บัญชีใน SlipOK ต้องเป็นบัญชีเดียวกับที่พร้อมเพย์ผูกไว้)
 กติกา: ยอดต้อง 250 บาทพอดี, โอนมาไม่เกิน 3 วัน, เข้าบัญชีที่ตั้งใน SlipOK, สลิปเดียวใช้ได้ครั้งเดียว (`slip_payments.trans_ref`)
 เก็บแค่เลขอ้างอิง ยอด เวลาโอน และบัญชีผู้ใช้ ไม่เก็บชื่อ/เลขบัญชีผู้โอน
 ดูรายการ: `select s.*, p.display_name from public.slip_payments s left join public.profiles p using (user_id) order by s.created_at desc;`
