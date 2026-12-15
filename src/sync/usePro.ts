@@ -39,3 +39,30 @@ export function usePro(): ProStatus | null {
   }, []);
   return pro;
 }
+
+/** true = เปิดระบบคลาวด์อยู่ แต่ยังไม่ได้เข้าสู่ระบบ (ใช้โชว์ปุ่มเข้าสู่ระบบเล็ก ๆ หน้าวันนี้) */
+export function useSignedOut(): boolean {
+  const [out, setOut] = useState(false);
+  useEffect(() => {
+    if (!cloudEnabled()) return;
+    let unsub: (() => void) | undefined;
+    let alive = true;
+    void import('./controller').then(({ accountStore }) => {
+      if (!alive) return;
+      const read = () => {
+        const s = accountStore.get();
+        setOut(s.ready && !s.session);
+      };
+      read();
+      unsub = accountStore.subscribe(read);
+    });
+    return () => {
+      alive = false;
+      unsub?.();
+    };
+  }, []);
+  return out;
+}
+
+/** ให้หน้า Sync & Share เปิดตรงไปที่ "เข้าสู่ระบบด้วย LINE" (สำหรับคนที่สมัคร Pro แล้ว) */
+export const PRO_LOGIN_KEY = 'jigsawdays.proLogin';
