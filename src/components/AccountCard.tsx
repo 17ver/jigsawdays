@@ -92,6 +92,8 @@ function JoinForm() {
   };
   const [committed, setCommitted] = useState(false);
   const [consent, setConsent] = useState(false);
+  // เคยสมัคร Pro แล้ว (เช่น เพิ่งออกจากระบบ หรือเปลี่ยนเครื่อง) → เข้าสู่ระบบได้เลย ไม่ต้องเดินทุกขั้น
+  const [returning, setReturning] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const idText =
@@ -107,6 +109,50 @@ function JoinForm() {
       setErr("เปิดหน้า LINE ไม่สำเร็จ ลองใหม่อีกครั้ง");
       setBusy(false);
     }
+  }
+
+  if (returning) {
+    return (
+      <div className="wizard">
+        <div className="wizard-top">
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => setReturning(false)}
+          >
+            ‹ ย้อนกลับ
+          </button>
+        </div>
+        <h3 className="wizard-title">เข้าสู่ระบบ Jigsawdays Pro</h3>
+        <p className="wizard-lead">
+          สำหรับคนที่สมัคร Pro แล้ว เข้าสู่ระบบด้วยบัญชี LINE เดิม
+          ข้อมูลบนคลาวด์จะซิงก์กลับมาที่เครื่องนี้
+        </p>
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+          />
+          <span>
+            ฉันยินยอมให้เก็บข้อมูลนิสัยและไดอารี่ไว้บนคลาวด์ เพื่อซิงก์ระหว่างเครื่อง
+            ตาม{" "}
+            <a href="./privacy.html" target="_blank" rel="noopener">
+              นโยบายความเป็นส่วนตัว
+            </a>
+          </span>
+        </label>
+        <button
+          type="button"
+          className="line-oa-btn line-login"
+          disabled={busy || !consent}
+          onClick={join}
+        >
+          เข้าสู่ระบบด้วย LINE
+        </button>
+        {err && <p className="msg msg-err">{err}</p>}
+      </div>
+    );
   }
 
   if (step === 0) {
@@ -176,6 +222,16 @@ function JoinForm() {
         <p className="offer-free">
           ไม่สมัคร Pro ก็ใช้ฟรีครบทุกอย่างในเครื่องนี้
         </p>
+        <div className="returning-login">
+          <span>สมัคร Pro แล้ว?</span>
+          <button
+            type="button"
+            className="line-oa-btn line-login"
+            onClick={() => setReturning(true)}
+          >
+            เข้าสู่ระบบด้วย LINE
+          </button>
+        </div>
       </>
     );
   }

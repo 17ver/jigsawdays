@@ -1881,6 +1881,17 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   text-align: center;
 }
 
+.returning-login {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
 /* รับรหัส Jigsawdays Pro: 250 บาท/ปี หรือ เมมเบอร์ YouTube ฟรี */
 .get-code {
   display: flex;
