@@ -89,20 +89,22 @@ export function newId(): string {
 
 export const SAMPLE_IDENTITY = 'ดูแลสุขภาพของตัวเองทุกวัน';
 
+/** นิสัยตั้งต้นของทุกคน (หมอนัทกำหนด 2026-12-16): ทุกวัน 3 + รายสัปดาห์ 2 */
 export function sampleHabits(start: ISODate): Habit[] {
   return [
-    { id: newId(), name: 'ดื่มน้ำ 1 แก้ว', cue: 'หลังจากตื่นนอน', miniVersion: 'จิบน้ำ 1 อึก', startDate: start, order: 0 },
-    { id: newId(), name: 'ยืดเส้น', cue: 'หลังจากแปรงฟันตอนเช้า', miniVersion: 'ยืดแขนขึ้นฟ้า 1 ครั้ง', startDate: start, order: 1 },
-    { id: newId(), name: 'เดิน 10 นาที', cue: 'หลังจากกินข้าวเที่ยง', miniVersion: 'เดินรอบห้อง 1 รอบ', startDate: start, order: 2 },
+    { id: newId(), name: 'ดื่มน้ำ 1 แก้ว', cue: 'หลังตื่นนอน', miniVersion: 'จิบน้ำ 1 อึก', startDate: start, order: 0 },
+    { id: newId(), name: 'ยืดเส้น', cue: 'หลังเลิกงาน', miniVersion: 'ยืดแขนขึ้นฟ้า 1 ครั้ง', startDate: start, order: 1 },
     {
       id: newId(),
       name: 'เขียนไดอารี่',
-      cue: 'หลังจากเข้านอน',
+      cue: 'ก่อนเข้านอน',
       miniVersion: 'เขียน 1 บรรทัด',
       startDate: start,
-      order: 3,
+      order: 2,
       autoFromDiary: true,
     },
+    { id: newId(), name: 'เดิน 30 นาที', cue: '', miniVersion: '', startDate: start, order: 3, weeklyTarget: 3 },
+    { id: newId(), name: 'อ่านหนังสือ 10 หน้า', cue: '', miniVersion: '', startDate: start, order: 4, weeklyTarget: 2 },
   ];
 }
 

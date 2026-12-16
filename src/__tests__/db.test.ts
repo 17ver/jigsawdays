@@ -13,11 +13,12 @@ beforeEach(() => {
 const TODAY = '2026-12-10';
 
 describe('ฐานข้อมูล', () => {
-  it('ใส่ข้อมูลตัวอย่าง 4 นิสัยครั้งเดียว', async () => {
+  it('ใส่นิสัยตั้งต้น (ทุกวัน 3 + รายสัปดาห์ 2) ครั้งเดียว', async () => {
     await seedIfNeeded(db, TODAY);
     await seedIfNeeded(db, TODAY);
     const habits = await db.habits.orderBy('order').toArray();
-    expect(habits.map((h) => h.name)).toEqual(['ดื่มน้ำ 1 แก้ว', 'ยืดเส้น', 'เดิน 10 นาที', 'เขียนไดอารี่']);
+    expect(habits.map((h) => h.name)).toEqual(['ดื่มน้ำ 1 แก้ว', 'ยืดเส้น', 'เขียนไดอารี่', 'เดิน 30 นาที', 'อ่านหนังสือ 10 หน้า']);
+    expect(habits.map((h) => h.weeklyTarget)).toEqual([undefined, undefined, undefined, 3, 2]);
     expect(habits.every((h) => h.startDate === TODAY)).toBe(true);
     expect((await db.meta.get(META.identity))?.value).toBe('ดูแลสุขภาพของตัวเองทุกวัน');
   });
@@ -114,7 +115,7 @@ describe('สำรอง/กู้คืน', () => {
     expect(b.identity).toBe(a.identity);
     // กู้คืนแล้วไม่ seed ทับอีก
     await seedIfNeeded(other, '2027-01-02');
-    expect(await other.habits.count()).toBe(4);
+    expect(await other.habits.count()).toBe(5);
   });
 
   it('ไฟล์ที่ไม่ใช่ไฟล์สำรองถูกปฏิเสธด้วยข้อความภาษาไทย', () => {
@@ -214,11 +215,11 @@ describe('ไฟล์สำรอง: เป้ารายสัปดาห�
 
 describe('ชุดนิสัยแนะนำ', () => {
   it('เพิ่มหลายข้อทีเดียว ข้ามชื่อซ้ำ ไม่เกิน 9 นิสัยทุกวัน และบันทึกลง outbox', async () => {
-    await seedIfNeeded(db, TODAY); // 4 นิสัย
+    await seedIfNeeded(db, TODAY); // ทุกวัน 3 + รายสัปดาห์ 2
     const items = Array.from({ length: 8 }, (_, i) => ({ name: `นิสัย ${i}`, cue: '', miniVersion: '' }));
     const added = await addTemplateHabits([{ name: 'ยืดเส้น', cue: '', miniVersion: '' }, ...items], TODAY, db);
-    expect(added).toBe(5);
-    const daily = await db.habits.toArray();
+    expect(added).toBe(6);
+    const daily = (await db.habits.toArray()).filter((h) => !h.weeklyTarget);
     expect(daily).toHaveLength(9);
     expect(daily.filter((h) => h.name === 'ยืดเส้น')).toHaveLength(1);
     expect((await db.outbox.toArray()).filter((o) => o.tbl === 'habits').length).toBeGreaterThanOrEqual(5);
