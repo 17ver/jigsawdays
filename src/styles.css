@@ -2884,3 +2884,16 @@ body:has(.past-mode) {
   margin: 4px 0 0;
   font-size: 14px;
 }
+
+/* ระบบตรวจสลิปขัดข้อง: ให้ส่งสลิปถึงทีมงานโดยตรง */
+.slip-down p {
+  margin: 0 0 4px;
+}
+.slip-down p:last-child {
+  margin-bottom: 0;
+}
+.slip-down a {
+  font-weight: 600;
+  color: inherit;
+  white-space: nowrap;
+}
