@@ -369,11 +369,9 @@ function PayInfo() {
       <dl>
         <dt>ธนาคาร</dt>
         <dd className="pay-bank">
-          {/* ป้ายสีม่วงของ SCB (ทำเองแบบเรียบ ไม่ใช่โลโก้ทางการ) */}
+          {/* โลโก้ SCB (ไฟล์จากหมอนัท) */}
           {acct.bank.includes("SCB") && (
-            <span className="bank-badge bank-scb" aria-hidden="true">
-              SCB
-            </span>
+            <img className="bank-logo" src="bank-scb.png" alt="" width={34} height={34} />
           )}
           {acct.bank}
         </dd>
