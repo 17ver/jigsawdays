@@ -24,6 +24,6 @@ export const PAY_ACCOUNT: { bank: string; number: string; name: string; qr?: str
       bank: 'ไทยพาณิชย์ (SCB)',
       number: '068-4-02571-5',
       name: 'Nuttapon Wasigdilok',
-      qr: 'promptpay-250.jpg', // QR พร้อมเพย์ 250 บาท (public/)
+      // ไม่ใช้ QR พร้อมเพย์เบอร์โทร: QR ฝังเบอร์เต็มไว้ (หมอนัท 2026-12-16) ใส่ qr: '<ไฟล์ใน public/>' ได้ถ้ามี QR ที่ไม่มีเบอร์
     }
   : null;
