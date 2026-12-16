@@ -1,6 +1,6 @@
 // อัปเดตแอปแบบไม่ขัดจังหวะ (หมอนัทขอ 2026-12-16: เดิมหน้าจอหายเองทุกครั้งที่มีรุ่นใหม่)
-// - มีรุ่นใหม่ → ขึ้นแถบเล็ก "มีแอปรุ่นใหม่" ให้กดอัปเดตเองเมื่อสะดวก
-// - หรืออัปเดตเงียบ ๆ ตอนกลับมาเปิดแอปหลังพักไปนานพอ (ไม่ได้อยู่กลางการใช้งาน)
+// - มีรุ่นใหม่ → ไม่ขึ้นแถบใด ๆ (หมอนัท: แถบทำให้งง) อัปเดตเงียบ ๆ ตอนกลับมาเปิดแอปหลังพักไปนานพอ
+//   (ไม่ได้อยู่กลางการใช้งาน) หรือกด "โหลดแอปรุ่นล่าสุด" ในหน้า Sync & Share
 // ข้อมูลนิสัย/ไดอารี่อยู่ใน IndexedDB ไม่หายตอนอัปเดต
 import { registerSW } from 'virtual:pwa-register';
 
@@ -40,8 +40,9 @@ export function initAppUpdate() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       hiddenAt = Date.now();
-    } else if (ready && hiddenAt && Date.now() - hiddenAt > IDLE_MS) {
-      appUpdate.apply();
+    } else if (hiddenAt && Date.now() - hiddenAt > IDLE_MS) {
+      if (ready) appUpdate.apply();
+      else void navigator.serviceWorker.getRegistration().then((r) => r?.update());
     }
   });
 }
