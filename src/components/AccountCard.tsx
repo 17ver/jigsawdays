@@ -1094,7 +1094,11 @@ export function AccountCard() {
               onClick={() => setConfirmSignOut(true)}
             >
               {leaving === "signout" && <span className="spinner" aria-hidden="true" />}
-              {leaving === "signout" ? "กำลังออกจากระบบ…" : "ออกจากระบบ (ล้างข้อมูลในเครื่องนี้)"}
+              {leaving === "signout"
+                ? "กำลังออกจากระบบ…"
+                : s.isMember
+                  ? "ออกจากระบบ (ข้อมูลยังอยู่บนคลาวด์)"
+                  : "ออกจากระบบ (ล้างข้อมูลในเครื่องนี้)"}
             </button>
             <button
               type="button"
@@ -1107,7 +1111,7 @@ export function AccountCard() {
           </div>
           <ConfirmDialog
             open={confirmSignOut}
-            title="ออกจากระบบ และล้างข้อมูลในเครื่องนี้?"
+            title={s.isMember ? "ออกจากระบบ?" : "ออกจากระบบ และล้างข้อมูลในเครื่องนี้?"}
             confirmLabel="ออกจากระบบ"
             busyLabel="กำลังออกจากระบบ…"
             busy={leaving === "signout"}
@@ -1116,8 +1120,8 @@ export function AccountCard() {
           >
             {s.isMember ? (
               <p>
-                นิสัย บันทึก และไดอารี่ในเครื่องนี้จะถูกลบ ข้อมูลบนคลาวด์ยังอยู่
-                เข้าสู่ระบบด้วย LINE อีกครั้งเพื่อดึงกลับมาได้
+                ข้อมูลของคุณยังอยู่บนคลาวด์ครบ เข้าสู่ระบบด้วย LINE บัญชีเดิมเมื่อไรก็ดึงกลับมาได้
+                (เครื่องนี้จะไม่เก็บข้อมูลไว้ เพื่อไม่ให้คนอื่นที่ใช้เครื่องนี้เห็น)
               </p>
             ) : (
               <p className="warn">
