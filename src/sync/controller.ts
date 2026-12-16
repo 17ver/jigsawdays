@@ -205,6 +205,23 @@ export async function signInWithLine() {
   }
 }
 
+/** รหัสที่กรอกไว้ก่อนเข้าสู่ระบบ LINE: กลับมาจาก LINE แล้วแอปใช้รหัสให้อัตโนมัติ */
+export const PENDING_CODE_KEY = 'jigsawdays.pendingCode';
+
+/**
+ * ตรวจรหัสก่อนเข้าสู่ระบบ (แค่ดู ไม่ใช้รหัส, migration 011)
+ * คืนจำนวนวัน, null = รหัสใช้ไม่ได้, 'unknown' = ตรวจล่วงหน้าไม่ได้ (ยังไม่รัน 011) ให้ตรวจหลังล็อกอินแทน
+ */
+export async function checkCode(code: string): Promise<number | null | 'unknown'> {
+  const { data, error } = await sb().rpc('check_pass_code', { p_code: code });
+  if (error) {
+    // ไม่มีฟังก์ชันบนเซิร์ฟเวอร์ (PGRST202 / 404)
+    if ((error as { code?: string }).code === 'PGRST202' || /check_pass_code/.test(error.message)) return 'unknown';
+    throw error;
+  }
+  return typeof data === 'number' ? data : null;
+}
+
 /** กรอกรหัสเมมเบอร์ → คืนวันหมดอายุ หรือ null ถ้ารหัสไม่ถูก/หมดอายุ */
 export async function redeemCode(code: string): Promise<string | null> {
   const { data, error } = await sb().rpc('redeem_member_code', { p_code: code });

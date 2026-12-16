@@ -3,7 +3,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { db, META } from "../db/db";
 import {
   accountStore,
+  checkCode,
   deleteCloudData,
+  PENDING_CODE_KEY,
   redeemCode,
   signInWithLine,
   signOut,
@@ -35,6 +37,231 @@ function daysLeft(until: string): number {
     bkk.getUTCDate(),
   );
   return Math.max(0, Math.round((end - today) / 86_400_000));
+}
+
+/** วันที่ (YYYY-MM-DD) อีก n วันนับจากวันนี้ เวลาไทย */
+function addDaysFromToday(n: number): string {
+  const bkk = new Date(Date.now() + 7 * 3600_000);
+  const d = new Date(
+    Date.UTC(bkk.getUTCFullYear(), bkk.getUTCMonth(), bkk.getUTCDate() + n),
+  );
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * มีรหัสแล้ว (หมอนัทขอ 2026-12-16): กรอกรหัส → บอกว่าใช้ได้กี่วัน → ยินยอม → เข้าสู่ระบบด้วย LINE
+ * รหัสยังไม่ถูกใช้จนกว่าจะเข้าสู่ระบบ กลับจาก LINE แล้ว PendingCode ใช้รหัสให้อัตโนมัติ
+ */
+function CodeFirst({
+  onBack,
+  onLogin,
+  busy,
+  err,
+}: {
+  onBack: () => void;
+  onLogin: () => void;
+  busy: boolean;
+  err: string | null;
+}) {
+  const [code, setCode] = useState(
+    () => sessionStorage.getItem(PENDING_CODE_KEY) ?? "",
+  );
+  const [checking, setChecking] = useState(false);
+  const [result, setResult] = useState<
+    | null
+    | { kind: "ok"; days: number }
+    | { kind: "unknown" }
+    | { kind: "bad" }
+    | { kind: "fail" }
+  >(null);
+  const [consent, setConsent] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    cardRef.current?.scrollIntoView({ block: "start" });
+  }, []);
+
+  async function check(e: React.FormEvent) {
+    e.preventDefault();
+    setChecking(true);
+    setResult(null);
+    try {
+      const r = await checkCode(code);
+      setResult(
+        r === "unknown"
+          ? { kind: "unknown" }
+          : r === null
+            ? { kind: "bad" }
+            : { kind: "ok", days: r },
+      );
+    } catch {
+      setResult({ kind: "fail" });
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  const canLogin = result?.kind === "ok" || result?.kind === "unknown";
+
+  return (
+    <div className="wizard" ref={cardRef}>
+      <div className="wizard-top">
+        <button type="button" className="link-btn" onClick={onBack}>
+          ‹ ย้อนกลับ
+        </button>
+      </div>
+      <h3 className="wizard-title">กรอกรหัส Jigsawdays Pro</h3>
+      <p className="wizard-lead">
+        รหัสจากทีมงานหรือจากงานบรรยาย กรอกแล้วกดตรวจรหัส
+      </p>
+      <form onSubmit={check} className="code-form">
+        <label htmlFor="first-code">รหัส Jigsawdays Pro</label>
+        <div className="code-row">
+          <input
+            id="first-code"
+            className="text-input"
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value);
+              setResult(null);
+            }}
+            placeholder="เช่น ABCD-EFGH"
+            autoComplete="off"
+            autoCapitalize="characters"
+          />
+          <button
+            type="submit"
+            className="secondary-btn busy-btn"
+            aria-busy={checking}
+            disabled={!code.trim() || checking}
+          >
+            {checking && <span className="spinner" aria-hidden="true" />}
+            ตรวจรหัส
+          </button>
+        </div>
+      </form>
+
+      {result?.kind === "bad" && (
+        <p className="msg msg-err" role="alert">
+          รหัสไม่ถูกต้อง ถูกใช้ไปแล้ว หรือหมดเวลากรอก ลองตรวจอีกครั้ง
+          หรือทักทีมงานที่ LINE @sappaya
+        </p>
+      )}
+      {result?.kind === "fail" && (
+        <p className="msg msg-err" role="alert">
+          ตรวจรหัสไม่สำเร็จ ตรวจการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่
+        </p>
+      )}
+      {result?.kind === "ok" && (
+        <div className="code-days" role="status">
+          <span className="code-days-label">รหัสนี้ใช้ Jigsawdays Pro ได้</span>
+          <span className="code-days-num">
+            {result.days}
+            <span className="code-days-unit">วัน</span>
+          </span>
+          <span className="code-days-until">
+            นับจากวันนี้ ใช้ได้ถึง {fmtDate(addDaysFromToday(result.days))}
+          </span>
+        </div>
+      )}
+      {result?.kind === "unknown" && (
+        <p className="msg msg-ok" role="status">
+          จำรหัสไว้แล้ว เข้าสู่ระบบด้วย LINE แล้วระบบจะตรวจรหัสและบอกจำนวนวันให้ทันที
+        </p>
+      )}
+
+      {canLogin && (
+        <>
+          <p className="wizard-lead code-next">
+            ขั้นสุดท้าย: เข้าสู่ระบบด้วย LINE เพื่อเปิดใช้ Pro
+            กลับมาแล้วรหัสจะถูกใช้ให้อัตโนมัติ
+          </p>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+            />
+            <span>
+              ฉันยินยอมให้เก็บข้อมูลนิสัยและไดอารี่
+              (ซึ่งอาจเป็นข้อมูลด้านสุขภาพ) ไว้บนคลาวด์อย่างปลอดภัย
+              เพื่อซิงก์ระหว่างเครื่อง ตาม{" "}
+              <a href="./privacy.html" target="_blank" rel="noopener">
+                นโยบายความเป็นส่วนตัว
+              </a>{" "}
+              และขอถอนความยินยอมได้ทุกเมื่อ
+            </span>
+          </label>
+          <button
+            type="button"
+            className="line-oa-btn line-login"
+            disabled={busy || !consent}
+            onClick={() => {
+              sessionStorage.setItem(PENDING_CODE_KEY, code.trim());
+              localStorage.setItem(PENDING_CODE_KEY, code.trim());
+              onLogin();
+            }}
+          >
+            เข้าสู่ระบบด้วย LINE
+          </button>
+          {err && <p className="msg msg-err">{err}</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** กลับจาก LINE แล้วมีรหัสค้างไว้ → ใช้รหัสให้ แล้วบอกว่าใช้ได้อีกกี่วัน */
+let pendingRedeeming = false;
+function PendingCode() {
+  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(
+    null,
+  );
+  const [busy, setBusy] = useState(
+    () => !!localStorage.getItem(PENDING_CODE_KEY),
+  );
+  useEffect(() => {
+    const code = localStorage.getItem(PENDING_CODE_KEY);
+    if (!code || pendingRedeeming) return;
+    pendingRedeeming = true;
+    localStorage.removeItem(PENDING_CODE_KEY);
+    sessionStorage.removeItem(PENDING_CODE_KEY);
+    redeemCode(code)
+      .then((until) =>
+        setMsg(
+          until
+            ? {
+                kind: "ok",
+                text: `เปิด Jigsawdays Pro แล้ว ใช้ได้อีก ${daysLeft(until)} วัน (ถึง ${fmtDate(until)})`,
+              }
+            : {
+                kind: "err",
+                text: `รหัส ${code} ใช้ไม่ได้ (ไม่ถูกต้อง ถูกใช้แล้ว หรือหมดเวลากรอก) ลองกรอกใหม่ด้านล่าง หรือทักทีมงานที่ LINE @sappaya`,
+              },
+        ),
+      )
+      .catch(() =>
+        setMsg({
+          kind: "err",
+          text: "ใช้รหัสไม่สำเร็จ ลองกรอกรหัสอีกครั้งด้านล่าง",
+        }),
+      )
+      .finally(() => {
+        pendingRedeeming = false;
+        setBusy(false);
+      });
+  }, []);
+  if (busy)
+    return (
+      <p className="msg msg-ok" role="status">
+        กำลังเปิดใช้รหัส Jigsawdays Pro…
+      </p>
+    );
+  if (!msg) return null;
+  return (
+    <p className={`msg msg-${msg.kind}`} role={msg.kind === "err" ? "alert" : "status"}>
+      {msg.text}
+    </p>
+  );
 }
 
 /** วิธีรับรหัส Jigsawdays Pro: โอน 250 บาท/ปี → ส่งสลิปทาง LINE @sappaya → ได้รหัส (หมอนัทตัดทางเมมเบอร์ YouTube 2026-12-15) */
@@ -216,6 +443,7 @@ function JoinForm() {
     sessionStorage.removeItem(PRO_LOGIN_KEY);
     return fromToday;
   });
+  const [withCode, setWithCode] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (returning) cardRef.current?.scrollIntoView({ block: "start" });
@@ -236,6 +464,17 @@ function JoinForm() {
       setErr("เปิดหน้า LINE ไม่สำเร็จ ลองใหม่อีกครั้ง");
       setBusy(false);
     }
+  }
+
+  if (withCode) {
+    return (
+      <CodeFirst
+        onBack={() => setWithCode(false)}
+        onLogin={() => void join()}
+        busy={busy}
+        err={err}
+      />
+    );
   }
 
   if (returning) {
@@ -347,6 +586,14 @@ function JoinForm() {
           ไม่สมัคร Pro ก็ใช้ฟรีครบทุกอย่างในเครื่องนี้
         </p>
         <div className="returning-login">
+          <span>มีรหัส Pro จากทีมงานหรืองานบรรยาย?</span>
+          <button
+            type="button"
+            className="secondary-btn code-entry-btn"
+            onClick={() => setWithCode(true)}
+          >
+            กรอกรหัส
+          </button>
           <span>สมัคร Pro แล้ว?</span>
           <button
             type="button"
@@ -640,6 +887,7 @@ export function AccountCard() {
       {!s.session && <JoinForm />}
       {s.session && (
         <>
+          <PendingCode />
           {s.isMember ? (
             <div className="pro-account">
               <span className="pro-avatar" aria-hidden="true">

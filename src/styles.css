@@ -2685,3 +2685,42 @@ body:has(.past-mode) {
   font-size: 13px;
   color: var(--muted);
 }
+
+/* กรอกรหัสก่อนเข้าสู่ระบบ: บอกจำนวนวันที่ใช้ได้ (หมอนัทขอ 2026-12-16) */
+.code-entry-btn {
+  margin-bottom: 6px;
+}
+.code-days {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 12px 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #fff8e6;
+  border: 1px solid var(--gold);
+  text-align: center;
+}
+.code-days-label {
+  font-size: 14px;
+  color: #5c4a1a;
+}
+.code-days-num {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 44px;
+  line-height: 1.1;
+  color: #8b572a;
+}
+.code-days-unit {
+  margin-left: 6px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.code-days-until {
+  font-size: 14px;
+  color: #5c4a1a;
+}
+.code-next {
+  margin-top: 4px;
+}

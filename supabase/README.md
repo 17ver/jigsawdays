@@ -1,7 +1,7 @@
 # Supabase (ซิงก์ข้อมูลของเมมเบอร์)
 
 1. สร้างโปรเจกต์ที่ supabase.com (Region: Singapore)
-2. SQL Editor → รันไฟล์ใน `migrations/` ตามลำดับ (001 ถึง 010)
+2. SQL Editor → รันไฟล์ใน `migrations/` ตามลำดับ (001 ถึง 011)
 3. Authentication → Providers → New provider → **Auto-discovery (OIDC)**
    - Identifier: `custom:line` · Issuer: `https://access.line.me` · ใส่ Channel ID / Channel secret จาก LINE Login channel
    - เปิด "email optional" (LINE ไม่ส่งอีเมลถ้าไม่ได้ขอสิทธิ์)
@@ -47,3 +47,7 @@
 กติกา: ยอดต้อง 250 บาทพอดี, โอนมาไม่เกิน 3 วัน, เข้าบัญชีที่ตั้งใน SlipOK, สลิปเดียวใช้ได้ครั้งเดียว (`slip_payments.trans_ref`)
 เก็บแค่เลขอ้างอิง ยอด เวลาโอน และบัญชีผู้ใช้ ไม่เก็บชื่อ/เลขบัญชีผู้โอน
 ดูรายการ: `select s.*, p.display_name from public.slip_payments s left join public.profiles p using (user_id) order by s.created_at desc;`
+
+## กรอกรหัสก่อนเข้าสู่ระบบ (migration 011) — หมอนัทขอ 2026-12-16
+- รัน `011_check_code.sql` ใน SQL Editor ครั้งเดียว: เพิ่มฟังก์ชัน `check_pass_code` ให้หน้า Sync & Share ตรวจรหัสและบอกจำนวนวันได้ก่อนล็อกอิน LINE (แค่ดู ไม่ใช้รหัส)
+- ยังไม่รัน = แอปยังใช้ได้ แค่ไม่บอกจำนวนวันก่อนล็อกอิน (ตรวจและบอกวันหลังล็อกอินแทน)
