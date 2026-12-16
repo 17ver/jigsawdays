@@ -2855,3 +2855,33 @@ body:has(.past-mode) {
   background: var(--gold);
   color: var(--ink);
 }
+
+/* หน้าต่างถามก่อนรวมข้อมูลตอนล็อกอินกลับ */
+.merge-dialog .merge-icon {
+  background: #e2f1f2;
+  color: var(--water, #347886);
+}
+.merge-dialog-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.merge-dialog-actions .primary-btn,
+.merge-dialog-actions .secondary-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+}
+.merge-dialog-actions small {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 13px;
+  opacity: 0.9;
+}
+.merge-dialog-actions .link-btn {
+  min-height: 44px;
+}

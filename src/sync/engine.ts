@@ -130,22 +130,63 @@ async function clearLocal(database: JigsawDB) {
   ]);
 }
 
+/** สรุปข้อมูลในเครื่อง ไว้แสดงตอนถามว่าจะรวมกับคลาวด์ไหม */
+export interface LocalSummary {
+  habits: number;
+  days: number; // จำนวนวันที่มีการติ๊ก
+  diaries: number;
+}
+
+/**
+ * ตอนผูกบัญชี ถ้าในเครื่องมีข้อมูลที่ใช้งานแล้ว และบนคลาวด์ก็มีข้อมูลอยู่ → ถามผู้ใช้ก่อน (หมอนัทขอ 2026-12-16)
+ * - merge: ส่งของในเครื่องขึ้นไปรวมกับคลาวด์
+ * - cloud: ทิ้งของในเครื่อง ใช้ข้อมูลจากคลาวด์
+ * - cancel: ยังไม่ผูก (ไม่แตะทั้งในเครื่องและคลาวด์)
+ */
+export type MergeChoice = 'merge' | 'cloud' | 'cancel';
+export type AskMerge = (local: LocalSummary) => Promise<MergeChoice>;
+
+async function summarizeLocal(database: JigsawDB): Promise<LocalSummary> {
+  const logs = await database.logs.toArray();
+  return {
+    habits: await database.habits.count(),
+    days: new Set(logs.filter((l) => l.kind !== 'skipped').map((l) => l.date)).size,
+    diaries: await database.diaries.count(),
+  };
+}
+
 /**
  * เมื่อเครื่องนี้เพิ่งผูกกับบัญชี:
  * - ถ้าบนคลาวด์มีข้อมูลแล้ว และในเครื่องยังไม่เคยใช้ → ใช้ข้อมูลจากคลาวด์แทน (กันนิสัยตัวอย่างซ้ำ)
- * - ไม่อย่างนั้น → ส่งข้อมูลทั้งหมดในเครื่องขึ้นไปรวมกับคลาวด์
+ * - ถ้าบนคลาวด์มีข้อมูล และในเครื่องก็ใช้งานแล้ว → ถาม (ask) ถ้าไม่มี ask = รวม
+ * - คลาวด์ยังว่าง → ส่งข้อมูลทั้งหมดในเครื่องขึ้นไป
+ * คืนค่า false ถ้าผู้ใช้กดยกเลิก (ยังไม่ได้ผูก)
  */
-export async function attachAccount(remote: Remote, userId: string, database: JigsawDB = defaultDb) {
+export async function attachAccount(
+  remote: Remote,
+  userId: string,
+  database: JigsawDB = defaultDb,
+  ask?: AskMerge,
+): Promise<boolean> {
   const current = (await database.meta.get(META.syncUser))?.value;
-  if (current === userId) return syncOnce(remote, database);
+  if (current === userId) {
+    await syncOnce(remote, database);
+    return true;
+  }
 
   const remoteHasData = await remote.hasAnyData();
   const untouched = await isUntouched(database);
+  let useCloud = remoteHasData && untouched;
+  if (remoteHasData && !untouched && ask) {
+    const choice = await ask(await summarizeLocal(database));
+    if (choice === 'cancel') return false;
+    useCloud = choice === 'cloud';
+  }
   await database.transaction(
     'rw',
     [database.habits, database.logs, database.diaries, database.weeklyReflections, database.meta, database.outbox],
     async () => {
-      if (remoteHasData && untouched) {
+      if (useCloud) {
         await clearLocal(database);
       } else {
         await database.outbox.clear();
@@ -161,6 +202,7 @@ export async function attachAccount(remote: Remote, userId: string, database: Ji
     },
   );
   await syncOnce(remote, database);
+  return true;
 }
 
 /** ออกจากระบบ: ส่งของค้างขึ้นก่อน แล้วล้างข้อมูลในเครื่อง (กันคนอื่นที่ใช้เครื่องนี้เห็น) */

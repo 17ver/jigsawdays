@@ -114,6 +114,64 @@ describe('ซิงก์ข้ามเครื่อง', () => {
     expect(await a.logs.get([hb.id, TODAY])).toBeTruthy();
   });
 
+  it('ล็อกอินกลับหลังกดเล่นตอนออกจากระบบ: ถามก่อน แล้วทำตามที่เลือก', async () => {
+    const setup = async () => {
+      const r = new FakeRemote();
+      const a = newDb();
+      await seedIfNeeded(a, TODAY);
+      await attachAccount(r, 'u1', a);
+      const play = newDb();
+      await seedIfNeeded(play, TODAY);
+      const [h] = await play.habits.orderBy('order').toArray();
+      await pressHabit(h.id, TODAY, 'full', play);
+      return { r, a, play };
+    };
+
+    // ยกเลิก → ไม่แตะอะไรเลย ยังไม่ผูก
+    {
+      const { r, play } = await setup();
+      const before = await snapshot(play);
+      const cloudBefore = r.rows.size;
+      let asked: unknown = null;
+      const ok = await attachAccount(r, 'u1', play, async (s) => {
+        asked = s;
+        return 'cancel';
+      });
+      expect(ok).toBe(false);
+      expect(asked).toEqual({ habits: 4, days: 1, diaries: 0 });
+      expect(await snapshot(play)).toEqual(before);
+      expect(r.rows.size).toBe(cloudBefore);
+    }
+    // ใช้คลาวด์ → ของที่เล่นหายจากเครื่อง ไม่ขึ้นคลาวด์
+    {
+      const { r, a, play } = await setup();
+      expect(await attachAccount(r, 'u1', play, async () => 'cloud')).toBe(true);
+      expect(await snapshot(play)).toEqual(await snapshot(a));
+      expect(await play.logs.count()).toBe(0);
+    }
+    // รวม → เหมือนเดิม
+    {
+      const { r, play } = await setup();
+      await attachAccount(r, 'u1', play, async () => 'merge');
+      expect(await play.habits.count()).toBe(8);
+    }
+  });
+
+  it('ไม่ถาม ถ้าคลาวด์ยังว่าง หรือในเครื่องยังไม่เคยใช้', async () => {
+    const ask = async () => {
+      throw new Error('ไม่ควรถาม');
+    };
+    const a = newDb();
+    await seedIfNeeded(a, TODAY);
+    const [h] = await a.habits.orderBy('order').toArray();
+    await pressHabit(h.id, TODAY, 'full', a);
+    await attachAccount(remote, 'u1', a, ask); // คลาวด์ว่าง
+    const b = newDb();
+    await seedIfNeeded(b, TODAY);
+    await attachAccount(remote, 'u1', b, ask); // เครื่องใหม่ยังไม่เคยใช้
+    expect(await snapshot(b)).toEqual(await snapshot(a));
+  });
+
   it('กู้คืนจากไฟล์ตอนล็อกอินอยู่ → คลาวด์และอีกเครื่องตรงกับไฟล์', async () => {
     const a = newDb();
     const b = newDb();
