@@ -12,7 +12,7 @@ export const LINE_OA_URL = 'https://line.me/R/ti/p/@sappaya';
 export const LEVEL2_PRICE_THB = 250;
 
 /** เปลี่ยนเป็น true หลัง deploy Edge Function verify-slip + ใส่ Secrets ของ SlipOK แล้ว (ดู supabase/README.md) */
-export const SLIP_CHECK_LIVE = false;
+export const SLIP_CHECK_LIVE = true; // เปิดแล้ว 2026-12-16 (หมอนัทตั้งค่า Supabase ครบ)
 
 /**
  * บัญชีรับโอน Jigsawdays Pro ที่โชว์ในแอป (ข้อมูลนี้เปิดเผยได้ ใครโอนก็ต้องเห็นอยู่แล้ว)
