@@ -2723,6 +2723,8 @@ body:has(.past-mode) {
 }
 .code-next {
   margin-top: 4px;
+}
+
 /* หน้าต่างยืนยันก่อนลบ/ล้างข้อมูล (หมอนัทขอ 2026-12-16) */
 .confirm-dialog {
   width: min(360px, calc(100vw - 32px));
