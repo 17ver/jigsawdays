@@ -5,6 +5,7 @@ import { db, META } from '../db/db';
 import { makeBackupFile, markBackedUp, readAllData, restoreBackup, shareOrDownload } from '../db/backup';
 import { BackupError, parseBackup, type BackupFile } from '../lib/backup';
 import { cloudEnabled } from '../config';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 
 const AccountCard = lazy(() => import('../components/AccountCard').then((m) => ({ default: m.AccountCard })));
 
@@ -124,24 +125,25 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
           เลือกไฟล์สำรอง
         </button>
 
-        {pending && (
-          <div className="confirm" role="alertdialog" aria-labelledby="restore-title">
-            <strong id="restore-title">กู้คืนข้อมูลจากไฟล์นี้?</strong>
+        <ConfirmDialog
+          open={!!pending}
+          title="กู้คืนข้อมูลจากไฟล์นี้?"
+          confirmLabel="กู้คืนเลย"
+          busyLabel="กำลังกู้คืน…"
+          busy={busy}
+          onCancel={() => setPending(null)}
+          onConfirm={() => void onConfirmRestore()}
+        >
+          {pending && (
+            <>
             <p>
               ไฟล์สำรองเมื่อ {pending.exportedAt ? fmtDateTime(pending.exportedAt) : '-'} มี {pending.data.habits.length} นิสัย,{' '}
               {pending.data.logs.length} บันทึกการทำ, {pending.data.diaries.length} ไดอารี่
             </p>
             <p className="warn">ข้อมูลที่อยู่ในเครื่องนี้ตอนนี้จะถูกแทนที่ทั้งหมด</p>
-            <div className="confirm-actions">
-              <button type="button" className="secondary-btn" onClick={() => setPending(null)} disabled={busy}>
-                ยกเลิก
-              </button>
-              <button type="button" className="danger-btn" onClick={onConfirmRestore} disabled={busy}>
-                กู้คืนเลย
-              </button>
-            </div>
-          </div>
-        )}
+            </>
+          )}
+        </ConfirmDialog>
       </div>
 
       {cloudEnabled() && (

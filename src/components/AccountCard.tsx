@@ -12,6 +12,7 @@ import {
   type SlipReason,
 } from "../sync/controller";
 import { prepareSlip } from "../lib/slipImage";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { cloudPurgeDate } from "../lib/pro";
 import { PRO_LOGIN_KEY } from "../sync/usePro";
 import { LEVEL2_PRICE_THB, LINE_OA_URL, PAY_ACCOUNT } from "../config";
@@ -600,6 +601,7 @@ export function AccountCard() {
   const s = useSyncExternalStore(accountStore.subscribe, accountStore.get);
   const pending = useLiveQuery(() => db.outbox.count(), []);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   // กดแล้วต้องเห็นว่ากำลังทำงาน แม้ซิงก์จะเสร็จเร็วมาก (ค้างวงหมุนไว้อย่างน้อย ~0.7 วิ)
   const [pressing, setPressing] = useState(false);
   const [justSynced, setJustSynced] = useState(0);
@@ -792,51 +794,52 @@ export function AccountCard() {
               className="link-btn busy-btn"
               aria-busy={leaving === "signout"}
               disabled={leaving !== null}
-              onClick={() => void runLeave("signout", signOut)}
+              onClick={() => setConfirmSignOut(true)}
             >
               {leaving === "signout" && <span className="spinner" aria-hidden="true" />}
               {leaving === "signout" ? "กำลังออกจากระบบ…" : "ออกจากระบบ (ล้างข้อมูลในเครื่องนี้)"}
             </button>
-            {!confirmDelete ? (
-              <button
-                type="button"
-                className="link-btn danger"
-                onClick={() => setConfirmDelete(true)}
-              >
-                ลบข้อมูลของฉันบนคลาวด์
-              </button>
-            ) : (
-              <div
-                className="confirm"
-                role="alertdialog"
-                aria-labelledby="del-title"
-              >
-                <strong id="del-title">ลบข้อมูลทั้งหมดของคุณบนคลาวด์?</strong>
-                <p className="warn">
-                  ลบแล้วกู้คืนไม่ได้ ข้อมูลในเครื่องนี้ยังอยู่
-                </p>
-                <div className="confirm-actions">
-                  <button
-                    type="button"
-                    className="secondary-btn"
-                    onClick={() => setConfirmDelete(false)}
-                  >
-                    ยกเลิก
-                  </button>
-                  <button
-                    type="button"
-                    className="danger-btn busy-btn"
-                    aria-busy={leaving === "delete"}
-                    disabled={leaving !== null}
-                    onClick={() => void runLeave("delete", deleteCloudData)}
-                  >
-                    {leaving === "delete" && <span className="spinner" aria-hidden="true" />}
-                    {leaving === "delete" ? "กำลังลบ…" : "ลบเลย"}
-                  </button>
-                </div>
-              </div>
-            )}
+            <button
+              type="button"
+              className="link-btn danger"
+              disabled={leaving !== null}
+              onClick={() => setConfirmDelete(true)}
+            >
+              ลบข้อมูลของฉันบนคลาวด์
+            </button>
           </div>
+          <ConfirmDialog
+            open={confirmSignOut}
+            title="ออกจากระบบ และล้างข้อมูลในเครื่องนี้?"
+            confirmLabel="ออกจากระบบ"
+            busyLabel="กำลังออกจากระบบ…"
+            busy={leaving === "signout"}
+            onCancel={() => setConfirmSignOut(false)}
+            onConfirm={() => void runLeave("signout", signOut).then(() => setConfirmSignOut(false))}
+          >
+            {s.isMember ? (
+              <p>
+                นิสัย บันทึก และไดอารี่ในเครื่องนี้จะถูกลบ ข้อมูลบนคลาวด์ยังอยู่
+                เข้าสู่ระบบด้วย LINE อีกครั้งเพื่อดึงกลับมาได้
+              </p>
+            ) : (
+              <p className="warn">
+                ยังไม่ได้ใช้ Pro ข้อมูลไม่ได้ซิงก์ขึ้นคลาวด์ ออกจากระบบแล้วข้อมูลในเครื่องนี้จะหายถาวร
+                ควรแชร์ไฟล์สำรองเก็บไว้ก่อน
+              </p>
+            )}
+          </ConfirmDialog>
+          <ConfirmDialog
+            open={confirmDelete}
+            title="ลบข้อมูลทั้งหมดของคุณบนคลาวด์?"
+            confirmLabel="ลบเลย"
+            busyLabel="กำลังลบ…"
+            busy={leaving === "delete"}
+            onCancel={() => setConfirmDelete(false)}
+            onConfirm={() => void runLeave("delete", deleteCloudData).then(() => setConfirmDelete(false))}
+          >
+            <p className="warn">ลบแล้วกู้คืนไม่ได้ ข้อมูลในเครื่องนี้ยังอยู่</p>
+          </ConfirmDialog>
         </>
       )}
     </div>

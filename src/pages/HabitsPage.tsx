@@ -6,6 +6,7 @@ import { Jigsaw } from '../components/Jigsaw';
 import { isWeekly, puzzleLayout, MAX_HABITS, MAX_WEEKLY_HABITS, MAX_WEEKLY_TARGET, MIN_WEEKLY_TARGET } from '../lib/rules';
 import type { Habit } from '../lib/types';
 import { useToday } from '../useToday';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 
 /** ตัวอย่างให้แตะเลือก แทนการคิดเอง */
 const CUE_SUGGESTIONS = ['หลังตื่นนอน', 'หลังแปรงฟัน', 'หลังกินข้าวเช้า', 'หลังกินข้าวเที่ยง', 'ในเวลางาน', 'หลังเลิกงาน', 'ก่อนนอน'];
@@ -267,8 +268,7 @@ function HabitCard({
           )}
         </div>
       </div>
-      {!confirmDelete ? (
-        <div className="habit-card-actions">
+      <div className="habit-card-actions">
           <button type="button" className="icon-btn" aria-label={`เลื่อน ${habit.name} ขึ้น`} disabled={index === 0} onClick={() => moveHabit(habit.id, -1)}>
             ↑
           </button>
@@ -288,20 +288,18 @@ function HabitCard({
             ลบ
           </button>
         </div>
-      ) : (
-        <div className="confirm" role="alertdialog" aria-label={`ยืนยันลบ ${habit.name}`}>
-          <strong>ลบ “{habit.name}”?</strong>
-          <p className="warn">บันทึกการทำทั้งหมดของนิสัยนี้จะหายไปด้วย กู้คืนไม่ได้</p>
-          <div className="confirm-actions">
-            <button type="button" className="secondary-btn" onClick={() => setConfirmDelete(false)}>
-              ยกเลิก
-            </button>
-            <button type="button" className="danger-btn" onClick={() => deleteHabit(habit.id)}>
-              ลบเลย
-            </button>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={confirmDelete}
+        title={`ลบ “${habit.name}”?`}
+        confirmLabel="ลบเลย"
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => {
+          setConfirmDelete(false);
+          void deleteHabit(habit.id);
+        }}
+      >
+        <p className="warn">บันทึกการทำทั้งหมดของนิสัยนี้จะหายไปด้วย กู้คืนไม่ได้</p>
+      </ConfirmDialog>
     </li>
   );
 }
