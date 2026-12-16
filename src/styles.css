@@ -2885,3 +2885,23 @@ body:has(.past-mode) {
 .merge-dialog-actions .link-btn {
   min-height: 44px;
 }
+
+/* "โอนต่ออายุแล้ว? ส่งสลิปที่นี่" บนการ์ด Pro พื้นเข้ม: ตัวสว่าง + Anuphan (หมอนัทขอ 2026-12-16) */
+.pro-card .no-code summary {
+  color: var(--teal);
+  font-family: var(--font-head);
+}
+.pro-card .no-code .get-code-note {
+  color: #cfe7e9;
+}
+/* กล่องบัญชีพื้นขาวบนการ์ดเข้ม: ใช้ตัวเข้มเหมือนเดิม */
+.pro-card .pay-info {
+  color: var(--ink);
+}
+.pro-card .slip-pick {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.pro-card .slip-form:has(input:focus-visible) .slip-pick {
+  outline-color: var(--teal);
+}
