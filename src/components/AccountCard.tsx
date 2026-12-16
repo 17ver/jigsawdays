@@ -70,7 +70,44 @@ function GetCodeSteps() {
 function PayInfo() {
   const [copied, setCopied] = useState(false);
   const acct = PAY_ACCOUNT;
+  // เตรียมไฟล์รูป QR ไว้ก่อน ให้ navigator.share ถูกเรียกทันทีตอนกด (iOS ต้องการ user gesture)
+  // เดิมใช้ <a download> แต่ในแอปที่ติดตั้งบน iPhone จะเปิดรูปเต็มจอและไม่มีปุ่มย้อนกลับ (หมอนัทเจอ 2026-12-16)
+  const qrFile = useRef<File | null>(null);
+  useEffect(() => {
+    if (!acct?.qr) return;
+    let alive = true;
+    fetch(`./${acct.qr}`)
+      .then((r) => r.blob())
+      .then((b) => {
+        if (alive) qrFile.current = new File([b], "jigsawdays-promptpay-250.jpg", { type: b.type || "image/jpeg" });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [acct?.qr]);
   if (!acct) return null;
+  const saveQr = async () => {
+    const f = qrFile.current;
+    if (f && navigator.canShare?.({ files: [f] }) && navigator.share) {
+      try {
+        await navigator.share({ files: [f] });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+      }
+    }
+    // แชร์ไม่ได้ (เช่น คอม) → ดาวน์โหลดไฟล์ โดยไม่เปลี่ยนหน้า
+    const blob: Blob = f !== null ? f : await fetch(`./${acct.qr}`).then((r) => r.blob());
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "jigsawdays-promptpay-250.jpg";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(acct.number.replace(/[^0-9]/g, ""));
@@ -91,11 +128,12 @@ function PayInfo() {
           <figcaption>
             สแกนด้วยแอปธนาคาร ยอด {LEVEL2_PRICE_THB} บาทใส่ไว้ให้แล้ว
             <br />
-            ใช้มือถือเครื่องนี้จ่าย? บันทึกรูป QR แล้วเปิดในแอปธนาคาร
+            ใช้มือถือเครื่องนี้จ่าย? กด "บันทึกรูป QR" แล้วเลือก "บันทึกภาพ"
+            จากนั้นเปิดรูปในแอปธนาคาร
           </figcaption>
-          <a className="secondary-btn" href={`./${acct.qr}`} download="jigsawdays-promptpay-250.jpg">
+          <button type="button" className="secondary-btn" onClick={() => void saveQr()}>
             บันทึกรูป QR
-          </a>
+          </button>
         </figure>
       )}
       <p className="pay-or">หรือโอนเข้าบัญชี</p>
