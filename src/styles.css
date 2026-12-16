@@ -2904,19 +2904,9 @@ body:has(.past-mode) {
   align-items: center;
   gap: 8px;
 }
-.bank-badge {
-  display: inline-grid;
-  place-items: center;
+.bank-logo {
   width: 34px;
   height: 34px;
-  border-radius: 50%;
-  font-family: var(--font-head);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  border-radius: 8px;
   flex: none;
-}
-.bank-scb {
-  background: #4e2e7f;
-  color: #fff;
 }
