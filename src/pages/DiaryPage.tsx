@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import diaryIllustration from '../assets/diary-one-line.webp';
 import moodArtwork from '../assets/diary-mood-puzzles.webp?inline';
 import { db, META, saveDiary } from '../db/db';
-import { addDays, formatShortThaiDate, formatThaiDate, type ISODate } from '../lib/dates';
+import { addDays, formatShortThaiDate, formatThaiDate, formatThaiDateYear, type ISODate } from '../lib/dates';
 import type { Diary } from '../lib/types';
 import { useToday } from '../useToday';
 import './DiaryPage.css';
@@ -34,7 +34,9 @@ function DiaryEditor({
   draft,
   onChange,
   onSaved,
+  isPast = false,
 }: {
+  isPast?: boolean;
   date: ISODate;
   entry: Diary | null;
   draft?: DiaryDraft;
@@ -83,7 +85,7 @@ function DiaryEditor({
         <div className="field">
           <div className="diary-prompt">
             <div className="diary-prompt-copy">
-              <label htmlFor="diary-line" className="field-label diary-main-label">วันนี้ในหนึ่งบรรทัด</label>
+              <label htmlFor="diary-line" className="field-label diary-main-label">{isPast ? 'วันนั้น' : 'วันนี้'}ในหนึ่งบรรทัด</label>
               <span className="field-hint" id="diary-line-hint">
                 มีชิ้นเล็ก ๆ อะไรที่อยากจำ? จะเป็นสิ่งที่ทำได้ หรือสิ่งที่สังเกตในวันที่ยังไม่ได้ทำก็ได้
               </span>
@@ -109,7 +111,7 @@ function DiaryEditor({
           <summary>ทบทวนอีกนิด <span className="optional-tag">ไม่บังคับ</span></summary>
           <div className="diary-extra">
             <fieldset className="diary-fields">
-              <legend className="field-label">วันนี้รู้สึกอย่างไร?</legend>
+              <legend className="field-label">{isPast ? 'วันนั้น' : 'วันนี้'}รู้สึกอย่างไร?</legend>
               <div className="diary-moods">
                 {MOODS.map(([value, label, center]) => (
                   <button
@@ -168,7 +170,7 @@ function DiaryEditor({
           {busy ? 'กำลังบันทึก…' : entry ? 'บันทึกการแก้ไข' : 'บันทึกไดอารี่'}
         </button>
         <div className="diary-status" role="status">
-          {hasJustSaved ? 'บันทึกแล้ว · ชิ้นเล็ก ๆ วันนี้ก็มีความหมาย' : entry && !draft ? 'บันทึกแล้ว' : ''}
+          {hasJustSaved ? `บันทึกแล้ว · ชิ้นเล็ก ๆ ${isPast ? '' : 'วันนี้'}ก็มีความหมาย` : entry && !draft ? 'บันทึกแล้ว' : ''}
         </div>
         {error && <p className="error-text" role="alert">บันทึกไม่สำเร็จ ข้อความยังอยู่ ลองบันทึกอีกครั้งได้</p>}
       </fieldset>
@@ -204,20 +206,29 @@ export function DiaryPage() {
     setDrafts(({ [date]: _saved, ...otherDays }) => otherDays);
   }
 
+  // ดูบันทึกย้อนหลัง: โทนน้ำเงินแบบเดียวกับหน้าวันนี้โหมดย้อนหลัง ให้รู้ทันทีว่าไม่ใช่วันนี้ (หมอนัทขอ 2026-12-15)
+  const isPast = date !== today;
+
   return (
-    <>
+    <section className={isPast ? 'past-mode' : undefined}>
       <header className="page-head">
         <div>
           <p className="page-date">{formatThaiDate(date)}</p>
-          <h1>ไดอารี่</h1>
+          <h1>
+            ไดอารี่
+            {isPast && <span className="past-tag">ย้อนหลัง</span>}
+          </h1>
           <p className="diary-subtitle">เก็บชิ้นเล็ก ๆ ที่ทำให้รู้จักนิสัยตัวเองมากขึ้น</p>
         </div>
       </header>
 
-      {date !== today && (
-        <div className="diary-past">
-          <span>กำลังดูบันทึกย้อนหลัง</span>
-          <button type="button" className="secondary-btn" onClick={() => setDay(null)}>กลับไปวันนี้</button>
+      {isPast && (
+        <div className="banner banner-past" role="status">
+          <strong>บันทึกของ{formatThaiDate(date)}</strong>
+          <span>กำลังดูหรือแก้บันทึกย้อนหลัง ไม่ใช่ของวันนี้</span>
+          <button type="button" className="back-today" onClick={() => setDay(null)}>
+            กลับไปวันนี้
+          </button>
         </div>
       )}
 
@@ -242,6 +253,7 @@ export function DiaryPage() {
           draft={drafts[date]}
           onChange={(next) => setDrafts((prev) => ({ ...prev, [date]: next }))}
           onSaved={clearDraft}
+          isPast={isPast}
         />
       ) : (
         <p className="card" role="status">กำลังเปิดไดอารี่…</p>
@@ -270,17 +282,26 @@ export function DiaryPage() {
             ))}
           </ul>
         )}
-        <label className="diary-date-control">
-          <span>เลือกวันที่</span>
+        {/* แสดงวันที่เป็นภาษาไทย (ช่อง date ของเบราว์เซอร์อาจขึ้น 12/14/2026) ช่องจริงโปร่งใสทับไว้ คลิกแล้วเปิดปฏิทิน */}
+        <span className="diary-date-label">เลือกวันที่</span>
+        <label className="diary-date-pick">
+          <span aria-hidden="true">📅 {formatThaiDateYear(date)}</span>
           <input
-            className="text-input"
             type="date"
+            aria-label="เลือกวันที่ของบันทึก"
             max={today}
             value={date}
+            onClick={(e) => {
+              try {
+                e.currentTarget.showPicker?.();
+              } catch {
+                /* เบราว์เซอร์ที่ไม่รองรับ */
+              }
+            }}
             onChange={(e) => selectDate(e.target.value)}
           />
         </label>
       </section>
-    </>
+    </section>
   );
 }
