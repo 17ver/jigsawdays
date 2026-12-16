@@ -6,6 +6,7 @@ import { makeBackupFile, markBackedUp, readAllData, restoreBackup, shareOrDownlo
 import { BackupError, parseBackup, type BackupFile } from '../lib/backup';
 import { cloudEnabled } from '../config';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ContactFooter } from '../components/ContactFooter';
 
 const AccountCard = lazy(() => import('../components/AccountCard').then((m) => ({ default: m.AccountCard })));
 
@@ -175,6 +176,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
           {msg.text}
         </p>
       )}
+      <ContactFooter />
     </main>
   );
 }
