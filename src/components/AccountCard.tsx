@@ -363,7 +363,7 @@ function PayInfo() {
           </button>
         </figure>
       )}
-      <p className="pay-or">หรือโอนเข้าบัญชี</p>
+      <p className="pay-or">{acct.qr ? "หรือโอนเข้าบัญชี" : "โอนเข้าบัญชี"}</p>
       <dl>
         <dt>ธนาคาร</dt>
         <dd>{acct.bank}</dd>
@@ -722,7 +722,7 @@ function JoinForm() {
         <>
           <h3 className="wizard-title">โอนเงิน {LEVEL2_PRICE_THB} บาท</h3>
           <p className="wizard-lead">
-            สแกน QR หรือโอนเข้าบัญชีด้านล่าง แล้วบันทึกสลิปไว้ หลังเข้าสู่ระบบ LINE
+            {PAY_ACCOUNT.qr ? "สแกน QR หรือโอนเข้าบัญชีด้านล่าง" : "โอนเข้าบัญชีด้านล่าง"} แล้วบันทึกสลิปไว้ หลังเข้าสู่ระบบ LINE
             ให้อัปโหลดสลิป ระบบจะตรวจและเปิด Pro ให้ทันที ไม่ต้องรอรหัส
           </p>
           <PayInfo />
