@@ -185,7 +185,7 @@ function CodeFirst({
               onChange={(e) => setConsent(e.target.checked)}
             />
             <span>
-              ฉันยินยอมให้เก็บข้อมูลนิสัยและไดอารี่
+              ฉันยินยอมให้เก็บข้อมูล
               (ซึ่งอาจเป็นข้อมูลด้านสุขภาพ) ไว้บนคลาวด์อย่างปลอดภัย
               เพื่อซิงก์ระหว่างเครื่อง ตาม{" "}
               <a href="./privacy.html" target="_blank" rel="noopener">
@@ -622,7 +622,7 @@ function JoinForm() {
             onChange={(e) => setConsent(e.target.checked)}
           />
           <span>
-            ฉันยินยอมให้เก็บข้อมูลนิสัยและไดอารี่ไว้บนคลาวด์ เพื่อซิงก์ระหว่างเครื่อง
+            ฉันยินยอมให้เก็บข้อมูลไว้บนคลาวด์ เพื่อซิงก์ระหว่างเครื่อง
             ตาม{" "}
             <a href="./privacy.html" target="_blank" rel="noopener">
               นโยบายความเป็นส่วนตัว
@@ -852,7 +852,7 @@ function JoinForm() {
               onChange={(e) => setConsent(e.target.checked)}
             />
             <span>
-              ฉันยินยอมให้เก็บข้อมูลนิสัยและไดอารี่
+              ฉันยินยอมให้เก็บข้อมูล
               (ซึ่งอาจเป็นข้อมูลด้านสุขภาพ) ไว้บนคลาวด์อย่างปลอดภัย
               เพื่อซิงก์ระหว่างเครื่อง ตาม{" "}
               <a href="./privacy.html" target="_blank" rel="noopener">
