@@ -53,10 +53,10 @@ describe('ซิงก์ข้ามเครื่อง', () => {
     await attachAccount(remote, 'u1', phone);
 
     const laptop = newDb();
-    await seedIfNeeded(laptop, TODAY); // มีนิสัยตัวอย่าง 4 อันของตัวเอง
+    await seedIfNeeded(laptop, TODAY); // มีนิสัยตัวอย่าง 5 อันของตัวเอง
     await attachAccount(remote, 'u1', laptop);
 
-    expect(await laptop.habits.count()).toBe(4);
+    expect(await laptop.habits.count()).toBe(5);
     expect(await snapshot(laptop)).toEqual(await snapshot(phone));
   });
 
@@ -109,8 +109,8 @@ describe('ซิงก์ข้ามเครื่อง', () => {
     await pressHabit(hb.id, TODAY, 'full', b); // b ใช้งานจริงแล้ว
     await attachAccount(remote, 'u1', b);
     await syncOnce(remote, a);
-    expect(await b.habits.count()).toBe(8);
-    expect(await a.habits.count()).toBe(8);
+    expect(await b.habits.count()).toBe(10);
+    expect(await a.habits.count()).toBe(10);
     expect(await a.logs.get([hb.id, TODAY])).toBeTruthy();
   });
 
@@ -138,7 +138,7 @@ describe('ซิงก์ข้ามเครื่อง', () => {
         return 'cancel';
       });
       expect(ok).toBe(false);
-      expect(asked).toEqual({ habits: 4, days: 1, diaries: 0 });
+      expect(asked).toEqual({ habits: 5, days: 1, diaries: 0 });
       expect(await snapshot(play)).toEqual(before);
       expect(r.rows.size).toBe(cloudBefore);
     }
@@ -153,7 +153,7 @@ describe('ซิงก์ข้ามเครื่อง', () => {
     {
       const { r, play } = await setup();
       await attachAccount(r, 'u1', play, async () => 'merge');
-      expect(await play.habits.count()).toBe(8);
+      expect(await play.habits.count()).toBe(10);
     }
   });
 
