@@ -405,7 +405,7 @@ function slipMessage(reason: SlipReason, detail?: string): string {
 }
 
 /** อัปโหลดสลิป → ตรวจอัตโนมัติ → เปิด Pro ทันที */
-function SlipForm() {
+function SlipForm({ renew = false }: { renew?: boolean }) {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -418,7 +418,10 @@ function SlipForm() {
     try {
       const r = await verifySlip(await prepareSlip(file));
       if (r.ok) {
-        setMsg({ kind: "ok", text: `ตรวจสลิปผ่านแล้ว เปิด Jigsawdays Pro ใช้ได้ถึง ${fmtDate(r.until)}` });
+        setMsg({
+          kind: "ok",
+          text: `ตรวจสลิปผ่านแล้ว ${renew ? "ต่ออายุ" : "เปิด"} Jigsawdays Pro ใช้ได้ถึง ${fmtDate(r.until)}`,
+        });
         setFile(null);
         if (inputRef.current) inputRef.current.value = "";
       } else {
@@ -449,7 +452,7 @@ function SlipForm() {
       />
       <button type="submit" className="primary-btn busy-btn" aria-busy={busy} disabled={!file || busy}>
         {busy && <span className="spinner" aria-hidden="true" />}
-        {busy ? "กำลังตรวจสลิป…" : "ส่งสลิป เปิด Pro"}
+        {busy ? "กำลังตรวจสลิป…" : renew ? "ส่งสลิป ต่ออายุ Pro" : "ส่งสลิป เปิด Pro"}
       </button>
       {msg && (
         <p className={`msg msg-${msg.kind}`} role="status">
@@ -1010,7 +1013,7 @@ export function AccountCard() {
                     ข้อมูลบนคลาวด์จะเก็บไว้อีก 1 เดือนแล้วลบ (ข้อมูลในเครื่องยังอยู่)
                   </p>
                   <PayInfo />
-                  <SlipForm />
+                  <SlipForm renew />
                   <details className="no-code">
                     <summary>มีรหัสจากทีมงาน? กรอกรหัส</summary>
                     <CodeForm />
@@ -1041,7 +1044,7 @@ export function AccountCard() {
                 วันที่เหลืออยู่ไม่หาย ระบบต่อให้อีก 1 ปีจากวันหมดอายุเดิม
               </p>
               <PayInfo />
-              <SlipForm />
+              <SlipForm renew />
             </details>
           )}
           {!s.isMember && (
@@ -1065,7 +1068,7 @@ export function AccountCard() {
               {PAY_ACCOUNT ? (
                 <>
                   <PayInfo />
-                  <SlipForm />
+                  <SlipForm renew={!!s.memberUntil} />
                   <details className="no-code">
                     <summary>มีรหัสจากทีมงานหรืองานบรรยาย? กรอกรหัส</summary>
                     <CodeForm />
