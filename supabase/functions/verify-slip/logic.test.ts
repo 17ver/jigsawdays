@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interpretSlipOk, slipTime } from './logic.ts';
+import { interpretSlipOk, pendingMinutes, slipTime } from './logic.ts';
 
 const rules = { plans: [{ amount: 250, days: 365 }], maxAgeDays: 3, now: new Date('2026-12-15T10:00:00Z') };
 const good = { transRef: '0123ABC', transDate: '20261215', transTime: '15:30:00', amount: 250 };
@@ -57,5 +57,14 @@ describe('interpretSlipOk', () => {
     expect(interpretSlipOk({ code: 1007 }, rules)).toMatchObject({ reason: 'not_slip' });
     expect(interpretSlipOk({ code: 1004 }, rules)).toMatchObject({ reason: 'config' });
     expect(interpretSlipOk(null, rules)).toMatchObject({ reason: 'config' });
+  });
+});
+
+
+describe('pendingMinutes', () => {
+  it('อ่านนาทีจากข้อความ SlipOK', () => {
+    expect(pendingMinutes('เนื่องจากเป็นสลิปจากธนาคารกรุงเทพ กรุณารอการตรวจสอบสลิปหลังการโอนประมาณ 8 นาที')).toBe(8);
+    expect(pendingMinutes(undefined)).toBe(5);
+    expect(pendingMinutes('รอ 99 นาที')).toBe(15);
   });
 });

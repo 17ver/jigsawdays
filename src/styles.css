@@ -2866,3 +2866,21 @@ body:has(.past-mode) {
 .pro-card .slip-form:has(input:focus-visible) .slip-pick {
   outline-color: var(--teal);
 }
+
+/* ได้รับสลิปแล้ว กำลังตรวจ (ธนาคารให้รอ ระบบหลังบ้านตรวจซ้ำเอง) */
+.slip-wait {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #e2f1f2;
+  color: var(--ink);
+}
+.slip-wait strong {
+  display: block;
+  font-family: var(--font-head);
+  font-size: 16px;
+  color: var(--water);
+}
+.slip-wait p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}

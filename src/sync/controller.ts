@@ -266,14 +266,37 @@ export async function redeemCode(code: string): Promise<string | null> {
 
 export type SlipReason =
   | 'not_slip' | 'amount' | 'receiver' | 'too_old' | 'pending' | 'unavailable'
-  | 'config' | 'used' | 'too_big' | 'signin' | 'network';
+  | 'config' | 'used' | 'too_big' | 'signin' | 'network' | 'queued';
+
+export interface SlipStatus {
+  status: 'waiting' | 'done' | 'failed';
+  reason: SlipReason | null;
+  member_until: string | null;
+}
+
+/** สถานะสลิปล่าสุดในคิวตรวจ (migration 012) null = ไม่มี / ยังไม่ได้รัน 012 */
+export async function mySlipStatus(): Promise<SlipStatus | null> {
+  if (!state.session) return null;
+  const { data, error } = await sb().rpc('my_slip_status');
+  if (error) return null;
+  const row = (Array.isArray(data) ? data[0] : data) as SlipStatus | undefined;
+  if (!row) return null;
+  if (row.status === 'done') {
+    void loadProfile()
+      .then(() => syncNow())
+      .catch(() => {});
+  }
+  return row;
+}
 
 /** ส่งสลิปให้ Edge Function `verify-slip` ตรวจกับ SlipOK → ผ่านแล้วได้ Pro ทันที คืนวันหมดอายุใหม่ */
-export async function verifySlip(file: Blob): Promise<{ ok: true; until: string } | { ok: false; reason: SlipReason; detail?: string }> {
+export async function verifySlip(
+  file: Blob,
+): Promise<{ ok: true; until: string } | { ok: false; reason: SlipReason; detail?: string; minutes?: number }> {
   const form = new FormData();
   form.append('slip', file, 'slip.jpg');
   const { data, error } = await sb().functions.invoke('verify-slip', { body: form });
-  let res = data as { ok?: boolean; until?: string; reason?: SlipReason; detail?: string } | null;
+  let res = data as { ok?: boolean; until?: string; reason?: SlipReason; detail?: string; minutes?: number } | null;
   if (error) {
     // ตอบกลับเป็น 4xx/5xx → อ่านเหตุผลจากเนื้อคำตอบ
     const ctx = (error as { context?: Response }).context;
@@ -285,7 +308,7 @@ export async function verifySlip(file: Blob): Promise<{ ok: true; until: string 
     void syncNow();
     return { ok: true, until: res.until };
   }
-  return { ok: false, reason: res?.reason ?? 'unavailable', detail: res?.detail };
+  return { ok: false, reason: res?.reason ?? 'unavailable', detail: res?.detail, minutes: res?.minutes };
 }
 
 export async function signOut() {
