@@ -502,21 +502,6 @@ button:disabled {
   white-space: nowrap;
 }
 
-.pledge {
-  background: var(--olive);
-  color: #fff;
-  border-radius: 14px;
-  padding: 12px 14px;
-  margin: 8px 0 12px;
-  display: flex;
-  flex-direction: column;
-}
-
-.pledge strong {
-  font-family: var(--font-head);
-  font-size: 18px;
-}
-
 .check-row {
   display: flex;
   gap: 10px;

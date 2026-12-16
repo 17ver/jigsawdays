@@ -1,6 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { db, META } from "../db/db";
+import { db } from "../db/db";
 import {
   accountStore,
   checkCode,
@@ -551,7 +551,6 @@ const STEPS = 4;
 
 /** สมัคร Jigsawdays Pro ทีละขั้น (หมอนัทขอ 2026-12-10): อ่านทีละหน้า กดถัดไปเรื่อย ๆ */
 function JoinForm() {
-  const identity = useLiveQuery(() => db.meta.get(META.identity), []);
   // จำขั้นไว้ เผื่อผู้ใช้สลับไปแอป LINE แล้วกลับมา
   const [step, setStepRaw] = useState<number>(
     () => Number(sessionStorage.getItem(STEP_KEY)) || 0,
@@ -560,7 +559,6 @@ function JoinForm() {
     sessionStorage.setItem(STEP_KEY, String(n));
     setStepRaw(n);
   };
-  const [committed, setCommitted] = useState(false);
   const [consent, setConsent] = useState(false);
   // เคยสมัคร Pro แล้ว (เช่น เพิ่งออกจากระบบ หรือเปลี่ยนเครื่อง) → เข้าสู่ระบบได้เลย ไม่ต้องเดินทุกขั้น
   const [returning, setReturning] = useState(() => {
@@ -576,8 +574,6 @@ function JoinForm() {
   }, []);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const idText =
-    typeof identity?.value === "string" ? identity.value : "ดูแลตัวเองทุกวัน";
 
   async function join() {
     setBusy(true);
@@ -848,19 +844,7 @@ function JoinForm() {
 
       {step === 3 && (
         <>
-          <h3 className="wizard-title">ตั้งใจและยินยอม</h3>
-          <div className="pledge">
-            <span className="identity-label">ฉันกำลังเป็นคนที่</span>
-            <strong>{idText}</strong>
-          </div>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={committed}
-              onChange={(e) => setCommitted(e.target.checked)}
-            />
-            <span>ฉันตั้งใจจะเป็นคนแบบนี้ และจะต่อจิ๊กซอว์ทุกวัน</span>
-          </label>
+          <h3 className="wizard-title">ยินยอมเก็บข้อมูล</h3>
           <label className="check-row">
             <input
               type="checkbox"
@@ -880,7 +864,7 @@ function JoinForm() {
           <button
             type="button"
             className="primary-btn"
-            disabled={!committed || !consent}
+            disabled={!consent}
             onClick={() => setStep(4)}
           >
             ถัดไป
