@@ -2815,3 +2815,43 @@ body:has(.past-mode) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* แถบแจ้งแอปรุ่นใหม่ (หมอนัทขอ 2026-12-16: ไม่รีโหลดเองกลางการใช้งาน) */
+.update-banner {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  z-index: 20;
+  width: min(420px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 16px;
+  background: var(--olive-dark);
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(38, 38, 26, 0.25);
+  font-family: var(--font-head);
+  font-weight: 600;
+}
+.update-banner span {
+  flex: 1;
+}
+.update-banner button {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+.update-later {
+  background: transparent;
+  color: #fff;
+  text-decoration: underline;
+}
+.update-now {
+  background: var(--gold);
+  color: var(--ink);
+}

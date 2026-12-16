@@ -15,11 +15,13 @@ import './press.css';
 import { App } from './App';
 import { requestPersistentStorage, seedIfNeeded } from './db/db';
 import { cloudEnabled } from './config';
+import { initAppUpdate } from './lib/appUpdate';
 
 async function start() {
   await seedIfNeeded();
   // ขอเก็บข้อมูลถาวร (ไม่รอผล เพื่อไม่ให้หน้าแรกช้า)
   void requestPersistentStorage();
+  initAppUpdate();
   // โหลดระบบบัญชี/ซิงก์แยกไฟล์ เฉพาะเมื่อเปิดใช้คลาวด์ (แอปหลักเบาลง)
   if (cloudEnabled()) void import('./sync/controller').then((m) => m.initAccount());
   createRoot(document.getElementById('root')!).render(
