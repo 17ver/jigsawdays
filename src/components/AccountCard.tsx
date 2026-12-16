@@ -1033,6 +1033,17 @@ export function AccountCard() {
               )}
             </div>
           )}
+          {/* ใช้ Pro อยู่และยังเหลือเกิน 30 วัน แต่โอนต่ออายุมาแล้ว (เช่น จ่ายก่อนแล้วค่อยล็อกอิน) ต้องมีที่ส่งสลิป (หมอนัทถาม 2026-12-16) */}
+          {PAY_ACCOUNT && s.isMember && s.memberUntil && daysLeft(s.memberUntil) > 30 && (
+            <details className="no-code">
+              <summary>โอนต่ออายุแล้ว? ส่งสลิปที่นี่</summary>
+              <p className="get-code-note">
+                วันที่เหลืออยู่ไม่หาย ระบบต่อให้อีก 1 ปีจากวันหมดอายุเดิม
+              </p>
+              <PayInfo />
+              <SlipForm />
+            </details>
+          )}
           {!s.isMember && (
             <>
               <h3 className="wizard-title">
