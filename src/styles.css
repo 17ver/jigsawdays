@@ -2884,3 +2884,39 @@ body:has(.past-mode) {
   margin: 4px 0 0;
   font-size: 14px;
 }
+
+/* ระบบตรวจสลิปขัดข้อง: ให้ส่งสลิปถึงทีมงานโดยตรง */
+.slip-down p {
+  margin: 0 0 4px;
+}
+.slip-down p:last-child {
+  margin-bottom: 0;
+}
+.slip-down a {
+  font-weight: 600;
+  color: inherit;
+  white-space: nowrap;
+}
+
+/* ป้ายธนาคารเล็ก ๆ หน้าเลขบัญชี */
+.pay-bank {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bank-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex: none;
+}
+.bank-scb {
+  background: #4e2e7f;
+  color: #fff;
+}

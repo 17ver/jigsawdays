@@ -16,6 +16,7 @@ import {
 } from "../sync/controller";
 import { prepareSlip } from "../lib/slipImage";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { CONTACT_EMAIL } from "./ContactFooter";
 import { cloudPurgeDate } from "../lib/pro";
 import { PRO_LOGIN_KEY } from "../sync/usePro";
 import { LEVEL2_PRICE_THB, LINE_OA_URL, PAY_ACCOUNT } from "../config";
@@ -367,7 +368,15 @@ function PayInfo() {
       <p className="pay-or">{acct.qr ? "หรือโอนเข้าบัญชี" : "โอนเข้าบัญชี"}</p>
       <dl>
         <dt>ธนาคาร</dt>
-        <dd>{acct.bank}</dd>
+        <dd className="pay-bank">
+          {/* ป้ายสีม่วงของ SCB (ทำเองแบบเรียบ ไม่ใช่โลโก้ทางการ) */}
+          {acct.bank.includes("SCB") && (
+            <span className="bank-badge bank-scb" aria-hidden="true">
+              SCB
+            </span>
+          )}
+          {acct.bank}
+        </dd>
         <dt>เลขบัญชี</dt>
         <dd className="pay-number">
           <span>{acct.number}</span>
@@ -378,6 +387,27 @@ function PayInfo() {
         <dt>ชื่อบัญชี</dt>
         <dd>{acct.name}</dd>
       </dl>
+    </div>
+  );
+}
+
+/** ระบบตรวจสลิปขัดข้อง (ไม่ใช่ปัญหาที่สลิป) → ให้ส่งสลิปถึงทีมงานโดยตรง (หมอนัท 2026-12-16) */
+const SLIP_DOWN: SlipReason[] = ["unavailable", "config", "network"];
+/** เหตุผลที่บอกลูกค้าได้ตรง ๆ (ที่เหลือถือว่าระบบขัดข้อง) */
+const SLIP_KNOWN: SlipReason[] = ["not_slip", "amount", "receiver", "too_old", "pending", "used", "too_big", "signin"];
+
+function SlipDown() {
+  return (
+    <div className="msg msg-err slip-down" role="alert">
+      <p>ขออภัยครับ ระบบตรวจสอบสลิปขัดข้อง</p>
+      <p>
+        คุณสามารถส่งสลิปโดยตรงได้ที่{" "}
+        <a href={LINE_OA_URL} target="_blank" rel="noopener">
+          LINE@ : @sappaya
+        </a>{" "}
+        หรือ <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+      </p>
+      <p>ขอบคุณครับ</p>
     </div>
   );
 }
@@ -411,10 +441,16 @@ const SLIP_POLL_MS = 20_000;
 function SlipForm({ renew = false }: { renew?: boolean }) {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ kind: "ok" | "err" | "down"; text: string } | null>(null);
   // ธนาคารยังให้รอ → ระบบหลังบ้านตรวจซ้ำเอง (หมอนัท 2026-12-16: การตรวจสลิปไม่ใช่หน้าที่ลูกค้า)
   const [queued, setQueued] = useState<number | null>(null); // นาทีโดยประมาณ
   const inputRef = useRef<HTMLInputElement>(null);
+  const showErr = (reason: SlipReason, detail?: string) =>
+    setMsg(
+      SLIP_DOWN.includes(reason) || !SLIP_KNOWN.includes(reason)
+        ? { kind: "down", text: "" }
+        : { kind: "err", text: slipMessage(reason, detail) },
+    );
   const okText = (until: string) =>
     `ตรวจสลิปผ่านแล้ว ${renew ? "ต่ออายุ" : "เปิด"} Jigsawdays Pro ใช้ได้ถึง ${fmtDate(until)}`;
 
@@ -437,7 +473,7 @@ function SlipForm({ renew = false }: { renew?: boolean }) {
         if (!st || st.status === "waiting") return;
         setQueued(null);
         if (st.status === "done" && st.member_until) setMsg({ kind: "ok", text: okText(st.member_until) });
-        else setMsg({ kind: "err", text: slipMessage(st.reason ?? "unavailable") });
+        else showErr(st.reason ?? "unavailable");
       });
     }, SLIP_POLL_MS);
     return () => clearInterval(t);
@@ -460,10 +496,10 @@ function SlipForm({ renew = false }: { renew?: boolean }) {
         setFile(null);
         if (inputRef.current) inputRef.current.value = "";
       } else {
-        setMsg({ kind: "err", text: slipMessage(r.reason, r.detail) });
+        showErr(r.reason, r.detail);
       }
     } catch {
-      setMsg({ kind: "err", text: slipMessage("network") });
+      showErr("network");
     } finally {
       setBusy(false);
     }
@@ -502,7 +538,8 @@ function SlipForm({ renew = false }: { renew?: boolean }) {
         {busy && <span className="spinner" aria-hidden="true" />}
         {busy ? "กำลังตรวจสลิป…" : renew ? "ส่งสลิป ต่ออายุ Pro" : "ส่งสลิป เปิด Pro"}
       </button>
-      {msg && (
+      {msg?.kind === "down" && <SlipDown />}
+      {msg && msg.kind !== "down" && (
         <p className={`msg msg-${msg.kind}`} role="status">
           {msg.text}
         </p>
