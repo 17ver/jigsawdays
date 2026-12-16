@@ -6,6 +6,7 @@ import { BackupPage } from './pages/BackupPage';
 import { HabitsPage } from './pages/HabitsPage';
 import { DiaryPage } from './pages/DiaryPage';
 import { cloudEnabled } from './config';
+import { UpdateBanner } from './components/UpdateBanner';
 
 // หน้าแอดมิน: jigsawdays.com/#admin (ไม่มีลิงก์ในแอป)
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
@@ -43,6 +44,7 @@ export function App() {
     return (
       <div className="app">
         <BackupPage onBack={() => setShowBackup(false)} />
+        <UpdateBanner />
       </div>
     );
   }
@@ -55,6 +57,7 @@ export function App() {
         {tab === 'diary' && <DiaryPage />}
         {tab === 'review' && <ReviewPage />}
       </main>
+      <UpdateBanner />
       <BottomNav tab={tab} onChange={setTab} />
     </div>
   );

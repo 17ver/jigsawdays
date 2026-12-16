@@ -9,7 +9,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // prompt: ไม่รีโหลดเองกลางการใช้งาน (หมอนัทเจอหน้าจอหายเองตอนอัปเดต 2026-12-16) ดู src/lib/appUpdate.ts
+      registerType: 'prompt',
       includeAssets: ['favicon.png', 'apple-touch-icon.png', 'logo-horizontal.png'],
       manifest: {
         name: 'Jigsawdays',
