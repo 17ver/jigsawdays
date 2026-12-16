@@ -11,6 +11,7 @@ import {
   signOut,
   syncNow,
   verifySlip,
+  mySlipStatus,
   type SlipReason,
 } from "../sync/controller";
 import { prepareSlip } from "../lib/slipImage";
@@ -405,11 +406,44 @@ function slipMessage(reason: SlipReason, detail?: string): string {
 }
 
 /** อัปโหลดสลิป → ตรวจอัตโนมัติ → เปิด Pro ทันที */
+const SLIP_POLL_MS = 20_000;
+
 function SlipForm({ renew = false }: { renew?: boolean }) {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  // ธนาคารยังให้รอ → ระบบหลังบ้านตรวจซ้ำเอง (หมอนัท 2026-12-16: การตรวจสลิปไม่ใช่หน้าที่ลูกค้า)
+  const [queued, setQueued] = useState<number | null>(null); // นาทีโดยประมาณ
   const inputRef = useRef<HTMLInputElement>(null);
+  const okText = (until: string) =>
+    `ตรวจสลิปผ่านแล้ว ${renew ? "ต่ออายุ" : "เปิด"} Jigsawdays Pro ใช้ได้ถึง ${fmtDate(until)}`;
+
+  // เปิดหน้ามาแล้วมีสลิปค้างตรวจอยู่ → บอกสถานะ
+  useEffect(() => {
+    let alive = true;
+    void mySlipStatus().then((st) => {
+      if (alive && st?.status === "waiting") setQueued(0);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // ระหว่างรอ: ถามสถานะเป็นระยะ ตรวจเสร็จแล้วบอกผล
+  useEffect(() => {
+    if (queued === null) return;
+    const t = setInterval(() => {
+      void mySlipStatus().then((st) => {
+        if (!st || st.status === "waiting") return;
+        setQueued(null);
+        if (st.status === "done" && st.member_until) setMsg({ kind: "ok", text: okText(st.member_until) });
+        else setMsg({ kind: "err", text: slipMessage(st.reason ?? "unavailable") });
+      });
+    }, SLIP_POLL_MS);
+    return () => clearInterval(t);
+    // okText ใช้แค่ค่า renew ที่ไม่เปลี่ยน
+  }, [queued]); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!file) return;
@@ -418,10 +452,11 @@ function SlipForm({ renew = false }: { renew?: boolean }) {
     try {
       const r = await verifySlip(await prepareSlip(file));
       if (r.ok) {
-        setMsg({
-          kind: "ok",
-          text: `ตรวจสลิปผ่านแล้ว ${renew ? "ต่ออายุ" : "เปิด"} Jigsawdays Pro ใช้ได้ถึง ${fmtDate(r.until)}`,
-        });
+        setMsg({ kind: "ok", text: okText(r.until) });
+        setFile(null);
+        if (inputRef.current) inputRef.current.value = "";
+      } else if (r.reason === "queued") {
+        setQueued(r.minutes ?? 5);
         setFile(null);
         if (inputRef.current) inputRef.current.value = "";
       } else {
@@ -433,6 +468,19 @@ function SlipForm({ renew = false }: { renew?: boolean }) {
       setBusy(false);
     }
   }
+
+  if (queued !== null) {
+    return (
+      <div className="slip-wait" role="status">
+        <strong>ได้รับสลิปแล้ว กำลังตรวจสอบ</strong>
+        <p>
+          ธนาคารนี้ต้องรอสักครู่ก่อนตรวจได้ ระบบจะ{renew ? "ต่ออายุ" : "เปิด"} Pro ให้อัตโนมัติ
+          {queued > 0 ? ` ภายในประมาณ ${queued + 2} นาที` : " ในอีกไม่กี่นาที"} ไม่ต้องส่งสลิปซ้ำ ใช้แอปต่อได้ตามปกติ
+        </p>
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={submit} className="slip-form">
       <label htmlFor="slip-file" className="slip-pick">

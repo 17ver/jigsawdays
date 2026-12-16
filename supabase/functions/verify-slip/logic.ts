@@ -25,6 +25,13 @@ interface SlipData {
   amount?: number | string;
 }
 
+/** สลิปบางธนาคาร (เช่น กรุงเทพ) ตรวจได้หลังโอนไปสักพัก: อ่านจำนวนนาทีจากข้อความ SlipOK (1010) */
+export function pendingMinutes(detail?: string): number {
+  const m = detail?.match(/(\d+)\s*นาที/);
+  const n = m ? Number(m[1]) : 5;
+  return Math.min(Math.max(n, 1), 15);
+}
+
 /** เวลาโอนเป็น ISO (UTC) จาก transTimestamp หรือ transDate+transTime เวลาไทย */
 export function slipTime(d: SlipData): string | null {
   if (d.transTimestamp && !Number.isNaN(Date.parse(d.transTimestamp))) {
