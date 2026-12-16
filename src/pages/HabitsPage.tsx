@@ -381,7 +381,7 @@ function PackPicker({ room, existing, today, onClose }: { room: number; existing
                     <span>
                       <strong>{t.name}</strong>
                       <span className="pack-sub">
-                        {has ? 'มีอยู่แล้ว' : `${t.cue} · หากไม่ไหว: ${t.miniVersion}`}
+                        {has ? 'มีอยู่แล้ว' : t.miniVersion ? `${t.cue} · หากไม่ไหว: ${t.miniVersion}` : t.cue}
                       </span>
                     </span>
                   </label>
