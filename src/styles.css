@@ -2582,3 +2582,106 @@ body:has(.past-mode) {
   background: var(--gold);
   color: #1f3d43;
 }
+
+/* ระบบสลิปอัตโนมัติ (หมอนัทเลือก 2026-12-15) */
+.pay-info {
+  margin: 4px 0 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid #cfe9ea;
+}
+.pay-amount {
+  font-family: var(--font-head);
+  font-size: 16px;
+  color: var(--olive);
+  margin-bottom: 8px;
+}
+.pay-amount strong {
+  font-size: 26px;
+}
+.pay-info dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  align-items: center;
+}
+.pay-info dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.pay-info dd {
+  margin: 0;
+  font-weight: 600;
+}
+.pay-number {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pay-number span {
+  font-family: var(--font-head);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+.pay-number .secondary-btn {
+  min-height: 44px;
+  padding: 0 14px;
+}
+.slip-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.slip-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 2px dashed var(--water);
+  border-radius: 14px;
+  color: var(--water);
+  font-weight: 600;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.slip-form:has(input:focus-visible) .slip-pick {
+  outline: 3px solid var(--water);
+  outline-offset: 2px;
+}
+.slip-pick-icon {
+  font-size: 22px;
+}
+.pay-qr {
+  margin: 4px 0 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.pay-qr img {
+  width: min(240px, 100%);
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.pay-qr figcaption {
+  font-size: 13px;
+  color: var(--muted);
+}
+.pay-qr .secondary-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16px;
+  text-decoration: none;
+}
+.pay-or {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}

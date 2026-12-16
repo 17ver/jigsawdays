@@ -214,6 +214,30 @@ export async function redeemCode(code: string): Promise<string | null> {
   return (data as string | null) ?? null;
 }
 
+export type SlipReason =
+  | 'not_slip' | 'amount' | 'receiver' | 'too_old' | 'pending' | 'unavailable'
+  | 'config' | 'used' | 'too_big' | 'signin' | 'network';
+
+/** ส่งสลิปให้ Edge Function `verify-slip` ตรวจกับ SlipOK → ผ่านแล้วได้ Pro ทันที คืนวันหมดอายุใหม่ */
+export async function verifySlip(file: Blob): Promise<{ ok: true; until: string } | { ok: false; reason: SlipReason; detail?: string }> {
+  const form = new FormData();
+  form.append('slip', file, 'slip.jpg');
+  const { data, error } = await sb().functions.invoke('verify-slip', { body: form });
+  let res = data as { ok?: boolean; until?: string; reason?: SlipReason; detail?: string } | null;
+  if (error) {
+    // ตอบกลับเป็น 4xx/5xx → อ่านเหตุผลจากเนื้อคำตอบ
+    const ctx = (error as { context?: Response }).context;
+    res = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null;
+    if (!res) return { ok: false, reason: 'network' };
+  }
+  if (res?.ok && res.until) {
+    await loadProfile();
+    void syncNow();
+    return { ok: true, until: res.until };
+  }
+  return { ok: false, reason: res?.reason ?? 'unavailable', detail: res?.detail };
+}
+
 export async function signOut() {
   const s = state.session;
   const remote = s && state.isMember ? makeRemote(sb(), s.user.id) : null;
