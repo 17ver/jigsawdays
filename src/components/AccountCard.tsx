@@ -14,6 +14,7 @@ import {
   type SlipReason,
 } from "../sync/controller";
 import { prepareSlip } from "../lib/slipImage";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { cloudPurgeDate } from "../lib/pro";
 import { PRO_LOGIN_KEY } from "../sync/usePro";
 import { LEVEL2_PRICE_THB, LINE_OA_URL, PAY_ACCOUNT } from "../config";
@@ -296,7 +297,44 @@ function GetCodeSteps() {
 function PayInfo() {
   const [copied, setCopied] = useState(false);
   const acct = PAY_ACCOUNT;
+  // เตรียมไฟล์รูป QR ไว้ก่อน ให้ navigator.share ถูกเรียกทันทีตอนกด (iOS ต้องการ user gesture)
+  // เดิมใช้ <a download> แต่ในแอปที่ติดตั้งบน iPhone จะเปิดรูปเต็มจอและไม่มีปุ่มย้อนกลับ (หมอนัทเจอ 2026-12-16)
+  const qrFile = useRef<File | null>(null);
+  useEffect(() => {
+    if (!acct?.qr) return;
+    let alive = true;
+    fetch(`./${acct.qr}`)
+      .then((r) => r.blob())
+      .then((b) => {
+        if (alive) qrFile.current = new File([b], "jigsawdays-promptpay-250.jpg", { type: b.type || "image/jpeg" });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [acct?.qr]);
   if (!acct) return null;
+  const saveQr = async () => {
+    const f = qrFile.current;
+    if (f && navigator.canShare?.({ files: [f] }) && navigator.share) {
+      try {
+        await navigator.share({ files: [f] });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+      }
+    }
+    // แชร์ไม่ได้ (เช่น คอม) → ดาวน์โหลดไฟล์ โดยไม่เปลี่ยนหน้า
+    const blob: Blob = f !== null ? f : await fetch(`./${acct.qr}`).then((r) => r.blob());
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "jigsawdays-promptpay-250.jpg";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(acct.number.replace(/[^0-9]/g, ""));
@@ -317,11 +355,12 @@ function PayInfo() {
           <figcaption>
             สแกนด้วยแอปธนาคาร ยอด {LEVEL2_PRICE_THB} บาทใส่ไว้ให้แล้ว
             <br />
-            ใช้มือถือเครื่องนี้จ่าย? บันทึกรูป QR แล้วเปิดในแอปธนาคาร
+            ใช้มือถือเครื่องนี้จ่าย? กด "บันทึกรูป QR" แล้วเลือก "บันทึกภาพ"
+            จากนั้นเปิดรูปในแอปธนาคาร
           </figcaption>
-          <a className="secondary-btn" href={`./${acct.qr}`} download="jigsawdays-promptpay-250.jpg">
+          <button type="button" className="secondary-btn" onClick={() => void saveQr()}>
             บันทึกรูป QR
-          </a>
+          </button>
         </figure>
       )}
       <p className="pay-or">หรือโอนเข้าบัญชี</p>
@@ -847,6 +886,7 @@ export function AccountCard() {
   const s = useSyncExternalStore(accountStore.subscribe, accountStore.get);
   const pending = useLiveQuery(() => db.outbox.count(), []);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   // กดแล้วต้องเห็นว่ากำลังทำงาน แม้ซิงก์จะเสร็จเร็วมาก (ค้างวงหมุนไว้อย่างน้อย ~0.7 วิ)
   const [pressing, setPressing] = useState(false);
   const [justSynced, setJustSynced] = useState(0);
@@ -1040,51 +1080,52 @@ export function AccountCard() {
               className="link-btn busy-btn"
               aria-busy={leaving === "signout"}
               disabled={leaving !== null}
-              onClick={() => void runLeave("signout", signOut)}
+              onClick={() => setConfirmSignOut(true)}
             >
               {leaving === "signout" && <span className="spinner" aria-hidden="true" />}
               {leaving === "signout" ? "กำลังออกจากระบบ…" : "ออกจากระบบ (ล้างข้อมูลในเครื่องนี้)"}
             </button>
-            {!confirmDelete ? (
-              <button
-                type="button"
-                className="link-btn danger"
-                onClick={() => setConfirmDelete(true)}
-              >
-                ลบข้อมูลของฉันบนคลาวด์
-              </button>
-            ) : (
-              <div
-                className="confirm"
-                role="alertdialog"
-                aria-labelledby="del-title"
-              >
-                <strong id="del-title">ลบข้อมูลทั้งหมดของคุณบนคลาวด์?</strong>
-                <p className="warn">
-                  ลบแล้วกู้คืนไม่ได้ ข้อมูลในเครื่องนี้ยังอยู่
-                </p>
-                <div className="confirm-actions">
-                  <button
-                    type="button"
-                    className="secondary-btn"
-                    onClick={() => setConfirmDelete(false)}
-                  >
-                    ยกเลิก
-                  </button>
-                  <button
-                    type="button"
-                    className="danger-btn busy-btn"
-                    aria-busy={leaving === "delete"}
-                    disabled={leaving !== null}
-                    onClick={() => void runLeave("delete", deleteCloudData)}
-                  >
-                    {leaving === "delete" && <span className="spinner" aria-hidden="true" />}
-                    {leaving === "delete" ? "กำลังลบ…" : "ลบเลย"}
-                  </button>
-                </div>
-              </div>
-            )}
+            <button
+              type="button"
+              className="link-btn danger"
+              disabled={leaving !== null}
+              onClick={() => setConfirmDelete(true)}
+            >
+              ลบข้อมูลของฉันบนคลาวด์
+            </button>
           </div>
+          <ConfirmDialog
+            open={confirmSignOut}
+            title="ออกจากระบบ และล้างข้อมูลในเครื่องนี้?"
+            confirmLabel="ออกจากระบบ"
+            busyLabel="กำลังออกจากระบบ…"
+            busy={leaving === "signout"}
+            onCancel={() => setConfirmSignOut(false)}
+            onConfirm={() => void runLeave("signout", signOut).then(() => setConfirmSignOut(false))}
+          >
+            {s.isMember ? (
+              <p>
+                นิสัย บันทึก และไดอารี่ในเครื่องนี้จะถูกลบ ข้อมูลบนคลาวด์ยังอยู่
+                เข้าสู่ระบบด้วย LINE อีกครั้งเพื่อดึงกลับมาได้
+              </p>
+            ) : (
+              <p className="warn">
+                ยังไม่ได้ใช้ Pro ข้อมูลไม่ได้ซิงก์ขึ้นคลาวด์ ออกจากระบบแล้วข้อมูลในเครื่องนี้จะหายถาวร
+                ควรแชร์ไฟล์สำรองเก็บไว้ก่อน
+              </p>
+            )}
+          </ConfirmDialog>
+          <ConfirmDialog
+            open={confirmDelete}
+            title="ลบข้อมูลทั้งหมดของคุณบนคลาวด์?"
+            confirmLabel="ลบเลย"
+            busyLabel="กำลังลบ…"
+            busy={leaving === "delete"}
+            onCancel={() => setConfirmDelete(false)}
+            onConfirm={() => void runLeave("delete", deleteCloudData).then(() => setConfirmDelete(false))}
+          >
+            <p className="warn">ลบแล้วกู้คืนไม่ได้ ข้อมูลในเครื่องนี้ยังอยู่</p>
+          </ConfirmDialog>
         </>
       )}
     </div>

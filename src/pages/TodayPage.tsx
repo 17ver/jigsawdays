@@ -26,6 +26,7 @@ import type { DayStatus, Habit, HabitLog } from '../lib/types';
 import type { ISODate } from '../lib/dates';
 import { useToday } from '../useToday';
 import { PRO_LOGIN_KEY, usePro, useSignedOut } from '../sync/usePro';
+import { ContactFooter } from '../components/ContactFooter';
 
 const STATUS_LABEL: Record<DayStatus, string> = {
   done: 'ทำแล้ว',
@@ -535,6 +536,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
           </div>
         )}
       </div>
+      <ContactFooter />
       {celebrate && <CelebrateCard key={celebrate.id} c={celebrate} onClose={() => setCelebrate(null)} />}
     </section>
   );

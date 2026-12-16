@@ -2723,4 +2723,93 @@ body:has(.past-mode) {
 }
 .code-next {
   margin-top: 4px;
+/* หน้าต่างยืนยันก่อนลบ/ล้างข้อมูล (หมอนัทขอ 2026-12-16) */
+.confirm-dialog {
+  width: min(360px, calc(100vw - 32px));
+  padding: 0;
+  border: none;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 18px 50px rgba(38, 38, 26, 0.28);
+}
+.confirm-dialog::backdrop {
+  background: rgba(38, 38, 26, 0.45);
+}
+.confirm-dialog-body {
+  padding: 22px 20px 18px;
+  text-align: center;
+}
+.confirm-dialog-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fdecea;
+  color: var(--red-text);
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 22px;
+}
+.confirm-dialog h2 {
+  margin: 10px 0 6px;
+  font-family: var(--font-head);
+  font-size: 19px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.confirm-dialog p {
+  margin: 6px 0;
+  font-size: 15px;
+}
+.confirm-dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+.confirm-dialog-actions button {
+  min-height: 48px;
+  width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .confirm-dialog[open] {
+    animation: confirm-pop 0.18s ease-out;
+  }
+  @keyframes confirm-pop {
+    from {
+      transform: scale(0.94);
+      opacity: 0;
+    }
+  }
+}
+
+/* ช่องทางติดต่อท้ายหน้า (หมอนัทขอ 2026-12-16) */
+.contact-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 8px;
+  margin: 28px 0 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+.contact-label {
+  flex-basis: 100%;
+  font-family: var(--font-head);
+  font-weight: 600;
+}
+.contact-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--water);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
