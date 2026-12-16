@@ -2897,3 +2897,26 @@ body:has(.past-mode) {
   color: inherit;
   white-space: nowrap;
 }
+
+/* ป้ายธนาคารเล็ก ๆ หน้าเลขบัญชี */
+.pay-bank {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bank-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex: none;
+}
+.bank-scb {
+  background: #4e2e7f;
+  color: #fff;
+}

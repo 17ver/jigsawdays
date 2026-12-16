@@ -368,7 +368,15 @@ function PayInfo() {
       <p className="pay-or">{acct.qr ? "หรือโอนเข้าบัญชี" : "โอนเข้าบัญชี"}</p>
       <dl>
         <dt>ธนาคาร</dt>
-        <dd>{acct.bank}</dd>
+        <dd className="pay-bank">
+          {/* ป้ายสีม่วงของ SCB (ทำเองแบบเรียบ ไม่ใช่โลโก้ทางการ) */}
+          {acct.bank.includes("SCB") && (
+            <span className="bank-badge bank-scb" aria-hidden="true">
+              SCB
+            </span>
+          )}
+          {acct.bank}
+        </dd>
         <dt>เลขบัญชี</dt>
         <dd className="pay-number">
           <span>{acct.number}</span>
