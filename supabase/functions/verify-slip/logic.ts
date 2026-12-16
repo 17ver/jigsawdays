@@ -14,7 +14,7 @@ export type SlipReason =
   | 'config'; // ตั้งค่าฝั่งเราผิด (คีย์/สาขา/แพ็กเกจ/โควตา) ผู้ใช้แก้เองไม่ได้
 
 export type SlipResult =
-  | { kind: 'ok'; transRef: string; amount: number; transAt: string | null; duplicate: boolean }
+  | { kind: 'ok'; transRef: string; amount: number; days: number; transAt: string | null; duplicate: boolean }
   | { kind: 'error'; reason: SlipReason; detail?: string };
 
 interface SlipData {
@@ -38,8 +38,14 @@ export function slipTime(d: SlipData): string | null {
   return Number.isNaN(ms) ? null : new Date(ms).toISOString();
 }
 
+/** ยอดที่รับ → จำนวนวัน Pro เช่น 250 → 365 (และแผนทดลองหลังบ้าน 30 → 30 ถ้าตั้ง secret ไว้) */
+export interface Plan {
+  amount: number;
+  days: number;
+}
+
 export interface Rules {
-  expectedAmount: number;
+  plans: Plan[];
   maxAgeDays: number;
   now: Date;
 }
@@ -48,15 +54,14 @@ function checkData(data: SlipData | undefined, rules: Rules, duplicate: boolean)
   const transRef = String(data?.transRef ?? '').trim();
   if (!transRef) return { kind: 'error', reason: 'not_slip' };
   const amount = Number(data?.amount);
-  if (!Number.isFinite(amount) || Math.abs(amount - rules.expectedAmount) > 0.001) {
-    return { kind: 'error', reason: 'amount' };
-  }
+  const plan = Number.isFinite(amount) ? rules.plans.find((p) => Math.abs(amount - p.amount) < 0.001) : undefined;
+  if (!plan) return { kind: 'error', reason: 'amount' };
   const transAt = slipTime(data ?? {});
   if (transAt) {
     const age = rules.now.getTime() - Date.parse(transAt);
     if (age > rules.maxAgeDays * 86_400_000) return { kind: 'error', reason: 'too_old' };
   }
-  return { kind: 'ok', transRef, amount, transAt, duplicate };
+  return { kind: 'ok', transRef, amount, days: plan.days, transAt, duplicate };
 }
 
 export function interpretSlipOk(body: unknown, rules: Rules): SlipResult {

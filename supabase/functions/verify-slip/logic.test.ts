@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { interpretSlipOk, slipTime } from './logic.ts';
 
-const rules = { expectedAmount: 250, maxAgeDays: 3, now: new Date('2026-12-15T10:00:00Z') };
+const rules = { plans: [{ amount: 250, days: 365 }], maxAgeDays: 3, now: new Date('2026-12-15T10:00:00Z') };
 const good = { transRef: '0123ABC', transDate: '20261215', transTime: '15:30:00', amount: 250 };
 
 describe('slipTime', () => {
@@ -22,6 +22,7 @@ describe('interpretSlipOk', () => {
       kind: 'ok',
       transRef: '0123ABC',
       amount: 250,
+      days: 365,
       transAt: '2026-12-15T08:30:00.000Z',
       duplicate: false,
     });
@@ -29,6 +30,11 @@ describe('interpretSlipOk', () => {
   it('ยอดไม่ใช่ 250 พอดี = ไม่ผ่าน แม้ SlipOK ตอบสำเร็จ', () => {
     expect(interpretSlipOk({ success: true, data: { ...good, amount: 300 } }, rules)).toMatchObject({ reason: 'amount' });
     expect(interpretSlipOk({ success: true, data: { ...good, amount: '250.00' } }, rules)).toMatchObject({ kind: 'ok' });
+  });
+  it('แผนทดลองหลังบ้าน 30 บาท = 30 วัน (เมื่อเปิดไว้)', () => {
+    const withTest = { ...rules, plans: [...rules.plans, { amount: 30, days: 30 }] };
+    expect(interpretSlipOk({ success: true, data: { ...good, amount: 30 } }, withTest)).toMatchObject({ kind: 'ok', days: 30 });
+    expect(interpretSlipOk({ success: true, data: { ...good, amount: 30 } }, rules)).toMatchObject({ reason: 'amount' });
   });
   it('สลิปเก่าเกิน 3 วัน = ไม่ผ่าน', () => {
     expect(interpretSlipOk({ success: true, data: { ...good, transDate: '20261211' } }, rules)).toMatchObject({

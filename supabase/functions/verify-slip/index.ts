@@ -2,6 +2,8 @@
 // คีย์ลับอยู่ใน Supabase → Edge Functions → Secrets เท่านั้น ห้ามใส่ในโค้ด (repo เป็นสาธารณะ)
 //   SLIPOK_API_KEY, SLIPOK_BRANCH_ID (จำเป็น)
 //   PRO_PRICE_THB (ไม่ใส่ = 250), SLIP_MAX_AGE_DAYS (ไม่ใส่ = 3), PRO_DAYS (ไม่ใส่ = 365)
+//   TEST_PRICE_THB + TEST_DAYS: แผนทดลองหลังบ้าน (หมอนัทขอ 2026-12-16 เช่น 30 บาท = 30 วัน) ไม่มีในหน้าแอป
+//     ลบ secret TEST_PRICE_THB ทิ้ง = ปิดแผนนี้
 // SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY ระบบใส่ให้เอง
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { interpretSlipOk } from './logic.ts';
@@ -50,13 +52,15 @@ Deno.serve(async (req) => {
   if (file.size > MAX_BYTES) return reply({ ok: false, reason: 'too_big' }, 400);
   if (file.type && !file.type.startsWith('image/')) return reply({ ok: false, reason: 'not_slip' }, 400);
 
-  const price = num('PRO_PRICE_THB', 250);
-  const days = Math.round(num('PRO_DAYS', 365));
+  const plans = [{ amount: num('PRO_PRICE_THB', 250), days: Math.round(num('PRO_DAYS', 365)) }];
+  const testPrice = num('TEST_PRICE_THB', 0);
+  if (testPrice > 0) plans.push({ amount: testPrice, days: Math.round(num('TEST_DAYS', 30)) });
 
   const body = new FormData();
   body.append('files', file, file.name || 'slip.jpg');
   body.append('log', 'true'); // ให้ SlipOK เช็กบัญชีผู้รับ + สลิปซ้ำ
-  body.append('amount', String(price));
+  // ส่งยอดให้ SlipOK เช็กด้วยเมื่อมีแผนเดียว ถ้ามีแผนทดลองด้วย เราเช็กยอดเอง (logic.ts)
+  if (plans.length === 1) body.append('amount', String(plans[0].amount));
 
   let json: unknown;
   try {
@@ -70,7 +74,7 @@ Deno.serve(async (req) => {
     return reply({ ok: false, reason: 'unavailable' }, 502);
   }
 
-  const r = interpretSlipOk(json, { expectedAmount: price, maxAgeDays: num('SLIP_MAX_AGE_DAYS', 3), now: new Date() });
+  const r = interpretSlipOk(json, { plans, maxAgeDays: num('SLIP_MAX_AGE_DAYS', 3), now: new Date() });
   if (r.kind === 'error') {
     if (r.reason === 'config') console.error('slipok', r.detail);
     return reply({ ok: false, reason: r.reason, detail: r.reason === 'pending' ? r.detail : undefined });
@@ -81,7 +85,7 @@ Deno.serve(async (req) => {
     p_trans_ref: r.transRef,
     p_amount: r.amount,
     p_trans_at: r.transAt,
-    p_days: days,
+    p_days: r.days,
   });
   if (error) {
     console.error('grant', error.message);
