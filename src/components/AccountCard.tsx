@@ -736,9 +736,9 @@ function JoinForm() {
           <button
             type="button"
             className="link-btn"
-            onClick={() => setStep(3)}
+            onClick={() => setWithCode(true)}
           >
-            มีรหัสจากทีมงานหรืองานบรรยาย? ข้ามขั้นนี้
+            มีรหัสจากทีมงานหรืองานบรรยาย? กรอกรหัสที่นี่
           </button>
         </>
       )}
