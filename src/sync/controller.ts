@@ -2,7 +2,15 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { cloudEnabled, LINE_PROVIDER, SUPABASE_ANON_KEY, SUPABASE_URL } from '../config';
 import { db, META, onLocalChange } from '../db/db';
-import { attachAccount, detachAccount, syncOnce, type Remote, type RemoteRow } from './engine';
+import {
+  attachAccount,
+  detachAccount,
+  syncOnce,
+  type LocalSummary,
+  type MergeChoice,
+  type Remote,
+  type RemoteRow,
+} from './engine';
 
 export type SyncPhase = 'idle' | 'syncing' | 'error' | 'offline';
 
@@ -18,6 +26,8 @@ export interface AccountState {
   phase: SyncPhase;
   lastSyncedAt: number | null;
   error: string | null;
+  /** ล็อกอินแล้ว ในเครื่องมีข้อมูลอื่นอยู่ → รอผู้ใช้เลือกว่าจะรวมไหม */
+  mergeAsk: LocalSummary | null;
 }
 
 let state: AccountState = {
@@ -31,6 +41,7 @@ let state: AccountState = {
   phase: 'idle',
   lastSyncedAt: null,
   error: null,
+  mergeAsk: null,
 };
 const listeners = new Set<() => void>();
 function set(patch: Partial<AccountState>) {
@@ -107,6 +118,22 @@ async function loadProfile() {
 
 let syncing: Promise<void> | null = null;
 let attached = false;
+let mergeAnswer: ((c: MergeChoice) => void) | null = null;
+
+function askMerge(local: LocalSummary): Promise<MergeChoice> {
+  return new Promise((resolve) => {
+    mergeAnswer = resolve;
+    set({ mergeAsk: local });
+  });
+}
+
+/** ผู้ใช้ตอบหน้าต่าง "รวมข้อมูลในเครื่องนี้ไหม" */
+export function answerMerge(choice: MergeChoice) {
+  const r = mergeAnswer;
+  mergeAnswer = null;
+  set({ mergeAsk: null });
+  r?.(choice);
+}
 
 /** ซิงก์เดี๋ยวนี้ (เฉพาะเมมเบอร์ที่ล็อกอินอยู่) */
 export async function syncNow(): Promise<void> {
@@ -129,7 +156,13 @@ export async function syncNow(): Promise<void> {
         attached = false;
       }
       if (!attached) {
-        await attachAccount(remote, state.session!.user.id);
+        const ok = await attachAccount(remote, state.session!.user.id, db, askMerge);
+        if (!ok) {
+          // ยกเลิก → ออกจากระบบ โดยไม่แตะข้อมูลในเครื่องและบนคลาวด์
+          await sb().auth.signOut();
+          set({ session: null, memberUntil: null, isMember: false, cloudPurgedAt: null, phase: 'idle' });
+          return;
+        }
         attached = true;
         if (purgedAt) await db.meta.put({ key: META.cloudPurgeSeen, value: purgedAt });
       } else {
