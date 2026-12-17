@@ -443,3 +443,29 @@ export async function adminListCodeUses(code: string): Promise<CodeUseRow[]> {
   if (error) throw error;
   return (data as CodeUseRow[] | null) ?? [];
 }
+
+/** แอดมิน: ตัวเลขภาพรวมแบบนับรวม ไม่มีข้อมูลรายคน (migration 014) */
+export interface AdminStats {
+  accounts: number;
+  accounts_7d: number;
+  accounts_30d: number;
+  pro_active: number;
+  pro_soon: number;
+  pro_expired: number;
+  seen_7d: number;
+  seen_30d: number;
+  slips_month: number;
+  slips_month_thb: number;
+  slips_all: number;
+  slips_all_thb: number;
+  slips_waiting: number;
+  trial_uses_30d: number;
+  team_codes_30d: number;
+}
+
+export async function adminStats(): Promise<AdminStats> {
+  const { data, error } = await sb().rpc('admin_stats', { p_token: needToken() });
+  if (error) throw error;
+  const row = ((data as Record<string, unknown>[] | null) ?? [])[0] ?? {};
+  return Object.fromEntries(Object.entries(row).map(([k, v]) => [k, Number(v) || 0])) as unknown as AdminStats;
+}

@@ -2988,3 +2988,36 @@ body:has(.past-mode) {
   border: 0;
   padding: 2px 0;
 }
+
+/* หน้าแอดมิน: ตัวเลขภาพรวม (migration 014) */
+.admin-stats-note {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: #555445;
+}
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.admin-stat {
+  border: 1px solid #b9dfe1;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.admin-stat-label {
+  font-family: var(--font-head);
+  font-size: 13px;
+  color: #1f4e57;
+}
+.admin-stat-value {
+  font-family: var(--font-head);
+  font-size: 26px;
+  font-weight: 700;
+  color: #26261a;
+  line-height: 1.2;
+}
+.admin-stat-sub {
+  font-size: 12px;
+  color: #555445;
+}
