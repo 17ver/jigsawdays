@@ -3097,6 +3097,18 @@ body:has(.past-mode) {
 .pro-card .slip-note a {
   color: var(--teal);
 }
+/* กล่องต่ออายุพื้นครีมในการ์ด Pro เข้ม: ตัวหนังสือเล็กต้องเข้ม อ่านชัด (หมอนัท 2026-12-17: "ตัวหนังสือไม่ชัด") */
+.pro-card .renew-box .slip-note,
+.pro-card .renew-box .no-code .get-code-note {
+  color: var(--muted, #555445);
+}
+.pro-card .renew-box .slip-note a,
+.pro-card .renew-box .link-btn {
+  color: var(--water, #347886);
+}
+.pro-card .renew-box .link-btn.danger {
+  color: var(--red-dark, #b3261e);
+}
 
 /* ---------- ติดตั้งแอปไว้บนหน้าจอ (หน้า Sync & Share) ---------- */
 .install-tabs {
