@@ -40,6 +40,57 @@ export function usePro(): ProStatus | null {
   return pro;
 }
 
+const PRO_UNTIL_KEY = 'jigsawdays.proUntil';
+
+export function rememberProUntil(until: string | null) {
+  try {
+    if (until) localStorage.setItem(PRO_UNTIL_KEY, until);
+    else localStorage.removeItem(PRO_UNTIL_KEY);
+  } catch {
+    /* ไม่มี localStorage ก็ไม่เป็นไร */
+  }
+}
+export function forgetProUntil() {
+  rememberProUntil(null);
+}
+function cachedPro(): boolean {
+  try {
+    const until = localStorage.getItem(PRO_UNTIL_KEY);
+    return !!until && until >= bangkokToday();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * ใช้ Pro อยู่ไหม สำหรับกำหนดจำนวนนิสัย (ฟรี 5/2, Pro 10/5)
+ * เริ่มจากค่าที่จำไว้ในเครื่อง จึงไม่กระพริบตอนเปิดหน้า และยังเป็น Pro ตอนออฟไลน์
+ * แล้วอัปเดตตามบัญชีเมื่อโหลดเสร็จ (หมดอายุ/ออกจากระบบ = กลับเป็นแบบฟรี)
+ */
+export function useProForLimits(): boolean {
+  const [pro, setPro] = useState(() => cloudEnabled() && cachedPro());
+  useEffect(() => {
+    if (!cloudEnabled()) return;
+    let unsub: (() => void) | undefined;
+    let alive = true;
+    void import('./controller').then(({ accountStore }) => {
+      if (!alive) return;
+      const read = () => {
+        const s = accountStore.get();
+        // ยังโหลดบัญชีไม่เสร็จ = ใช้ค่าที่จำไว้ก่อน
+        setPro(s.isMember || ((!s.ready || !!s.session) && cachedPro()));
+      };
+      read();
+      unsub = accountStore.subscribe(read);
+    });
+    return () => {
+      alive = false;
+      unsub?.();
+    };
+  }, []);
+  return pro;
+}
+
 /** true = เปิดระบบคลาวด์อยู่ แต่ยังไม่ได้เข้าสู่ระบบ (ใช้โชว์ปุ่มเข้าสู่ระบบเล็ก ๆ หน้าวันนี้) */
 export function useSignedOut(): boolean {
   const [out, setOut] = useState(false);

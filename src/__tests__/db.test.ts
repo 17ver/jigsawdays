@@ -93,6 +93,15 @@ describe('ตัวเลือกทบทวนรายสัปดาห์'
 });
 
 describe('สำรอง/กู้คืน', () => {
+  it('กู้คืนนิสัยทุกวัน 10 + รายสัปดาห์ 5 ได้ครบ ไม่ตัดทิ้ง (แม้เครื่องใหม่ยังไม่เป็น Pro)', async () => {
+    for (let i = 0; i < 10; i++) await saveHabit({ id: `d${i}`, name: `d${i}`, cue: '', miniVersion: '', startDate: TODAY, order: i }, db);
+    for (let i = 0; i < 5; i++) await saveHabit({ id: `w${i}`, name: `w${i}`, cue: '', miniVersion: '', startDate: TODAY, order: 10 + i, weeklyTarget: 3 }, db);
+    const json = JSON.stringify(buildBackup(await readAllData(db)));
+    const other = new JigsawDB(`test-restore-15-${n++}`);
+    await restoreBackup(parseBackup(json), other);
+    expect(await other.habits.count()).toBe(15);
+  });
+
   it('ส่งออกแล้วกู้คืนในเครื่องใหม่ได้ข้อมูลครบ', async () => {
     await seedIfNeeded(db, TODAY);
     const [h0] = await db.habits.orderBy('order').toArray();

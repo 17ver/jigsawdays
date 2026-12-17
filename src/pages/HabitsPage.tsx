@@ -4,7 +4,7 @@ import { addTemplateHabits, db, deleteHabit, HabitLimitError, META, moveHabit, n
 import { HABIT_PACKS, PACK_DISCLAIMER, type HabitPack } from '../lib/templates';
 import { Jigsaw } from '../components/Jigsaw';
 import { habitLimits, isWeekly, puzzleLayout, PRO_LIMITS, MAX_HABITS, MAX_WEEKLY_HABITS, MAX_WEEKLY_TARGET, MIN_WEEKLY_TARGET, OPTIONAL_FROM, type HabitLimits } from '../lib/rules';
-import { usePro } from '../sync/usePro';
+import { useProForLimits } from '../sync/usePro';
 import type { Habit } from '../lib/types';
 import { useToday } from '../useToday';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -560,8 +560,7 @@ export function HabitsPage() {
   const [showWeekly, setShowWeekly] = useState(false);
   const [showPacks, setShowPacks] = useState(false);
   const packButton = useRef<HTMLButtonElement>(null);
-  const pro = usePro();
-  const limits = habitLimits(pro !== null);
+  const limits = habitLimits(useProForLimits());
 
   if (!habits) return null;
   const daily = habits.filter((h) => !isWeekly(h));

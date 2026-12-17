@@ -2,6 +2,7 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { cloudEnabled, LINE_PROVIDER, SUPABASE_ANON_KEY, SUPABASE_URL } from '../config';
 import { db, META, onLocalChange } from '../db/db';
+import { forgetProUntil, rememberProUntil } from './usePro';
 import {
   attachAccount,
   detachAccount,
@@ -46,6 +47,8 @@ let state: AccountState = {
 const listeners = new Set<() => void>();
 function set(patch: Partial<AccountState>) {
   state = { ...state, ...patch };
+  // ออกจากระบบ = ลืมวันหมดอายุ Pro ที่จำไว้ (ใช้กำหนดจำนวนนิสัยตอนออฟไลน์)
+  if ('session' in patch && !patch.session) forgetProUntil();
   listeners.forEach((l) => l());
 }
 export const accountStore = {
@@ -113,6 +116,8 @@ async function loadProfile() {
   const data = res.data as { member_until?: string | null; cloud_purged_at?: string | null } | null;
   const until = data?.member_until ?? null;
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
+  // จำวันหมดอายุไว้ในเครื่อง เฉพาะตอนอ่านจากเซิร์ฟเวอร์ได้จริง (ออฟไลน์ = ใช้ค่าที่จำไว้)
+  if (!res.error) rememberProUntil(until);
   set({ memberUntil: until, isMember: !!until && until >= today, cloudPurgedAt: data?.cloud_purged_at ?? null });
 }
 
