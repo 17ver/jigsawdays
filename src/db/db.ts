@@ -56,6 +56,8 @@ export const META = {
   syncCursor: 'syncCursor',
   /** cloud_purged_at ล่าสุดที่เครื่องนี้ส่งข้อมูลขึ้นใหม่แล้ว (คลาวด์ถูกลบหลัง Pro หมดอายุเกิน 1 เดือน) */
   cloudPurgeSeen: 'cloudPurgeSeen',
+  /** รวมนิสัยชื่อซ้ำ (จากการรวมข้อมูลตอนล็อกอิน) ไปแล้วครั้งหนึ่ง */
+  dedupedHabits: 'dedupedHabits',
 } as const;
 
 export function logKey(habitId: string, date: ISODate) {
@@ -261,6 +263,45 @@ export async function deleteHabit(habitId: string, database: JigsawDB = db) {
     await database.habits.delete(habitId);
     await track(database, 'habits', habitId, 'delete');
   });
+}
+
+/**
+ * รวมนิสัยที่ชื่อซ้ำกัน (ชนิดเดียวกัน: ทุกวัน/รายสัปดาห์) ให้เหลืออันเดียว
+ * เกิดได้ตอนล็อกอินแล้วเลือก "รวมเข้าด้วยกัน" เพราะนิสัยตัวอย่างในเครื่องกับบนคลาวด์ชื่อเดียวกันแต่ id ต่างกัน
+ * เก็บอันที่เริ่มก่อน ย้ายบันทึกการติ๊กของอันที่ซ้ำมารวม (วันละ 1 ชิ้นเหมือนเดิม) แล้วลบอันที่ซ้ำ คืนจำนวนที่ลบ
+ */
+export async function mergeDuplicateHabits(database: JigsawDB = db): Promise<number> {
+  let removed = 0;
+  await database.transaction('rw', database.habits, database.logs, database.outbox, async () => {
+    const list = await database.habits.orderBy('order').toArray();
+    const keep = new Map<string, Habit>();
+    for (const h of list) {
+      const k = `${isWeekly(h) ? 'w' : 'd'}|${h.name.trim().replace(/\s+/g, ' ')}`;
+      const first = keep.get(k);
+      if (!first) {
+        keep.set(k, h);
+        continue;
+      }
+      const [winner, loser] = h.startDate < first.startDate ? [h, first] : [first, h];
+      keep.set(k, winner);
+      for (const l of await database.logs.where('habitId').equals(loser.id).toArray()) {
+        if (!(await database.logs.get([winner.id, l.date]))) {
+          await database.logs.put({ ...l, habitId: winner.id });
+          await track(database, 'logs', logKey(winner.id, l.date), 'put');
+        }
+        await database.logs.delete([l.habitId, l.date]);
+        await track(database, 'logs', logKey(l.habitId, l.date), 'delete');
+      }
+      if (loser.autoFromDiary && !winner.autoFromDiary) {
+        await database.habits.update(winner.id, { autoFromDiary: true });
+        await track(database, 'habits', winner.id, 'put');
+      }
+      await database.habits.delete(loser.id);
+      await track(database, 'habits', loser.id, 'delete');
+      removed++;
+    }
+  });
+  return removed;
 }
 
 /** เลื่อนลำดับนิสัยขึ้น (-1) หรือลง (+1) ภายในกลุ่มเดียวกัน */
