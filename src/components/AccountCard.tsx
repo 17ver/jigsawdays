@@ -4,6 +4,7 @@ import { db } from "../db/db";
 import {
   accountStore,
   checkCode,
+  loadProfile,
   deleteCloudData,
   PENDING_CODE_KEY,
   redeemCode,
@@ -17,7 +18,7 @@ import {
 import { prepareSlip } from "../lib/slipImage";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { CONTACT_EMAIL } from "./ContactFooter";
-import { cloudPurgeDate } from "../lib/pro";
+import { cloudPurgeDate, codeEffect, codeEffectText, TEAM_CODE_DAYS } from "../lib/pro";
 import { PRO_LOGIN_KEY } from "../sync/usePro";
 import { FREE_LIMITS, PRO_LIMITS } from "../lib/rules";
 import { LEVEL2_PRICE_THB, LINE_OA_URL, PAY_ACCOUNT } from "../config";
@@ -50,6 +51,16 @@ function addDaysFromToday(n: number): string {
     Date.UTC(bkk.getUTCFullYear(), bkk.getUTCMonth(), bkk.getUTCDate() + n),
   );
   return d.toISOString().slice(0, 10);
+}
+
+/** ข้อความหลังใช้รหัส: เทียบวันหมดอายุก่อน/หลัง ให้คนที่มี Pro อยู่แล้วรู้ว่าวันเพิ่มหรือไม่ (หมอนัทขอ 2026-12-17) */
+function redeemResultText(before: string | null, after: string): string {
+  const wasPro = !!before && daysLeft(before) > 0;
+  if (wasPro && before === after)
+    return `คุณเป็น Pro อยู่แล้ว เหลือ ${daysLeft(after)} วัน (ถึง ${fmtDate(after)}) รหัสนี้ไม่ได้เพิ่มวัน เพราะรหัสทดลองไม่บวกต่อ หรือบัญชีนี้เคยกรอกรหัสนี้แล้ว`;
+  if (wasPro)
+    return `ต่ออายุ Jigsawdays Pro แล้ว จาก ${daysLeft(before!)} วัน เป็น ${daysLeft(after)} วัน (ถึง ${fmtDate(after)})`;
+  return `เปิด Jigsawdays Pro แล้ว ใช้ได้อีก ${daysLeft(after)} วัน (ถึง ${fmtDate(after)})`;
 }
 
 /**
@@ -167,6 +178,11 @@ function CodeFirst({
           <span className="code-days-until">
             นับจากวันนี้ ใช้ได้ถึง {fmtDate(addDaysFromToday(result.days))}
           </span>
+          <span className="code-days-note">
+            {result.days >= TEAM_CODE_DAYS
+              ? `ถ้าบัญชี LINE นี้มี Pro อยู่แล้ว จะบวกเพิ่ม ${result.days} วันต่อจากวันที่เหลือ`
+              : `ถ้าบัญชี LINE นี้มี Pro อยู่แล้ว รหัสทดลองไม่บวกต่อ: เหลือน้อยกว่า ${result.days} วัน จะขยับเป็น ${result.days} วัน ถ้าเหลือมากกว่านั้นอยู่แล้ว จะเท่าเดิม`}
+          </span>
         </div>
       )}
       {result?.kind === "unknown" && (
@@ -231,14 +247,17 @@ function PendingCode() {
     pendingRedeeming = true;
     localStorage.removeItem(PENDING_CODE_KEY);
     sessionStorage.removeItem(PENDING_CODE_KEY);
-    redeemCode(code)
+    let before: string | null = null;
+    loadProfile()
+      .catch(() => undefined)
+      .then(() => {
+        before = accountStore.get().memberUntil;
+        return redeemCode(code);
+      })
       .then((until) =>
         setMsg(
           until
-            ? {
-                kind: "ok",
-                text: `เปิด Jigsawdays Pro แล้ว ใช้ได้อีก ${daysLeft(until)} วัน (ถึง ${fmtDate(until)})`,
-              }
+            ? { kind: "ok", text: redeemResultText(before, until) }
             : {
                 kind: "err",
                 text: `รหัส ${code} ใช้ไม่ได้ (ไม่ถูกต้อง ถูกใช้แล้ว หรือหมดเวลากรอก) ลองกรอกใหม่ด้านล่าง หรือทักทีมงานที่ LINE @sappaya`,
@@ -925,28 +944,54 @@ function JoinForm() {
 }
 
 function CodeForm() {
+  const memberUntil = useSyncExternalStore(
+    accountStore.subscribe,
+    () => accountStore.get().memberUntil,
+  );
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(
     null,
   );
+  // คนที่มี Pro อยู่: ตรวจรหัสก่อน บอกว่าวันจะเปลี่ยนอย่างไร แล้วค่อยกดใช้ (หมอนัทขอ 2026-12-17)
+  const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  async function redeem() {
+    const before = memberUntil;
+    const until = await redeemCode(code);
+    setPreview(null);
+    setMsg(
+      until
+        ? { kind: "ok", text: redeemResultText(before, until) }
+        : {
+            kind: "err",
+            text: "รหัสไม่ถูกต้อง ถูกใช้ไปแล้ว หรือหมดอายุ ลองตรวจอีกครั้ง หรือทักทีมงานที่ LINE @sappaya",
+          },
+    );
+    if (until) setCode("");
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMsg(null);
     try {
-      const until = await redeemCode(code);
-      setMsg(
-        until
-          ? {
-              kind: "ok",
-              text: `เปิด Jigsawdays Pro แล้ว ใช้ได้ถึง ${fmtDate(until)}`,
-            }
-          : {
-              kind: "err",
-              text: "รหัสไม่ถูกต้อง ถูกใช้ไปแล้ว หรือหมดอายุ ลองตรวจอีกครั้ง หรือทักทีมงานที่ LINE @sappaya",
-            },
-      );
+      const left = memberUntil ? daysLeft(memberUntil) : 0;
+      if (preview === null && left > 0) {
+        const days = await checkCode(code);
+        if (days === null) {
+          setMsg({
+            kind: "err",
+            text: "รหัสไม่ถูกต้อง ถูกใช้ไปแล้ว หรือหมดเวลากรอก ลองตรวจอีกครั้ง หรือทักทีมงานที่ LINE @sappaya",
+          });
+          return;
+        }
+        if (days !== "unknown") {
+          setPreview(codeEffectText(codeEffect(left, days)));
+          return;
+        }
+      }
+      await redeem();
     } catch {
       setMsg({ kind: "err", text: "ตรวจรหัสไม่สำเร็จ ลองใหม่อีกครั้ง" });
     } finally {
@@ -963,21 +1008,31 @@ function CodeForm() {
           id="member-code"
           className="text-input"
           value={code}
-          onChange={(e) => setCode(e.target.value)}
+          onChange={(e) => {
+            setCode(e.target.value);
+            setPreview(null);
+            setMsg(null);
+          }}
           placeholder="เช่น abcd-2345"
           autoComplete="off"
           autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
+          autoCorrect="off"
+          spellCheck={false}
         />
         <button
           type="submit"
           className="secondary-btn"
           disabled={!code.trim() || busy}
         >
-          ยืนยัน
+          {preview !== null ? "ใช้รหัสนี้" : "ยืนยัน"}
         </button>
       </div>
+      {preview !== null && (
+        <p className="msg msg-ok" role="status">
+          {preview}
+          {" "}กด "ใช้รหัสนี้" เพื่อยืนยัน
+        </p>
+      )}
       {msg && <p className={`msg msg-${msg.kind}`}>{msg.text}</p>}
     </form>
   );

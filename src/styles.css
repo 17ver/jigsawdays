@@ -2761,6 +2761,14 @@ body:has(.past-mode) {
   font-size: 14px;
   color: #5c4a1a;
 }
+.code-days-note {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(139, 87, 42, 0.35);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #5c4a1a;
+}
 .code-next {
   margin-top: 4px;
 }
