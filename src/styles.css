@@ -3261,3 +3261,12 @@ body:has(.past-mode) {
   line-height: 1;
   color: var(--olive);
 }
+
+/* หน้าแจ้งเมื่อแอปสะดุด (ErrorBoundary) — แทนจอว่าง */
+.recover-card {
+  margin-top: 30vh;
+  text-align: center;
+}
+.recover-card .primary-btn {
+  margin-top: 12px;
+}

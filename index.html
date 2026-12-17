@@ -13,7 +13,21 @@
     <meta name="description" content="บันทึกนิสัยทีละชิ้น ต่อเป็นจิ๊กซอว์ของตัวเอง — by Sappaya" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- แสดงเฉพาะเมื่อแอปไม่ขึ้นภายในไม่กี่วินาที (React จะแทนที่ทันทีเมื่อโหลดเสร็จ) — กันจอว่างหลังอัปเดต -->
+      <div class="boot-fallback">
+        <p>กำลังเปิด Jigsawdays…</p>
+        <p><a href="./">ถ้าค้างนาน แตะที่นี่เพื่อโหลดใหม่</a></p>
+        <p class="boot-note">ข้อมูลของคุณยังอยู่ครบในเครื่อง</p>
+      </div>
+    </div>
+    <style>
+      .boot-fallback { opacity: 0; animation: boot-show 0s linear 4s forwards; max-width: 420px; margin: 30vh auto 0; padding: 0 24px; text-align: center; font-family: system-ui, sans-serif; color: #4d4a24; font-size: 16px; line-height: 1.6; }
+      .boot-fallback a { color: #347886; display: inline-block; padding: 12px 0; }
+      .boot-fallback .boot-note { font-size: 14px; }
+      @keyframes boot-show { to { opacity: 1; } }
+    </style>
+    <script src="./boot-check.js"></script>
     <script type="module" src="/src/main.tsx"></script>
     <!-- Cloudflare Web Analytics: นับคนเข้าเว็บแบบไม่ใช้คุกกี้ ไม่ติดตามรายคน ไม่ส่งข้อมูลนิสัย/ไดอารี่ (หมอนัทอนุมัติ 2026-12-17) -->
     <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "dd926aa924b84b41b2b87fee93942c3d"}'></script>
