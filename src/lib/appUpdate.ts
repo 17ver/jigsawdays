@@ -36,10 +36,20 @@ export function initAppUpdate() {
       if (reg) setInterval(() => void reg.update(), CHECK_EVERY_MS);
     },
   });
+  // service worker รุ่นใหม่เข้ามาคุมหน้านี้ (เช่น ปิดแอปอีกหน้าต่างไปแล้ว) แต่หน้านี้ยังเป็นโค้ดรุ่นเก่า
+  // → ไม่รีโหลดกลางการใช้งาน แต่พอพับแอปแล้วกลับมาครั้งถัดไป โหลดรุ่นใหม่ให้เลย (กันไฟล์รุ่นเก่าหาย = หน้าว่าง)
+  let stale = false;
+  let hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) stale = true;
+    hadController = true;
+  });
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       hiddenAt = Date.now();
+    } else if (stale) {
+      window.location.reload();
     } else if (hiddenAt && Date.now() - hiddenAt > IDLE_MS) {
       if (ready) appUpdate.apply();
       else void navigator.serviceWorker.getRegistration().then((r) => r?.update());

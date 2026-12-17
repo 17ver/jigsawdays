@@ -3261,3 +3261,13 @@ body:has(.past-mode) {
   line-height: 1;
   color: var(--olive);
 }
+
+/* หน้าแจ้งเมื่อแอปเปิดไม่สำเร็จ (AppErrorBoundary) — ไม่ปล่อยหน้าว่าง */
+.app-error {
+  text-align: center;
+  padding-top: 25vh;
+}
+.app-error p {
+  margin: 12px 0 20px;
+  line-height: 1.7;
+}

@@ -17,6 +17,11 @@ import { requestPersistentStorage, seedIfNeeded } from './db/db';
 import { cloudEnabled } from './config';
 import { initAppUpdate } from './lib/appUpdate';
 import { initInstallPrompt } from './lib/install';
+import { initStaleAppGuard } from './lib/staleApp';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
+
+// ไฟล์แอปรุ่นเก่าหายหลังอัปเดต → โหลดรุ่นล่าสุดให้เอง ไม่ปล่อยหน้าว่าง (src/lib/staleApp.ts)
+initStaleAppGuard();
 
 // ดัก beforeinstallprompt ให้ทันก่อนเบราว์เซอร์ส่งมา (ส่งครั้งเดียวตอนโหลดหน้า)
 initInstallPrompt();
@@ -30,9 +35,13 @@ async function start() {
   if (cloudEnabled()) void import('./sync/controller').then((m) => m.initAccount());
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      <AppErrorBoundary>
+        <App />
+      </AppErrorBoundary>
     </StrictMode>,
   );
+  // โหลดไฟล์หน้า Sync & Share ไว้ล่วงหน้าตอนว่าง: ถ้าแอปอัปเดตระหว่างเปิดค้างไว้ หน้านี้ยังเปิดได้ (ไม่ต้องไปขอไฟล์รุ่นเก่าที่หายแล้ว)
+  setTimeout(() => void import('./components/AccountCard').catch(() => undefined), 4000);
 }
 
 void start();
