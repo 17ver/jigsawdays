@@ -107,7 +107,7 @@ function makeRemote(c: SupabaseClient, userId: string): Remote {
 
 const CONSENT_KEY = 'jigsawdays.pendingConsent';
 
-async function loadProfile() {
+export async function loadProfile() {
   const s = state.session;
   if (!s) return;
   let res = await sb().from('profiles').select('member_until, cloud_purged_at').eq('user_id', s.user.id).maybeSingle();
