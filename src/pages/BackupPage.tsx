@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { reloadLatestApp } from '../lib/reloadApp';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { db, META } from '../db/db';
-import { makeBackupFile, markBackedUp, readAllData, restoreBackup, shareOrDownload } from '../db/backup';
+import { makeBackupFile, markBackedUp, readAllData, restoreBackup, shareOrDownload, wipeLocalData } from '../db/backup';
 import { BackupError, parseBackup, type BackupFile } from '../lib/backup';
 import { cloudEnabled } from '../config';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -34,6 +34,10 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
   const [reloading, setReloading] = useState(false);
   const [pending, setPending] = useState<BackupFile | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // ลบข้อมูลทั้งหมดในเครื่อง (ไม่บังคับ ผู้ใช้กดเองเท่านั้น หมอนัท 2026-12-17)
+  const [wipeOpen, setWipeOpen] = useState(false);
+  const [wipeSignedIn, setWipeSignedIn] = useState(false);
+  const [wiping, setWiping] = useState(false);
 
   async function onShare() {
     if (!file) return;
@@ -73,6 +77,44 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
       setMsg({ kind: 'err', text: 'กู้คืนไม่สำเร็จ ข้อมูลเดิมยังอยู่ครบ ลองใหม่อีกครั้ง' });
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function openWipe() {
+    setMsg(null);
+    let signedIn = false;
+    if (cloudEnabled()) {
+      try {
+        const m = await import('../sync/controller');
+        signedIn = !!m.accountStore.get().session;
+      } catch {
+        /* โหลดระบบบัญชีไม่ได้ = ถือว่าไม่ได้ล็อกอิน */
+      }
+    }
+    setWipeSignedIn(signedIn);
+    setWipeOpen(true);
+  }
+
+  async function onConfirmWipe() {
+    setWiping(true);
+    try {
+      // ล็อกอินอยู่ → ออกจากระบบก่อน ข้อมูลบนคลาวด์ไม่ถูกลบ และการลบในเครื่องจะไม่ถูกส่งขึ้นคลาวด์
+      if (cloudEnabled()) {
+        const m = await import('../sync/controller');
+        await m.signOutBeforeLocalWipe();
+      }
+      await wipeLocalData();
+      try {
+        for (const k of Object.keys(localStorage)) if (k.startsWith('jigsawdays.')) localStorage.removeItem(k);
+      } catch {
+        /* ไม่มี localStorage ก็ไม่เป็นไร */
+      }
+      setWipeOpen(false);
+      setMsg({ kind: 'ok', text: 'ลบข้อมูลทั้งหมดในเครื่องนี้แล้ว เริ่มตั้งนิสัยใหม่ได้ที่แท็บ นิสัย' });
+    } catch {
+      setMsg({ kind: 'err', text: 'ลบไม่สำเร็จ ข้อมูลเดิมยังอยู่ครบ ลองใหม่อีกครั้ง' });
+    } finally {
+      setWiping(false);
     }
   }
 
@@ -170,6 +212,48 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
           {reloading ? 'กำลังโหลดรุ่นล่าสุด…' : 'โหลดแอปรุ่นล่าสุด'}
         </button>
       </div>
+
+      <div className="card">
+        <h2 className="card-title">ลบข้อมูลในเครื่องนี้</h2>
+        <p>
+          ปกติแอปไม่ลบข้อมูลของคุณเอง ถ้าต้องการล้างทุกอย่างในเครื่องนี้ (เช่น จะให้คนอื่นใช้เครื่องต่อ หรืออยากเริ่มใหม่)
+          กดปุ่มนี้ได้ ระบบจะถามยืนยันก่อนทุกครั้ง
+        </p>
+        <button type="button" className="danger-outline-btn" onClick={() => void openWipe()}>
+          ลบข้อมูลทั้งหมดในเครื่อง
+        </button>
+      </div>
+
+      <ConfirmDialog
+        open={wipeOpen}
+        title="ลบข้อมูลทั้งหมดในเครื่องนี้?"
+        confirmLabel="ลบทั้งหมด"
+        busyLabel="กำลังลบ…"
+        busy={wiping}
+        onCancel={() => setWipeOpen(false)}
+        onConfirm={() => void onConfirmWipe()}
+      >
+        {data && (
+          <p>
+            จะลบ {data.habits.length} นิสัย, {data.logs.length} บันทึกการทำ, {data.diaries.length} ไดอารี่
+            และข้อความตัวตน ออกจากเครื่องนี้
+          </p>
+        )}
+        <p className="warn">ลบแล้วกู้คืนไม่ได้ ถ้าไม่มีไฟล์สำรอง</p>
+        <div className="wipe-backup">
+          <p>แนะนำ: แชร์ไฟล์สำรองเก็บไว้ก่อน เผื่ออยากได้ข้อมูลคืน</p>
+          <button type="button" className="secondary-btn" onClick={() => void onShare()} disabled={!file || wiping}>
+            แชร์ไฟล์สำรองก่อน
+          </button>
+          <p className="hint">สำรองล่าสุด: {lastAt ? fmtDateTime(lastAt) : 'ยังไม่เคย'}</p>
+        </div>
+        {wipeSignedIn && (
+          <p>
+            คุณล็อกอิน LINE อยู่ ระบบจะออกจากระบบให้ด้วย ข้อมูลบนคลาวด์ไม่ถูกลบ ล็อกอินบัญชีเดิมอีกครั้งก็ดึงกลับมาได้
+            (ถ้าจะลบบนคลาวด์ด้วย ใช้ปุ่ม "ลบข้อมูลของฉันบนคลาวด์" ในส่วนบัญชี)
+          </p>
+        )}
+      </ConfirmDialog>
 
       {msg && (
         <p className={`msg msg-${msg.kind}`} role="status">
