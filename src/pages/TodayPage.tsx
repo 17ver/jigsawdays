@@ -79,7 +79,7 @@ function Banner({
     title = `อีก ${p.target - p.done} ครั้งจะได้ชิ้นทอง`;
     body = `“${h.name}” วันนี้ทำแบบสั้น ๆ ก็นับนะ${mini(h)}`;
   } else if (puzzle.total > 0 && puzzle.done === puzzle.total) {
-    title = 'ภาพวันนี้ครบแล้ว';
+    title = 'ภาพใหญ่วันนี้ครบแล้ว';
     body = 'ทุกชิ้นต่อกันสมบูรณ์ พรุ่งนี้มาต่อภาพใหม่กัน';
   } else if (puzzle.done === 0) {
     const h = daily[0] ?? active[0];
