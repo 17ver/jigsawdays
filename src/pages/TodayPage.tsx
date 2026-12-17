@@ -66,10 +66,9 @@ function Banner({
   let body: string;
   let gold = false;
   if (goldToday) {
-    const p = weekProgress(goldToday, index, ws, today);
     gold = true;
     title = 'ได้ชิ้นทอง!';
-    body = `“${goldToday.name}” ครบ ${p.target} ครั้งในสัปดาห์นี้แล้ว นี่แหละตัวตนของคนที่ทำจริง`;
+    body = `“${goldToday.name}” ครบเป้าสัปดาห์นี้แล้ว ได้ชิ้นทองไป 1 ชิ้น`;
   } else if (atRisk.length > 0) {
     const h = atRisk[0];
     title = 'พลาดไปวันเดียว ไม่เป็นไร';
