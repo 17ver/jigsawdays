@@ -36,10 +36,20 @@ export function initAppUpdate() {
       if (reg) setInterval(() => void reg.update(), CHECK_EVERY_MS);
     },
   });
+  // แอปเปิดค้างไว้หลายแท็บ/หลายหน้าต่าง แล้วอีกแท็บอัปเดตไปก่อน → แท็บนี้กลายเป็นรุ่นเก่าที่ไฟล์หายแล้ว
+  // (สาเหตุหนึ่งของจอว่าง หมอนัท 2026-12-17) → โหลดใหม่ตอนผู้ใช้สลับกลับมา ไม่ตัดกลางการใช้งาน
+  // ระหว่างนั้นถ้าต้องโหลดไฟล์ย่อยแล้วไม่เจอ recover.ts จะโหลดใหม่ให้เอง
+  let stale = false;
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) stale = true;
+  });
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       hiddenAt = Date.now();
+    } else if (stale) {
+      window.location.reload();
     } else if (hiddenAt && Date.now() - hiddenAt > IDLE_MS) {
       if (ready) appUpdate.apply();
       else void navigator.serviceWorker.getRegistration().then((r) => r?.update());

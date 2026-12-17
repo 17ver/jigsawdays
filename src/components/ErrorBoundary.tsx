@@ -1,0 +1,43 @@
+import { Component, type ReactNode } from 'react';
+import { reloadOnce } from '../lib/recover';
+
+// ถ้ามีอะไรพังระหว่างแสดงผล ไม่ปล่อยให้เป็นจอว่าง (หมอนัท 2026-12-17)
+// - ส่วนใหญ่เกิดหลังอัปเดตแอป → โหลดใหม่เองหนึ่งครั้ง ผู้ใช้ไม่ต้องทำอะไร
+// - ถ้าโหลดใหม่แล้วยังพัง → แสดงข้อความ + ปุ่มโหลดใหม่ และย้ำว่าข้อมูลไม่หาย
+type State = { failed: boolean; reloading: boolean };
+
+export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
+  state: State = { failed: false, reloading: false };
+
+  static getDerivedStateFromError(): Partial<State> {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error(error);
+    this.setState({ reloading: reloadOnce() });
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="app">
+        <main className="page">
+          <div className="card recover-card" role="alert">
+            {this.state.reloading ? (
+              <p className="card-title">กำลังโหลดแอปรุ่นล่าสุด…</p>
+            ) : (
+              <>
+                <p className="card-title">แอปสะดุดนิดหน่อย</p>
+                <p>แตะปุ่มด้านล่างเพื่อโหลดแอปใหม่ ข้อมูลนิสัยและไดอารี่ของคุณยังอยู่ครบในเครื่อง</p>
+                <button type="button" className="primary-btn" onClick={() => window.location.reload()}>
+                  โหลดแอปใหม่
+                </button>
+              </>
+            )}
+          </div>
+        </main>
+      </div>
+    );
+  }
+}
