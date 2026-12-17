@@ -2945,3 +2945,46 @@ body:has(.past-mode) {
     flex-wrap: wrap;
   }
 }
+
+/* แอดมิน: รายชื่อ Pro (migration 013) */
+.admin-member {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+}
+.admin-member-name {
+  font-family: var(--font-head);
+  font-size: 16px;
+}
+.admin-soon {
+  color: #8a5a00;
+  font-weight: 600;
+}
+.admin-note-btn,
+.admin-uses-btn {
+  align-self: flex-start;
+  min-height: 44px;
+  text-align: left;
+}
+.admin-note-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+.admin-note-edit .text-input {
+  flex: 1 1 100%;
+}
+.admin-uses {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  font-size: 13px;
+  color: #4a5a5c;
+}
+.admin-uses li {
+  display: list-item;
+  border: 0;
+  padding: 2px 0;
+}
