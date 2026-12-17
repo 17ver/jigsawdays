@@ -1,7 +1,7 @@
 # Supabase (ซิงก์ข้อมูลของเมมเบอร์)
 
 1. สร้างโปรเจกต์ที่ supabase.com (Region: Singapore)
-2. SQL Editor → รันไฟล์ใน `migrations/` ตามลำดับ (001 ถึง 011)
+2. SQL Editor → รันไฟล์ใน `migrations/` ตามลำดับ (001 ถึง 016)
 3. Authentication → Providers → New provider → **Auto-discovery (OIDC)**
    - Identifier: `custom:line` · Issuer: `https://access.line.me` · ใส่ Channel ID / Channel secret จาก LINE Login channel
    - เปิด "email optional" (LINE ไม่ส่งอีเมลถ้าไม่ได้ขอสิทธิ์)
@@ -58,3 +58,6 @@
 
 ## สำรองฐานข้อมูลอัตโนมัติ
 GitHub Actions สำรองแบบเข้ารหัสทุกสัปดาห์ เก็บ 4 ชุดล่าสุด ดูวิธีตั้งค่าและกู้คืนใน `docs/db-backup.md`
+
+## รหัส Pro ตัวเล็ก (migration 016) — หมอนัทขอ 2026-12-17
+รัน `016_lowercase_codes.sql` → รหัสที่สร้างใหม่ในหน้าแอดมินเป็นตัวเล็ก a–z + เลข 2–9 (ไม่มี i l o 0 1 ที่ดูสับสน) เช่น `abcd-2345`; กรอกรหัสได้ทั้งตัวเล็ก/ตัวใหญ่ มีช่องว่างหรือขีดก็ได้ รหัสตัวใหญ่ที่แจกไปแล้วยังใช้ได้ (ยังไม่รัน 016 = รหัสใหม่ยังเป็นตัวใหญ่ แต่กรอกตัวเล็กก็ใช้ได้อยู่แล้ว)
