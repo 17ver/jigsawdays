@@ -465,6 +465,13 @@ function Zone({
         {preview}
       </header>
 
+      {list.length > max && (
+        <p className="msg msg-err" role="alert">
+          ตอนนี้มีนิสัย{weekly ? 'รายสัปดาห์' : 'ทุกวัน'} {list.length} ข้อ เกิน {max} ข้อ (อาจมาจากการรวมข้อมูลตอนเข้าสู่ระบบ)
+          {weekly ? '' : ` ภาพจิ๊กซอว์ใช้แค่ ${max} ข้อแรก`} ลบข้อที่ไม่ใช้ออกให้เหลือไม่เกิน {max} ข้อ
+        </p>
+      )}
+
       {list.length === 0 && editing !== newKey && (
         <p className="zone-empty">
           {weekly ? 'เช่น ออกกำลังกายจริงจัง สัปดาห์ละ 3 ครั้ง วันที่ไม่ได้ทำคือวันพัก' : 'เช่น ดื่มน้ำ 1 แก้ว หลังตื่นนอน'}

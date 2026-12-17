@@ -488,6 +488,11 @@ button:disabled {
   color: #1f4e57;
 }
 
+.merge-dialog-note {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
 .msg-err {
   background: #fff0ee;
   color: var(--red-text);
