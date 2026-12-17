@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { addTemplateHabits, deleteHabit, mergeDuplicateHabits, HabitLimitError, JigsawDB, META, moveHabit, pressHabit, saveDiary, saveHabit, saveWeeklyTweak, seedIfNeeded, setIdentity } from '../db/db';
 import { readAllData, restoreBackup } from '../db/backup';
 import { BackupError, buildBackup, parseBackup } from '../lib/backup';
+import { FREE_LIMITS, PRO_LIMITS } from '../lib/rules';
 
 let db: JigsawDB;
 let n = 0;
@@ -141,21 +142,36 @@ describe('สำรอง/กู้คืน', () => {
 describe('จัดการนิสัย', () => {
   const mk = (i: number) => ({ id: `x${i}`, name: `n${i}`, cue: 'c', miniVersion: 'm', startDate: TODAY, order: i });
 
-  it('เพิ่มได้ถึง 9 นิสัย อันที่ 10 ถูกปฏิเสธ แต่แก้ของเดิมได้', async () => {
-    for (let i = 0; i < 9; i++) await saveHabit(mk(i), db);
-    await expect(saveHabit(mk(9), db)).rejects.toBeInstanceOf(HabitLimitError);
-    await saveHabit({ ...mk(0), name: 'แก้แล้ว' }, db);
+  it('Pro: เพิ่มได้ถึง 10 นิสัย อันที่ 11 ถูกปฏิเสธ แต่แก้ของเดิมได้', async () => {
+    for (let i = 0; i < 10; i++) await saveHabit(mk(i), db, PRO_LIMITS);
+    await expect(saveHabit(mk(10), db, PRO_LIMITS)).rejects.toBeInstanceOf(HabitLimitError);
+    await saveHabit({ ...mk(0), name: 'แก้แล้ว' }, db, PRO_LIMITS);
     expect((await db.habits.get('x0'))?.name).toBe('แก้แล้ว');
-    expect(await db.habits.count()).toBe(9);
+    expect(await db.habits.count()).toBe(10);
   });
 
-  it('นับแยกกลุ่ม: ทุกวันเต็ม 9 แล้วยังเพิ่มรายสัปดาห์ได้อีก 4', async () => {
-    for (let i = 0; i < 9; i++) await saveHabit(mk(i), db);
-    for (let i = 10; i < 14; i++) await saveHabit({ ...mk(i), weeklyTarget: 3 }, db);
-    await expect(saveHabit({ ...mk(14), weeklyTarget: 2 }, db)).rejects.toThrow(/รายสัปดาห์ตั้งได้สูงสุด 4/);
+  it('Pro นับแยกกลุ่ม: ทุกวันเต็ม 10 แล้วยังเพิ่มรายสัปดาห์ได้อีก 5', async () => {
+    for (let i = 0; i < 10; i++) await saveHabit(mk(i), db, PRO_LIMITS);
+    for (let i = 20; i < 25; i++) await saveHabit({ ...mk(i), weeklyTarget: 3 }, db, PRO_LIMITS);
+    await expect(saveHabit({ ...mk(25), weeklyTarget: 2 }, db, PRO_LIMITS)).rejects.toThrow(/รายสัปดาห์ตั้งได้สูงสุด 5/);
     // เปลี่ยนนิสัยทุกวันเป็นรายสัปดาห์ ไม่ได้เพราะกลุ่มรายสัปดาห์เต็ม
-    await expect(saveHabit({ ...mk(0), weeklyTarget: 3 }, db)).rejects.toBeInstanceOf(HabitLimitError);
-    expect(await db.habits.count()).toBe(13);
+    await expect(saveHabit({ ...mk(0), weeklyTarget: 3 }, db, PRO_LIMITS)).rejects.toBeInstanceOf(HabitLimitError);
+    expect(await db.habits.count()).toBe(15);
+  });
+
+  it('ฟรี: ทุกวัน 5 / รายสัปดาห์ 2', async () => {
+    for (let i = 0; i < 5; i++) await saveHabit(mk(i), db, FREE_LIMITS);
+    await expect(saveHabit(mk(5), db, FREE_LIMITS)).rejects.toThrow(/ทุกวันตั้งได้สูงสุด 5/);
+    for (let i = 20; i < 22; i++) await saveHabit({ ...mk(i), weeklyTarget: 3 }, db, FREE_LIMITS);
+    await expect(saveHabit({ ...mk(22), weeklyTarget: 2 }, db, FREE_LIMITS)).rejects.toThrow(/รายสัปดาห์ตั้งได้สูงสุด 2/);
+  });
+
+  it('ฟรีที่มีเกินอยู่แล้ว (เช่น Pro หมดอายุ): ของเดิมไม่หาย แก้ได้ แต่เพิ่มใหม่ไม่ได้', async () => {
+    for (let i = 0; i < 8; i++) await saveHabit(mk(i), db, PRO_LIMITS);
+    await saveHabit({ ...mk(3), name: 'แก้ได้' }, db, FREE_LIMITS);
+    expect((await db.habits.get('x3'))?.name).toBe('แก้ได้');
+    await expect(saveHabit(mk(8), db, FREE_LIMITS)).rejects.toBeInstanceOf(HabitLimitError);
+    expect(await db.habits.count()).toBe(8);
   });
 
   it('ลบนิสัยแล้วบันทึกการทำของนิสัยนั้นหายด้วย และส่งขึ้นซิงก์', async () => {
@@ -214,13 +230,13 @@ describe('ไฟล์สำรอง: เป้ารายสัปดาห�
 });
 
 describe('ชุดนิสัยแนะนำ', () => {
-  it('เพิ่มหลายข้อทีเดียว ข้ามชื่อซ้ำ ไม่เกิน 9 นิสัยทุกวัน และบันทึกลง outbox', async () => {
+  it('เพิ่มหลายข้อทีเดียว ข้ามชื่อซ้ำ ไม่เกินเพดานนิสัยทุกวัน และบันทึกลง outbox', async () => {
     await seedIfNeeded(db, TODAY); // ทุกวัน 3 + รายสัปดาห์ 2
     const items = Array.from({ length: 8 }, (_, i) => ({ name: `นิสัย ${i}`, cue: '', miniVersion: '' }));
-    const added = await addTemplateHabits([{ name: 'ยืดเส้น', cue: '', miniVersion: '' }, ...items], TODAY, db);
-    expect(added).toBe(6);
+    const added = await addTemplateHabits([{ name: 'ยืดเส้น', cue: '', miniVersion: '' }, ...items], TODAY, db, PRO_LIMITS);
+    expect(added).toBe(7);
     const daily = (await db.habits.toArray()).filter((h) => !h.weeklyTarget);
-    expect(daily).toHaveLength(9);
+    expect(daily).toHaveLength(10);
     expect(daily.filter((h) => h.name === 'ยืดเส้น')).toHaveLength(1);
     expect((await db.outbox.toArray()).filter((o) => o.tbl === 'habits').length).toBeGreaterThanOrEqual(5);
   });
@@ -246,5 +262,13 @@ describe('รวมนิสัยชื่อซ้ำ', () => {
       { habitId: 'old', date: '2026-12-11', kind: 'full' },
     ]);
     expect(await db.outbox.get(['habits', 'new'])).toMatchObject({ op: 'delete' });
+  });
+});
+
+describe('ชุดนิสัยแนะนำ แบบฟรี', () => {
+  it('เพิ่มได้ถึง 5 นิสัยทุกวัน', async () => {
+    await seedIfNeeded(db, TODAY); // ทุกวัน 3
+    const items = Array.from({ length: 5 }, (_, i) => ({ name: `นิสัย ${i}`, cue: '', miniVersion: '' }));
+    expect(await addTemplateHabits(items, TODAY, db, FREE_LIMITS)).toBe(2);
   });
 });

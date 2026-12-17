@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { todayISO, type ISODate } from '../lib/dates';
-import { isWeekly, maxForGroup, toggle } from '../lib/rules';
+import { isWeekly, maxForGroup, PRO_LIMITS, toggle, type HabitLimits } from '../lib/rules';
 import type { Diary, Habit, HabitLog, WeeklyReflection } from '../lib/types';
 
 export interface Meta {
@@ -204,15 +204,18 @@ export async function saveWeeklyTweak(weekStart: ISODate, chosenTweak?: string, 
   });
 }
 
-/** เพิ่มหรือแก้นิสัย — จำกัดแยกกลุ่ม: ทุกวันไม่เกิน 9, รายสัปดาห์ไม่เกิน 4 */
-export async function saveHabit(habit: Habit, database: JigsawDB = db) {
+/**
+ * เพิ่มหรือแก้นิสัย — จำกัดแยกกลุ่มตามแพ็กเกจ (limits: ฟรี 5/2, Pro 10/5)
+ * ตรวจเฉพาะตอนเพิ่มเข้ากลุ่ม แก้นิสัยเดิมได้เสมอแม้มีเกินอยู่แล้ว
+ */
+export async function saveHabit(habit: Habit, database: JigsawDB = db, limits: HabitLimits = PRO_LIMITS) {
   await database.transaction('rw', database.habits, database.outbox, async () => {
     const existing = await database.habits.get(habit.id);
     const joinsGroup = !existing || isWeekly(existing) !== isWeekly(habit);
     if (joinsGroup) {
       const all = await database.habits.toArray();
       const same = all.filter((h) => h.id !== habit.id && isWeekly(h) === isWeekly(habit)).length;
-      const max = maxForGroup(habit);
+      const max = maxForGroup(habit, limits);
       if (same >= max) {
         throw new HabitLimitError(`${isWeekly(habit) ? 'นิสัยรายสัปดาห์' : 'นิสัยทุกวัน'}ตั้งได้สูงสุด ${max} อย่าง`);
       }
@@ -224,18 +227,19 @@ export async function saveHabit(habit: Habit, database: JigsawDB = db) {
 
 /**
  * เพิ่มนิสัยทุกวันหลายข้อจากชุดนิสัยแนะนำ ใน transaction เดียว
- * เพิ่มเท่าที่ยังมีที่ว่าง (สูงสุด MAX_HABITS) และข้ามชื่อที่มีอยู่แล้ว คืนจำนวนที่เพิ่มได้
+ * เพิ่มเท่าที่ยังมีที่ว่าง (ตาม limits.daily) และข้ามชื่อที่มีอยู่แล้ว คืนจำนวนที่เพิ่มได้
  */
 export async function addTemplateHabits(
   items: { name: string; cue: string; miniVersion: string }[],
   startDate: string,
   database: JigsawDB = db,
+  limits: HabitLimits = PRO_LIMITS,
 ): Promise<number> {
   return database.transaction('rw', database.habits, database.outbox, async () => {
     const all = await database.habits.toArray();
     const daily = all.filter((h) => !isWeekly(h));
     const names = new Set(all.map((h) => h.name.trim()));
-    let room = maxForGroup({}) - daily.length;
+    let room = maxForGroup({}, limits) - daily.length;
     let order = all.length ? Math.max(...all.map((h) => h.order)) + 1 : 0;
     let added = 0;
     for (const t of items) {

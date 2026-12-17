@@ -199,15 +199,33 @@ export function habitsAtRiskOfMissingTwice(
   });
 }
 
-/** นิสัยทุกวันตั้งได้สูงสุด 9 อย่าง (ภาพวันนี้ใหญ่สุด 3×3) */
-export const MAX_HABITS = 9;
-/** นิสัยรายสัปดาห์ตั้งได้สูงสุด 4 อย่าง (หมอนัทกำหนด 2026-12-10) — นับแยกจากนิสัยทุกวัน */
-export const MAX_WEEKLY_HABITS = 4;
+/**
+ * จำนวนนิสัยสูงสุด แยกตามแพ็กเกจ (หมอนัทกำหนด 2026-12-17):
+ * Pro = ทุกวัน 10 / รายสัปดาห์ 5, ฟรี = ทุกวัน 5 / รายสัปดาห์ 2
+ * คนที่มีเกินอยู่แล้ว (ฟรี หรือ Pro หมดอายุ) ใช้ของเดิมต่อและติ๊กได้ตามปกติ แค่เพิ่มใหม่ไม่ได้ ไม่ลบ ไม่ซ่อน
+ */
+export interface HabitLimits {
+  daily: number;
+  weekly: number;
+}
+export const PRO_LIMITS: HabitLimits = { daily: 10, weekly: 5 };
+export const FREE_LIMITS: HabitLimits = { daily: 5, weekly: 2 };
+export function habitLimits(pro: boolean): HabitLimits {
+  return pro ? PRO_LIMITS : FREE_LIMITS;
+}
+
+/** เพดานสูงสุดของแอป (ภาพวันนี้ใหญ่สุด 10 ชิ้น) */
+export const MAX_HABITS = PRO_LIMITS.daily;
+/** นิสัยรายสัปดาห์สูงสุด — นับแยกจากนิสัยทุกวัน */
+export const MAX_WEEKLY_HABITS = PRO_LIMITS.weekly;
 
 /** จำนวนสูงสุดของกลุ่มที่นิสัยนี้อยู่ */
-export function maxForGroup(habit: Pick<Habit, 'weeklyTarget'>): number {
-  return isWeekly(habit) ? MAX_WEEKLY_HABITS : MAX_HABITS;
+export function maxForGroup(habit: Pick<Habit, 'weeklyTarget'>, limits: HabitLimits = PRO_LIMITS): number {
+  return isWeekly(habit) ? limits.weekly : limits.daily;
 }
+
+/** ช่องท้าย ๆ (ข้อ 8 ขึ้นไป) แสดงเป็นช่องเสริมจาง ๆ ให้รู้สึกว่าไม่ต้องใส่ให้ครบ */
+export const OPTIONAL_FROM = 8;
 
 /**
  * รูปภาพจิ๊กซอว์ของวันตามจำนวนชิ้น = จำนวนชิ้นในแต่ละแถว (บนลงล่าง)
@@ -224,6 +242,7 @@ const PUZZLE_LAYOUTS: Record<number, number[]> = {
   7: [2, 3, 2],
   8: [3, 2, 3],
   9: [3, 3, 3],
+  10: [3, 4, 3],
 };
 
 export function puzzleLayout(pieceCount: number): number[] {
@@ -255,7 +274,7 @@ export function weeklyHabitsNeedingToday(habits: Habit[], logs: HabitLog[], toda
 export type PuzzleSlot = 'done' | 'todo' | 'spare' | 'rest' | 'gold';
 
 /**
- * ภาพจิ๊กซอว์ของวัน — เฉพาะนิสัยทุกวัน นิสัยละ 1 ชิ้นตามลำดับ (สูงสุด 9)
+ * ภาพจิ๊กซอว์ของวัน — เฉพาะนิสัยทุกวัน นิสัยละ 1 ชิ้นตามลำดับ (สูงสุด 10)
  * นิสัยรายสัปดาห์แยกไปต่อภาพของสัปดาห์ (weeklyStrip) จึงไม่ทำให้ภาพวันนี้ไม่ครบ
  * ตัวหารของวันนี้ = จำนวนนิสัยทุกวัน; รูปภาพตาม puzzleLayout (ไม่มีช่องเกิน)
  */

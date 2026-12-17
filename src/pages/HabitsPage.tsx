@@ -3,7 +3,8 @@ import { useRef, useState, type FormEvent } from 'react';
 import { addTemplateHabits, db, deleteHabit, HabitLimitError, META, moveHabit, newId, saveHabit, setIdentity } from '../db/db';
 import { HABIT_PACKS, PACK_DISCLAIMER, type HabitPack } from '../lib/templates';
 import { Jigsaw } from '../components/Jigsaw';
-import { isWeekly, puzzleLayout, MAX_HABITS, MAX_WEEKLY_HABITS, MAX_WEEKLY_TARGET, MIN_WEEKLY_TARGET } from '../lib/rules';
+import { habitLimits, isWeekly, puzzleLayout, PRO_LIMITS, MAX_HABITS, MAX_WEEKLY_HABITS, MAX_WEEKLY_TARGET, MIN_WEEKLY_TARGET, OPTIONAL_FROM, type HabitLimits } from '../lib/rules';
+import { usePro } from '../sync/usePro';
 import type { Habit } from '../lib/types';
 import { useToday } from '../useToday';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -307,7 +308,19 @@ function HabitCard({
 type Editing = Habit | 'new-daily' | 'new-weekly' | null;
 
 /** เลือกชุดนิสัยแนะนำ (ฟรี ไม่ต้องสมัคร Pro): เลือกชุด → ติ๊กข้อที่อยากได้ → เพิ่มทีเดียว */
-function PackPicker({ room, existing, today, onClose }: { room: number; existing: Habit[]; today: string; onClose: () => void }) {
+function PackPicker({
+  room,
+  limits,
+  existing,
+  today,
+  onClose,
+}: {
+  room: number;
+  limits: HabitLimits;
+  existing: Habit[];
+  today: string;
+  onClose: () => void;
+}) {
   const [pack, setPack] = useState<HabitPack | null>(null);
   const [picked, setPicked] = useState<boolean[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
@@ -332,6 +345,8 @@ function PackPicker({ room, existing, today, onClose }: { room: number; existing
     const n = await addTemplateHabits(
       pack.habits.filter((_, i) => picked[i]),
       today,
+      undefined,
+      limits,
     );
     setMsg(`เพิ่มแล้ว ${n} นิสัย ไปติ๊กได้ที่หน้าวันนี้`);
     setPack(null);
@@ -390,7 +405,10 @@ function PackPicker({ room, existing, today, onClose }: { room: number; existing
             })}
           </ul>
           {room <= 0 ? (
-            <p className="msg msg-err">นิสัยทุกวันครบ {MAX_HABITS} ข้อแล้ว ลบหรือย้ายบางข้อก่อน</p>
+            <p className="msg msg-err">
+              นิสัยทุกวันครบ {limits.daily} ข้อแล้ว
+              {limits.daily < PRO_LIMITS.daily ? ` (สมาชิก Pro ตั้งได้ ${PRO_LIMITS.daily} ข้อ)` : ' ลบหรือย้ายบางข้อก่อน'}
+            </p>
           ) : (
             <button type="button" className="primary-btn" disabled={count === 0} onClick={() => void add()}>
               เพิ่ม {count} นิสัย
@@ -412,8 +430,10 @@ function Zone({
   save,
   today,
   onCancelNew,
+  limits,
 }: {
   onCancelNew?: () => void;
+  limits: HabitLimits;
   weekly: boolean;
   list: Habit[];
   editing: Editing;
@@ -421,8 +441,13 @@ function Zone({
   save: (d: Draft) => Promise<void>;
   today: string;
 }) {
-  const max = weekly ? MAX_WEEKLY_HABITS : MAX_HABITS;
+  const max = weekly ? limits.weekly : limits.daily;
+  const appMax = weekly ? MAX_WEEKLY_HABITS : MAX_HABITS;
   const full = list.length >= max;
+  // แพ็กเกจฟรีเต็มแล้ว แต่ Pro ยังเพิ่มได้
+  const proMore = full && max < appMax;
+  // ข้อที่จะเพิ่มต่อไปเป็นข้อ 8 ขึ้นไป = ช่องเสริม (กรอบเส้นประจาง ๆ ยังกดได้ตามปกติ)
+  const optionalSlot = !weekly && list.length + 1 >= OPTIONAL_FROM;
   const newKey = weekly ? 'new-weekly' : 'new-daily';
   const preview = weekly ? (
     <span className="zone-preview">
@@ -465,10 +490,10 @@ function Zone({
         {preview}
       </header>
 
-      {list.length > max && (
+      {list.length > appMax && (
         <p className="msg msg-err" role="alert">
-          ตอนนี้มีนิสัย{weekly ? 'รายสัปดาห์' : 'ทุกวัน'} {list.length} ข้อ เกิน {max} ข้อ (อาจมาจากการรวมข้อมูลตอนเข้าสู่ระบบ)
-          {weekly ? '' : ` ภาพจิ๊กซอว์ใช้แค่ ${max} ข้อแรก`} ลบข้อที่ไม่ใช้ออกให้เหลือไม่เกิน {max} ข้อ
+          ตอนนี้มีนิสัย{weekly ? 'รายสัปดาห์' : 'ทุกวัน'} {list.length} ข้อ เกิน {appMax} ข้อ (อาจมาจากการรวมข้อมูลตอนเข้าสู่ระบบ)
+          {weekly ? '' : ` ภาพจิ๊กซอว์ใช้แค่ ${appMax} ข้อแรก`} ลบข้อที่ไม่ใช้ออกให้เหลือไม่เกิน {appMax} ข้อ
         </p>
       )}
 
@@ -501,9 +526,27 @@ function Zone({
           }}
         />
       ) : (
-        <button type="button" className="zone-add" disabled={full} onClick={() => setEditing(newKey)}>
-          {full ? `ครบ ${max} ข้อแล้ว` : weekly ? '+ เพิ่มนิสัยรายสัปดาห์' : '+ เพิ่มนิสัยทุกวัน'}
-        </button>
+        <>
+          <button
+            type="button"
+            className={`zone-add${optionalSlot && !full ? ' zone-add-optional' : ''}`}
+            disabled={full}
+            onClick={() => setEditing(newKey)}
+          >
+            {full
+              ? `ครบ ${max} ข้อแล้ว`
+              : optionalSlot
+                ? `+ ข้อ ${list.length + 1} (ไม่บังคับ)`
+                : weekly
+                  ? '+ เพิ่มนิสัยรายสัปดาห์'
+                  : '+ เพิ่มนิสัยทุกวัน'}
+          </button>
+          {proMore && (
+            <p className="zone-pro-more">
+              แบบฟรีตั้งได้{weekly ? 'รายสัปดาห์' : 'ทุกวัน'} {max} ข้อ · สมาชิก Pro ตั้งได้ {appMax} ข้อ
+            </p>
+          )}
+        </>
       )}
     </section>
   );
@@ -517,6 +560,8 @@ export function HabitsPage() {
   const [showWeekly, setShowWeekly] = useState(false);
   const [showPacks, setShowPacks] = useState(false);
   const packButton = useRef<HTMLButtonElement>(null);
+  const pro = usePro();
+  const limits = habitLimits(pro !== null);
 
   if (!habits) return null;
   const daily = habits.filter((h) => !isWeekly(h));
@@ -543,7 +588,7 @@ export function HabitsPage() {
       bundle: d.bundle.trim() || undefined,
       startDate: d.startDate,
       weeklyTarget: d.weeklyTarget ?? undefined,
-    });
+    }, undefined, limits);
     setEditing(null);
   };
 
@@ -552,8 +597,8 @@ export function HabitsPage() {
       <header className="page-head">
         <div>
           <p className="page-date">
-            ทุกวัน {daily.length}/{MAX_HABITS}
-            {weekly.length > 0 && ` · รายสัปดาห์ ${weekly.length}/${MAX_WEEKLY_HABITS}`}
+            ทุกวัน {daily.length}/{limits.daily}
+            {weekly.length > 0 && ` · รายสัปดาห์ ${weekly.length}/${limits.weekly}`}
           </p>
           <h1>นิสัย</h1>
         </div>
@@ -561,12 +606,17 @@ export function HabitsPage() {
 
       <HabitIdentity />
 
-      <p className="field-hint center habits-tip">เริ่มน้อย ๆ แล้วค่อยเพิ่ม ทำได้สม่ำเสมอสำคัญกว่าทำได้เยอะ</p>
+      <p className="field-hint center habits-tip">
+        เริ่มน้อย ๆ แล้วค่อยเพิ่ม ทำได้สม่ำเสมอสำคัญกว่าทำได้เยอะ
+        <br />
+        <strong>ทำครบทุกข้อในวันนั้น ได้จิ๊กซอว์เต็มภาพ ไม่ว่าจะมีกี่ข้อ</strong>
+      </p>
 
-      <Zone weekly={false} list={daily} editing={editing} setEditing={setEditing} save={save} today={today} />
+      <Zone weekly={false} limits={limits} list={daily} editing={editing} setEditing={setEditing} save={save} today={today} />
       {weekly.length > 0 || showWeekly || editing === 'new-weekly' ? (
         <Zone
           weekly
+          limits={limits}
           list={weekly}
           editing={editing}
           setEditing={setEditing}
@@ -604,7 +654,8 @@ export function HabitsPage() {
         <div id="habit-packs" hidden={!showPacks}>
           {showPacks && (
             <PackPicker
-              room={MAX_HABITS - daily.length}
+              room={limits.daily - daily.length}
+              limits={limits}
               existing={habits}
               today={today}
               onClose={() => {
