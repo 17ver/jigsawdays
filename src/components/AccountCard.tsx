@@ -128,9 +128,11 @@ function CodeFirst({
               setCode(e.target.value);
               setResult(null);
             }}
-            placeholder="เช่น ABCD-EFGH"
+            placeholder="เช่น abcd-2345"
             autoComplete="off"
-            autoCapitalize="characters"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
           />
           <button
             type="submit"
@@ -963,7 +965,9 @@ function CodeForm() {
           value={code}
           onChange={(e) => setCode(e.target.value)}
           autoComplete="off"
-          autoCapitalize="characters"
+          autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
         />
         <button
           type="submit"
