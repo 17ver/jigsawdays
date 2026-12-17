@@ -2900,3 +2900,48 @@ body:has(.past-mode) {
   border-radius: 8px;
   flex: none;
 }
+
+/* กล่องต่ออายุพื้นครีมในการ์ด Pro เข้ม: ลิงก์/ช่องเลือกสลิปใช้สีน้ำเข้ม อ่านง่าย (หมอนัท 2026-12-17) */
+.pro-card .renew-box .no-code summary {
+  color: var(--water, #347886);
+}
+.pro-card .renew-box .slip-pick {
+  border-color: var(--water, #347886);
+  color: var(--water, #347886);
+}
+.pro-card .renew-box .slip-form:has(input:focus-visible) .slip-pick {
+  outline-color: var(--water, #347886);
+}
+/* เลขบัญชีกับปุ่มคัดลอกอยู่บรรทัดเดียวกัน แม้กล่องแคบ */
+.pay-number {
+  flex-wrap: nowrap;
+}
+.pay-number span {
+  white-space: nowrap;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+}
+.pay-number .secondary-btn {
+  flex: none;
+  padding: 0 12px;
+}
+@media (max-width: 380px) {
+  .pay-number span {
+    font-size: 15px;
+    letter-spacing: 0;
+  }
+  .pay-number .secondary-btn {
+    padding: 0 10px;
+  }
+  .renew-box,
+  .pay-info {
+    padding: 10px;
+  }
+  .pay-info dl {
+    column-gap: 8px;
+  }
+  /* จอแคบมาก (ต่ำกว่า ~350px) ให้ปุ่มลงบรรทัดใหม่แทนการล้นกล่อง */
+  .pay-number {
+    flex-wrap: wrap;
+  }
+}
