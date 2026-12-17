@@ -400,3 +400,46 @@ export async function adminListCodes(): Promise<PassCodeRow[]> {
   if (error) throw error;
   return (data as PassCodeRow[] | null) ?? [];
 }
+
+/** แอดมิน: รายชื่อ Pro คนละแถว (migration 013) */
+export interface MemberRow {
+  user_id: string;
+  display_name: string | null;
+  member_until: string | null;
+  created_at: string;
+  last_seen_at: string | null;
+  admin_note: string | null;
+  slip_count: number;
+  slip_total: number;
+  team_codes: number;
+  trial_codes: number;
+  /** ได้วัน Pro ครั้งล่าสุดจากทางไหน */
+  source_latest: 'slip' | 'team' | 'trial' | null;
+  source_latest_at: string | null;
+  /** หมายเหตุของรหัสที่ใช้ครั้งล่าสุด (ถ้ามาจากรหัส) */
+  source_note: string | null;
+}
+
+export async function adminListMembers(): Promise<MemberRow[]> {
+  const { data, error } = await sb().rpc('admin_list_members', { p_token: needToken() });
+  if (error) throw error;
+  return ((data as MemberRow[] | null) ?? []).map((r) => ({ ...r, slip_total: Number(r.slip_total) }));
+}
+
+export async function adminSetMemberNote(userId: string, note: string): Promise<void> {
+  const { error } = await sb().rpc('admin_set_member_note', { p_token: needToken(), p_user: userId, p_note: note });
+  if (error) throw error;
+}
+
+export interface CodeUseRow {
+  display_name: string | null;
+  used_at: string;
+  member_until: string | null;
+}
+
+/** แอดมิน: ใครกรอกรหัสงานบรรยาย (รหัสใช้ร่วม) นี้บ้าง */
+export async function adminListCodeUses(code: string): Promise<CodeUseRow[]> {
+  const { data, error } = await sb().rpc('admin_list_code_uses', { p_token: needToken(), p_code: code });
+  if (error) throw error;
+  return (data as CodeUseRow[] | null) ?? [];
+}

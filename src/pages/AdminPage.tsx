@@ -1,12 +1,15 @@
 // หน้าแอดมิน jigsawdays.com/#admin: เข้าด้วยชื่อผู้ใช้+รหัสผ่าน (ตรวจที่เซิร์ฟเวอร์) แล้วสร้างและดูรหัส Jigsawdays Pro
 import { useEffect, useState } from "react";
 import { LEVEL2_PRICE_THB } from "../config";
+import { AdminMembers } from "../components/AdminMembers";
 import {
+  adminListCodeUses,
   adminListCodes,
   adminLogin,
   adminLogout,
   adminMakeCodes,
   adminToken,
+  type CodeUseRow,
   type PassCodeRow,
 } from "../sync/controller";
 
@@ -137,6 +140,21 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     }
   };
 
+  // รายชื่อคนที่กรอกรหัสงานบรรยาย (กดดูทีละรหัส, migration 013)
+  const [uses, setUses] = useState<Record<string, CodeUseRow[] | "loading" | "error">>({});
+  const toggleUses = async (code: string) => {
+    if (uses[code] && uses[code] !== "error") {
+      setUses(({ [code]: _, ...rest }) => rest);
+      return;
+    }
+    setUses((u) => ({ ...u, [code]: "loading" }));
+    try {
+      const list = await adminListCodeUses(code);
+      setUses((u) => ({ ...u, [code]: list }));
+    } catch {
+      setUses((u) => ({ ...u, [code]: "error" }));
+    }
+  };
   const doCopy = async (key: string, text: string) => {
     if (await copy(text)) {
       setCopied(key);
@@ -167,7 +185,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
         <button type="button" className="back-btn" onClick={onBack}>
           ← กลับ
         </button>
-        <h1>แอดมิน: รหัส Pro</h1>
+        <h1>แอดมิน: Pro</h1>
       </header>
 
       {!authed ? (
@@ -338,6 +356,8 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
             ))}
           </div>
 
+          <AdminMembers />
+
           <div className="card admin-card">
             <h2 className="card-title">รหัสทั้งหมด</h2>
             <div className="admin-kind" role="tablist">
@@ -389,6 +409,32 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
                             {fmt(r.redeem_until ?? null)}
                           </span>
                         )}
+                        {r.shared && (r.uses ?? 0) > 0 && (
+                          <button
+                            type="button"
+                            className="link-btn admin-uses-btn"
+                            aria-expanded={Array.isArray(uses[r.code])}
+                            onClick={() => void toggleUses(r.code)}
+                          >
+                            {Array.isArray(uses[r.code]) ? "ซ่อนรายชื่อ" : `ดูรายชื่อ ${r.uses} คน`}
+                          </button>
+                        )}
+                        {uses[r.code] === "loading" && <span className="admin-meta">กำลังโหลด…</span>}
+                        {uses[r.code] === "error" && (
+                          <span className="admin-meta">
+                            โหลดรายชื่อไม่สำเร็จ (ต้องรัน migration 013 ก่อน)
+                          </span>
+                        )}
+                        {Array.isArray(uses[r.code]) && (
+                          <ol className="admin-uses">
+                            {(uses[r.code] as CodeUseRow[]).map((u, i) => (
+                              <li key={i}>
+                                {u.display_name ?? "ไม่ทราบชื่อ"} · กรอก {fmt(u.used_at)}
+                                {u.member_until ? ` · Pro ถึง ${fmt(u.member_until)}` : ""}
+                              </li>
+                            ))}
+                          </ol>
+                        )}
                         {r.used_at && (
                           <span className="admin-meta">
                             ใช้โดย {r.used_by_name ?? "ไม่ทราบชื่อ"} เมื่อ{" "}
@@ -429,7 +475,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
             )}
           </div>
           <p className="privacy-note">
-            🔒 หน้านี้เห็นแค่รหัสและชื่อ LINE ไม่เห็นนิสัยหรือไดอารี่ของใคร
+            🔒 หน้านี้เห็นแค่รหัส ชื่อ LINE และวันที่ ไม่เห็นนิสัยหรือไดอารี่ของใคร
           </p>
           <button
             type="button"

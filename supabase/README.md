@@ -46,6 +46,7 @@
    - แผนทดลองหลังบ้าน (หมอนัทขอ 2026-12-16): `TEST_PRICE_THB` = 30 + `TEST_DAYS` = 30 → โอน 30 บาทได้ 30 วัน ไม่มีในหน้าแอป; ลบ `TEST_PRICE_THB` ทิ้ง = ปิด
 5. บัญชีรับโอน (SCB) ใส่ไว้ใน `src/config.ts` แล้ว (ไม่มี QR: หมอนัทไม่ให้โชว์เบอร์ 2026-12-16) → เปลี่ยน `SLIP_CHECK_LIVE` เป็น `true` แอปจึงจะเปลี่ยนจาก "ขอรหัสทาง LINE" เป็น "อัปโหลดสลิป" (บัญชีใน SlipOK ต้องเป็นบัญชีเดียวกับที่พร้อมเพย์ผูกไว้)
 6. **คิวตรวจสลิป (migration 012)**: รัน `012_slip_queue.sql` (เปิด pg_net + cron ทุก 2 นาที) แล้ว deploy `verify-slip` ใหม่ สลิปธนาคารที่ต้องรอ (SlipOK 1010) จะเข้าคิว แล้วระบบตรวจซ้ำเองสูงสุด 8 ครั้ง ผ่านแล้วเปิด/ต่อ Pro และลบรูปทันที
+7. **รายชื่อ Pro ในหน้าแอดมิน (migration 013)**: รัน `013_admin_members.sql` เพิ่ม `profiles.last_seen_at` (จดเวลาซิงก์ล่าสุดด้วย trigger บน `records` ไม่เกินทุก 10 นาที) + `admin_note` (ผู้ใช้อ่านไม่ได้) และฟังก์ชัน `admin_list_members`, `admin_set_member_note`, `admin_list_code_uses` แอดมินเห็นแค่ชื่อ LINE/วันที่/ที่มาของ Pro
 กติกา: ยอดต้อง 250 บาทพอดี, โอนมาไม่เกิน 3 วัน, เข้าบัญชีที่ตั้งใน SlipOK, สลิปเดียวใช้ได้ครั้งเดียว (`slip_payments.trans_ref`)
 เก็บแค่เลขอ้างอิง ยอด เวลาโอน และบัญชีผู้ใช้ ไม่เก็บชื่อ/เลขบัญชีผู้โอน
 ดูรายการ: `select s.*, p.display_name from public.slip_payments s left join public.profiles p using (user_id) order by s.created_at desc;`
