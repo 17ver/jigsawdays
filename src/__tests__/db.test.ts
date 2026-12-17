@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { addTemplateHabits, deleteHabit, mergeDuplicateHabits, HabitLimitError, JigsawDB, META, moveHabit, pressHabit, saveDiary, saveHabit, saveWeeklyTweak, seedIfNeeded, setIdentity } from '../db/db';
-import { readAllData, restoreBackup } from '../db/backup';
+import { readAllData, restoreBackup, wipeLocalData } from '../db/backup';
 import { BackupError, buildBackup, parseBackup } from '../lib/backup';
 import { FREE_LIMITS, PRO_LIMITS } from '../lib/rules';
 
@@ -279,5 +279,41 @@ describe('ชุดนิสัยแนะนำ แบบฟรี', () => {
     await seedIfNeeded(db, TODAY); // ทุกวัน 3
     const items = Array.from({ length: 5 }, (_, i) => ({ name: `นิสัย ${i}`, cue: '', miniVersion: '' }));
     expect(await addTemplateHabits(items, TODAY, db, FREE_LIMITS)).toBe(2);
+  });
+});
+
+describe('ลบข้อมูลทั้งหมดในเครื่อง', () => {
+  it('ล้างนิสัย/บันทึก/ไดอารี่/ทบทวน/ตัวตน/การผูกบัญชี โดยไม่จดลง outbox (ไม่ลบบนคลาวด์)', async () => {
+    await seedIfNeeded(db, TODAY);
+    const h = (await db.habits.toArray())[0];
+    await pressHabit(h.id, TODAY, 'full', db);
+    await saveDiary({ date: TODAY, oneLine: 'วันนี้ดี' }, db);
+    await saveWeeklyTweak('2026-12-07', 'ทำให้ง่ายขึ้น', db);
+    await db.meta.bulkPut([
+      { key: META.syncUser, value: 'u1' },
+      { key: META.syncCursor, value: '2026-12-10T00:00:00Z' },
+      { key: META.lastBackupAt, value: '2026-12-09T00:00:00Z' },
+      { key: META.persisted, value: true },
+    ]);
+
+    await wipeLocalData(db);
+
+    expect(await db.habits.count()).toBe(0);
+    expect(await db.logs.count()).toBe(0);
+    expect(await db.diaries.count()).toBe(0);
+    expect(await db.weeklyReflections.count()).toBe(0);
+    expect(await db.outbox.count()).toBe(0);
+    expect(await db.meta.get(META.identity)).toBeUndefined();
+    expect(await db.meta.get(META.syncUser)).toBeUndefined();
+    expect(await db.meta.get(META.syncCursor)).toBeUndefined();
+    expect(await db.meta.get(META.lastBackupAt)).toBeUndefined();
+    expect((await db.meta.get(META.persisted))?.value).toBe(true);
+  });
+
+  it('ไม่ใส่นิสัยตัวอย่างกลับมาหลังลบ', async () => {
+    await seedIfNeeded(db, TODAY);
+    await wipeLocalData(db);
+    await seedIfNeeded(db, TODAY);
+    expect(await db.habits.count()).toBe(0);
   });
 });

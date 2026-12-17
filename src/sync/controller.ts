@@ -327,6 +327,21 @@ export async function signOut() {
   set({ session: null, memberUntil: null, isMember: false, cloudPurgedAt: null, lastSyncedAt: null, phase: 'idle' });
 }
 
+/**
+ * ก่อนลบข้อมูลทั้งหมดในเครื่อง: ถ้าล็อกอินอยู่ ให้ออกจากระบบก่อน (ส่งของค้างขึ้นคลาวด์ถ้าเป็น Pro)
+ * ไม่แตะข้อมูลบนคลาวด์ ถ้าออฟไลน์ก็ยังออกจากระบบในเครื่องนี้ได้
+ */
+export async function signOutBeforeLocalWipe() {
+  if (!state.session) return;
+  try {
+    await signOut();
+  } catch {
+    attached = false;
+    await sb().auth.signOut({ scope: 'local' }).catch(() => undefined);
+    set({ session: null, memberUntil: null, isMember: false, cloudPurgedAt: null, lastSyncedAt: null, phase: 'idle' });
+  }
+}
+
 /** ลบข้อมูลทั้งหมดบนคลาวด์ (ข้อมูลในเครื่องยังอยู่) แล้วออกจากระบบ */
 export async function deleteCloudData() {
   const s = state.session;

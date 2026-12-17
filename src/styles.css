@@ -2339,6 +2339,39 @@ body:has(.past-mode) {
   box-sizing: border-box;
 }
 
+/* ลบข้อมูลทั้งหมดในเครื่อง (ไม่บังคับ) */
+.danger-outline-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  padding: 10px 18px;
+  font-weight: 600;
+  font-size: 16px;
+  background: #fff;
+  color: var(--red-text);
+  border: 2px solid var(--red-text);
+}
+
+.wipe-backup {
+  margin: 12px 0 4px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #eef7f7;
+  text-align: left;
+}
+
+.wipe-backup p {
+  margin: 0 0 8px;
+}
+
+.wipe-backup .secondary-btn {
+  width: 100%;
+}
+
+.wipe-backup .hint {
+  margin: 6px 0 0;
+}
+
 /* สำรอง + กู้คืน ในกล่องเดียว */
 .backup-divider {
   height: 1px;

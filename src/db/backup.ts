@@ -111,3 +111,29 @@ export async function shareOrDownload(file: File): Promise<ShareOutcome> {
 export async function markBackedUp(database: JigsawDB = db, now: Date = new Date()) {
   await database.meta.put({ key: META.lastBackupAt, value: now.toISOString() });
 }
+
+/**
+ * ลบข้อมูลทั้งหมดในเครื่องนี้ (ผู้ใช้กดเองเท่านั้น หมอนัท 2026-12-17) ทำใน transaction เดียว
+ * - ไม่จดลง outbox: การลบนี้ไม่ถูกส่งขึ้นคลาวด์ ข้อมูลบนคลาวด์ (ถ้ามี) อยู่ครบ
+ * - ล้างการผูกบัญชี (syncUser/syncCursor) ด้วย ล็อกอินครั้งหน้าจะดึงข้อมูลจากคลาวด์กลับมาเหมือนเครื่องใหม่
+ * - ไม่ใส่นิสัยตัวอย่างกลับมา (seeded = true) หน้าจอจะว่าง ให้เริ่มตั้งนิสัยเอง
+ */
+export async function wipeLocalData(database: JigsawDB = db) {
+  await database.transaction(
+    'rw',
+    [database.habits, database.logs, database.diaries, database.weeklyReflections, database.meta, database.outbox],
+    async () => {
+      await Promise.all([
+        database.habits.clear(),
+        database.logs.clear(),
+        database.diaries.clear(),
+        database.weeklyReflections.clear(),
+        database.outbox.clear(),
+      ]);
+      const persisted = await database.meta.get(META.persisted);
+      await database.meta.clear();
+      if (persisted) await database.meta.put(persisted);
+      await database.meta.put({ key: META.seeded, value: true });
+    },
+  );
+}
