@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { LEVEL2_PRICE_THB } from "../config";
 import { AdminMembers } from "../components/AdminMembers";
+import { AdminStats } from "../components/AdminStats";
 import {
   adminListCodeUses,
   adminListCodes,
@@ -355,6 +356,8 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
               </div>
             ))}
           </div>
+
+          <AdminStats />
 
           <AdminMembers />
 
