@@ -133,14 +133,17 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
         </div>
       </header>
 
-      <div className="card">
-        <h2 className="card-title">สำรองและกู้คืนข้อมูล</h2>
+      {/* พับไว้ เห็นแค่หัวการ์ด กดแล้วค่อยกาง (หมอนัทขอ 2026-12-17) */}
+      <details className="card fold-card">
+        <summary>
+          <h2 className="card-title">สำรองและกู้คืนข้อมูล</h2>
+          <span className="fold-hint">สำรองล่าสุด: {lastAt ? fmtDateTime(lastAt) : 'ยังไม่เคย'} · แตะเพื่อเปิด</span>
+        </summary>
         <p className="lead">
           ข้อมูลของคุณเก็บอยู่ในเครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นเซิร์ฟเวอร์ใด ๆ
           ถ้าจะเปลี่ยนเครื่องหรือกลัวข้อมูลหาย ให้แชร์ไฟล์สำรองไปเก็บไว้ เช่น ส่งเข้า LINE ของตัวเอง อีเมล หรือบันทึกลง iCloud/Files
         </p>
         <ul className="facts">
-          <li>สำรองล่าสุด: {lastAt ? fmtDateTime(lastAt) : 'ยังไม่เคย'}</li>
           {data && (
             <li>
               ในเครื่องนี้มี {data.habits.length} นิสัย, {data.logs.length} บันทึกการทำ, {data.diaries.length} ไดอารี่
@@ -168,27 +171,28 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
         <button type="button" className="secondary-btn backup-pick" onClick={() => inputRef.current?.click()}>
           เลือกไฟล์สำรอง
         </button>
+      </details>
 
-        <ConfirmDialog
-          open={!!pending}
-          title="กู้คืนข้อมูลจากไฟล์นี้?"
-          confirmLabel="กู้คืนเลย"
-          busyLabel="กำลังกู้คืน…"
-          busy={busy}
-          onCancel={() => setPending(null)}
-          onConfirm={() => void onConfirmRestore()}
-        >
-          {pending && (
-            <>
-            <p>
-              ไฟล์สำรองเมื่อ {pending.exportedAt ? fmtDateTime(pending.exportedAt) : '-'} มี {pending.data.habits.length} นิสัย,{' '}
-              {pending.data.logs.length} บันทึกการทำ, {pending.data.diaries.length} ไดอารี่
-            </p>
-            <p className="warn">ข้อมูลที่อยู่ในเครื่องนี้ตอนนี้จะถูกแทนที่ทั้งหมด</p>
-            </>
-          )}
-        </ConfirmDialog>
-      </div>
+      {/* อยู่นอก <details> เพราะหน้าต่างในการ์ดที่พับอยู่อาจไม่แสดง */}
+      <ConfirmDialog
+        open={!!pending}
+        title="กู้คืนข้อมูลจากไฟล์นี้?"
+        confirmLabel="กู้คืนเลย"
+        busyLabel="กำลังกู้คืน…"
+        busy={busy}
+        onCancel={() => setPending(null)}
+        onConfirm={() => void onConfirmRestore()}
+      >
+        {pending && (
+          <>
+          <p>
+            ไฟล์สำรองเมื่อ {pending.exportedAt ? fmtDateTime(pending.exportedAt) : '-'} มี {pending.data.habits.length} นิสัย,{' '}
+            {pending.data.logs.length} บันทึกการทำ, {pending.data.diaries.length} ไดอารี่
+          </p>
+          <p className="warn">ข้อมูลที่อยู่ในเครื่องนี้ตอนนี้จะถูกแทนที่ทั้งหมด</p>
+          </>
+        )}
+      </ConfirmDialog>
 
       {cloudEnabled() && (
         <Suspense fallback={null}>
@@ -197,24 +201,6 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
       )}
 
       <InstallCard />
-
-      <div className="card">
-        <h2 className="card-title">อัปเดตแอป</h2>
-        <p>ถ้าหน้าจอดูไม่เหมือนรุ่นล่าสุด กดปุ่มนี้เพื่อล้างไฟล์แอปเก่าแล้วโหลดใหม่ ข้อมูลนิสัย บันทึก และไดอารี่ในเครื่องยังอยู่ครบ</p>
-        <button
-          type="button"
-          className="secondary-btn reload-btn"
-          aria-busy={reloading}
-          disabled={reloading}
-          onClick={() => {
-            setReloading(true);
-            void reloadLatestApp();
-          }}
-        >
-          {reloading && <span className="spinner" aria-hidden="true" />}
-          {reloading ? 'กำลังโหลดรุ่นล่าสุด…' : 'โหลดแอปรุ่นล่าสุด'}
-        </button>
-      </div>
 
       {/* ซ่อนรายละเอียดไว้ กดแล้วค่อยกาง (หมอนัทขอ 2026-12-17) */}
       <details className="card fold-card">
@@ -261,6 +247,25 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
           </p>
         )}
       </ConfirmDialog>
+
+      {/* อัปเดตแอปอยู่ล่างสุด (หมอนัทขอ 2026-12-17) */}
+      <div className="card">
+        <h2 className="card-title">อัปเดตแอป</h2>
+        <p>ถ้าหน้าจอดูไม่เหมือนรุ่นล่าสุด กดปุ่มนี้เพื่อล้างไฟล์แอปเก่าแล้วโหลดใหม่ ข้อมูลนิสัย บันทึก และไดอารี่ในเครื่องยังอยู่ครบ</p>
+        <button
+          type="button"
+          className="secondary-btn reload-btn"
+          aria-busy={reloading}
+          disabled={reloading}
+          onClick={() => {
+            setReloading(true);
+            void reloadLatestApp();
+          }}
+        >
+          {reloading && <span className="spinner" aria-hidden="true" />}
+          {reloading ? 'กำลังโหลดรุ่นล่าสุด…' : 'โหลดแอปรุ่นล่าสุด'}
+        </button>
+      </div>
 
       {msg && (
         <p className={`msg msg-${msg.kind}`} role="status">
