@@ -313,8 +313,10 @@ export async function verifySlip(
 
 export async function signOut() {
   const s = state.session;
+  // ยังไม่เคยเป็น Pro = ไม่เคยผูกข้อมูลกับบัญชี → ออกจากระบบ LINE เฉย ๆ ข้อมูลในเครื่องอยู่ครบ (หมอนัท 2026-12-17)
+  const everAttached = !!(await db.meta.get(META.syncUser));
   const remote = s && state.isMember ? makeRemote(sb(), s.user.id) : null;
-  await detachAccount(remote);
+  if (everAttached) await detachAccount(remote);
   attached = false;
   await sb().auth.signOut();
   set({ session: null, memberUntil: null, isMember: false, cloudPurgedAt: null, lastSyncedAt: null, phase: 'idle' });
