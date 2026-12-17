@@ -19,6 +19,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { CONTACT_EMAIL } from "./ContactFooter";
 import { cloudPurgeDate } from "../lib/pro";
 import { PRO_LOGIN_KEY } from "../sync/usePro";
+import { FREE_LIMITS, PRO_LIMITS } from "../lib/rules";
 import { LEVEL2_PRICE_THB, LINE_OA_URL, PAY_ACCOUNT } from "../config";
 
 function fmtDate(d: string) {
@@ -787,6 +788,17 @@ function JoinForm() {
               <span>
                 <strong>ไม่ต้องคอยสำรองไฟล์เอง</strong>
                 <span>ติ๊กแล้วซิงก์ให้อัตโนมัติ</span>
+              </span>
+            </li>
+            <li>
+              <span className="perk-icon" aria-hidden="true">
+                ➕
+              </span>
+              <span>
+                <strong>ตั้งนิสัยได้มากขึ้น</strong>
+                <span>
+                  ทุกวัน {PRO_LIMITS.daily} ข้อ · รายสัปดาห์ {PRO_LIMITS.weekly} ข้อ (แบบฟรี {FREE_LIMITS.daily} และ {FREE_LIMITS.weekly})
+                </span>
               </span>
             </li>
             <li>

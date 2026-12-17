@@ -1303,6 +1303,23 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   opacity: 0.55;
 }
 
+/* ช่องเสริม ข้อ 8 ขึ้นไป: กรอบเส้นประบาง สีอ่อน ยังกดได้ตามปกติ */
+.zone-add.zone-add-optional {
+  border-width: 1.5px;
+  border-color: color-mix(in srgb, var(--zone) 45%, transparent);
+  background: transparent;
+  color: #55554a;
+  font-weight: 500;
+  font-size: 15px;
+}
+
+.zone-pro-more {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: #4a4a3c;
+}
+
 /* หน้าวันนี้: สีหัวข้อตามกลุ่ม */
 .section-title.tone-daily {
   border-left: 6px solid var(--water);

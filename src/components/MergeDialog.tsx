@@ -68,8 +68,8 @@ export function MergeDialog() {
             ส่วนบนคลาวด์ก็มีข้อมูลของคุณอยู่แล้ว จะทำอย่างไรดี?
           </p>
           <p className="merge-dialog-note">
-            ถ้ารวม นิสัยชื่อเดียวกันจะรวมเป็นอันเดียวให้เอง แต่ถ้ารวมแล้วมีนิสัยทุกวันเกิน {MAX_HABITS} ข้อ
-            หรือรายสัปดาห์เกิน {MAX_WEEKLY_HABITS} ข้อ ต้องไปลบบางข้อออกที่หน้า นิสัย
+            ถ้ารวม นิสัยชื่อเดียวกันจะรวมเป็นอันเดียวให้เอง นิสัยทุกข้อยังอยู่ครบ ถ้ารวมแล้วเกิน (ทุกวัน {MAX_HABITS} /
+            รายสัปดาห์ {MAX_WEEKLY_HABITS} ข้อ) จะเพิ่มข้อใหม่ไม่ได้ และภาพวันนี้ใช้แค่ {MAX_HABITS} ข้อแรก
           </p>
           <div className="merge-dialog-actions">
             <button ref={cloudRef} type="button" className="primary-btn" onClick={() => choose('cloud')}>
