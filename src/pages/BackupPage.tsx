@@ -7,6 +7,7 @@ import { BackupError, parseBackup, type BackupFile } from '../lib/backup';
 import { cloudEnabled } from '../config';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ContactFooter } from '../components/ContactFooter';
+import { InstallCard } from '../components/InstallCard';
 
 const AccountCard = lazy(() => import('../components/AccountCard').then((m) => ({ default: m.AccountCard })));
 
@@ -194,6 +195,8 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
           <AccountCard />
         </Suspense>
       )}
+
+      <InstallCard />
 
       <div className="card">
         <h2 className="card-title">อัปเดตแอป</h2>

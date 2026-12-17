@@ -3089,3 +3089,76 @@ body:has(.past-mode) {
 .pro-card .slip-note a {
   color: var(--teal);
 }
+
+/* ---------- ติดตั้งแอปไว้บนหน้าจอ (หน้า Sync & Share) ---------- */
+.install-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 12px 0;
+  border-radius: 14px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+}
+
+.install-tabs button {
+  flex: 1;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.install-tabs button[aria-pressed='true'] {
+  background: var(--water);
+  color: #fff;
+}
+
+.install-steps {
+  margin: 0 0 8px;
+  padding-left: 22px;
+}
+
+.install-steps li {
+  margin-bottom: 6px;
+}
+
+.install-icon {
+  width: 20px;
+  height: 20px;
+  vertical-align: -4px;
+  color: var(--water);
+}
+
+.install-now {
+  margin-top: 4px;
+}
+
+.install-done {
+  margin-top: 0;
+  color: var(--olive);
+  font-weight: 600;
+}
+
+.install-warn,
+.install-note {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.install-warn {
+  background: #fdf3dc;
+  border-left: 4px solid var(--gold);
+}
+
+.install-note {
+  background: #eef7f7;
+}

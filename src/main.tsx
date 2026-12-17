@@ -16,6 +16,10 @@ import { App } from './App';
 import { requestPersistentStorage, seedIfNeeded } from './db/db';
 import { cloudEnabled } from './config';
 import { initAppUpdate } from './lib/appUpdate';
+import { initInstallPrompt } from './lib/install';
+
+// ดัก beforeinstallprompt ให้ทันก่อนเบราว์เซอร์ส่งมา (ส่งครั้งเดียวตอนโหลดหน้า)
+initInstallPrompt();
 
 async function start() {
   await seedIfNeeded();
