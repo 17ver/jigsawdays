@@ -1,0 +1,76 @@
+name: Weekly database backup
+
+# สำรองฐานข้อมูล Supabase สัปดาห์ละครั้ง (คืนวันเสาร์ 03:30 เวลาไทย = เสาร์ 20:30 UTC)
+# ไฟล์ถูกเข้ารหัส (gpg AES-256) ก่อนออกจากเครื่องรัน แล้วเก็บเป็น artifact ของ workflow นี้
+# เก็บ 28 วัน = ราว 4 ชุดล่าสุด ชุดเก่ากว่านั้น GitHub ลบให้เอง
+# วิธีตั้งค่าและกู้คืน: docs/db-backup.md
+
+on:
+  schedule:
+    - cron: '30 20 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check secrets
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::ยังไม่ได้ใส่ secrets SUPABASE_DB_URL / BACKUP_PASSPHRASE (ดู docs/db-backup.md)"
+            exit 1
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 16 ]; then
+            echo "::error::BACKUP_PASSPHRASE ควรยาวอย่างน้อย 16 ตัวอักษร"
+            exit 1
+          fi
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Dump database
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p work
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f work/roles.sql --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f work/schema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f work/data.sql --use-copy --data-only
+          for f in roles schema data; do
+            test -s "work/$f.sql" || { echo "::error::$f.sql ว่าง"; exit 1; }
+          done
+          ls -l work
+
+      - name: Encrypt
+        run: |
+          set -euo pipefail
+          umask 077
+          STAMP=$(TZ=Asia/Bangkok date +%Y-%m-%d)
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          tar -C work -czf backup.tar.gz roles.sql schema.sql data.sql
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+            -o "jigsawdays-db-$STAMP.tar.gz.gpg" backup.tar.gz
+          # ลบไฟล์ที่ยังไม่เข้ารหัสทิ้งทันที
+          shred -u work/*.sql backup.tar.gz || rm -f work/*.sql backup.tar.gz
+          ls -l "jigsawdays-db-$STAMP.tar.gz.gpg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jigsawdays-db-${{ env.STAMP }}
+          path: jigsawdays-db-${{ env.STAMP }}.tar.gz.gpg
+          retention-days: 28
+          if-no-files-found: error
+          compression-level: 0
