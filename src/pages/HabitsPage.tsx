@@ -605,7 +605,11 @@ export function HabitsPage() {
 
       <HabitIdentity />
 
-      <p className="field-hint center habits-tip">เริ่มน้อย ๆ ค่อย ๆ เพิ่มทีละนิด</p>
+      <p className="field-hint center habits-tip">
+        เริ่มน้อย ๆ ค่อย ๆ เพิ่มทีละนิด
+        <br />
+        สำคัญที่ความสม่ำเสมอ
+      </p>
 
       <Zone weekly={false} limits={limits} list={daily} editing={editing} setEditing={setEditing} save={save} today={today} />
       {weekly.length > 0 || showWeekly || editing === 'new-weekly' ? (
