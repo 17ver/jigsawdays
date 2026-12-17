@@ -538,6 +538,11 @@ function SlipForm({ renew = false }: { renew?: boolean }) {
         {busy && <span className="spinner" aria-hidden="true" />}
         {busy ? "กำลังตรวจสลิป…" : renew ? "ส่งสลิป ต่ออายุ Pro" : "ส่งสลิป"}
       </button>
+      <p className="slip-note">
+        ภาพสลิปจะถูกส่งไปตรวจกับบริการ SlipOK (<a href="privacy.html" target="_blank" rel="noopener">นโยบายความเป็นส่วนตัว</a>)
+        · ถ้าโอนแล้วแต่ Pro ยังไม่เปิด ไม่ต้องโอนซ้ำ ทัก{" "}
+        <a href="https://line.me/R/ti/p/@sappaya" target="_blank" rel="noopener">LINE @sappaya</a>
+      </p>
       {msg?.kind === "down" && <SlipDown />}
       {msg && msg.kind !== "down" && (
         <p className={`msg msg-${msg.kind}`} role="status">

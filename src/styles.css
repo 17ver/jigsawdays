@@ -3021,3 +3021,21 @@ body:has(.past-mode) {
   font-size: 12px;
   color: #555445;
 }
+
+/* แจ้งว่าภาพสลิปส่งไปตรวจกับ SlipOK + ไม่ต้องโอนซ้ำ */
+.slip-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.slip-note a {
+  color: var(--water);
+  font-weight: 600;
+}
+.pro-card .slip-note {
+  color: #cfe7e9;
+}
+.pro-card .slip-note a {
+  color: var(--teal);
+}
