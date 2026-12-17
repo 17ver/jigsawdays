@@ -66,10 +66,9 @@ function Banner({
   let body: string;
   let gold = false;
   if (goldToday) {
-    const p = weekProgress(goldToday, index, ws, today);
     gold = true;
     title = 'ได้ชิ้นทอง!';
-    body = `“${goldToday.name}” ครบ ${p.target} ครั้งในสัปดาห์นี้แล้ว นี่แหละตัวตนของคนที่ทำจริง`;
+    body = `“${goldToday.name}” ครบเป้าสัปดาห์นี้แล้ว ได้ชิ้นทองไป 1 ชิ้น`;
   } else if (atRisk.length > 0) {
     const h = atRisk[0];
     title = 'พลาดไปวันเดียว ไม่เป็นไร';
@@ -78,9 +77,9 @@ function Banner({
     const h = weeklyNeed[0];
     const p = weekProgress(h, index, ws, today);
     title = `อีก ${p.target - p.done} ครั้งจะได้ชิ้นทอง`;
-    body = `“${h.name}” ต้องทำทุกวันที่เหลือของสัปดาห์ วันนี้ทำแบบสั้น ๆ ก็นับ${mini(h)}`;
+    body = `“${h.name}” วันนี้ทำแบบสั้น ๆ ก็นับนะ${mini(h)}`;
   } else if (puzzle.total > 0 && puzzle.done === puzzle.total) {
-    title = 'ภาพวันนี้ครบแล้ว';
+    title = 'ภาพใหญ่วันนี้ครบแล้ว';
     body = 'ทุกชิ้นต่อกันสมบูรณ์ พรุ่งนี้มาต่อภาพใหม่กัน';
   } else if (puzzle.done === 0) {
     const h = daily[0] ?? active[0];
