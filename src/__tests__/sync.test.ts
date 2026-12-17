@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { JigsawDB, pressHabit, saveDiary, seedIfNeeded } from '../db/db';
+import { deleteHabit, JigsawDB, moveHabit, pressHabit, saveDiary, saveHabit, seedIfNeeded, setIdentity } from '../db/db';
 import { restoreBackup, readAllData } from '../db/backup';
 import { attachAccount, detachAccount, syncOnce, type Remote, type RemoteRow } from '../sync/engine';
 import { buildBackup, parseBackup } from '../lib/backup';
@@ -172,6 +172,81 @@ describe('ซิงก์ข้ามเครื่อง', () => {
     const b = newDb();
     await seedIfNeeded(b, TODAY);
     await attachAccount(remote, 'u1', b, ask); // เครื่องใหม่ยังไม่เคยใช้
+    expect(await snapshot(b)).toEqual(await snapshot(a));
+  });
+
+  it('เพิ่ม/แก้นิสัยเองแต่ยังไม่ติ๊ก แล้วล็อกอิน → ถามก่อน ไม่แทนที่เงียบ ๆ', async () => {
+    const a = newDb();
+    await seedIfNeeded(a, TODAY);
+    await attachAccount(remote, 'u1', a); // คลาวด์มีข้อมูลแล้ว
+
+    // เพิ่มนิสัยใหม่ 1 ข้อ
+    const b = newDb();
+    await seedIfNeeded(b, TODAY);
+    await saveHabit({ id: 'mine', name: 'นั่งสมาธิ 5 นาที', cue: '', miniVersion: '', startDate: TODAY, order: 5 }, b);
+    let asked: unknown = null;
+    const ok = await attachAccount(remote, 'u1', b, async (s) => {
+      asked = s;
+      return 'merge';
+    });
+    expect(ok).toBe(true);
+    expect(asked).toEqual({ habits: 6, days: 0, diaries: 0 });
+    expect((await b.habits.toArray()).some((h) => h.name === 'นั่งสมาธิ 5 นาที')).toBe(true);
+
+    // แก้ชื่อนิสัยตั้งต้น
+    const c = newDb();
+    await seedIfNeeded(c, TODAY);
+    const [h] = await c.habits.orderBy('order').toArray();
+    await saveHabit({ ...h, name: 'ดื่มน้ำ 2 แก้ว' }, c);
+    let askedC = false;
+    await attachAccount(remote, 'u1', c, async () => {
+      askedC = true;
+      return 'cancel';
+    });
+    expect(askedC).toBe(true);
+    expect((await c.habits.toArray()).some((x) => x.name === 'ดื่มน้ำ 2 แก้ว')).toBe(true);
+
+    // ลบนิสัยตั้งต้นไป 1 ข้อ
+    const d = newDb();
+    await seedIfNeeded(d, TODAY);
+    const [hd] = await d.habits.orderBy('order').toArray();
+    await deleteHabit(hd.id, d);
+    let askedD = false;
+    await attachAccount(remote, 'u1', d, async () => {
+      askedD = true;
+      return 'cloud';
+    });
+    expect(askedD).toBe(true);
+    // ใช้คลาวด์ = นิสัยตั้งต้นครบ + ข้อที่ b รวมขึ้นไป
+    expect((await d.habits.toArray()).map((x) => x.name).sort()).toEqual((await b.habits.toArray()).map((x) => x.name).sort());
+  });
+
+  it('เปลี่ยนตัวตนอย่างเดียว แล้วล็อกอิน → ถามก่อน', async () => {
+    const a = newDb();
+    await seedIfNeeded(a, TODAY);
+    await attachAccount(remote, 'u1', a);
+    const b = newDb();
+    await seedIfNeeded(b, TODAY);
+    await setIdentity('เป็นคนนอนเร็ว', b);
+    let asked: unknown = null;
+    await attachAccount(remote, 'u1', b, async (s) => {
+      asked = s;
+      return 'cancel';
+    });
+    expect(asked).toEqual({ habits: 5, days: 0, diaries: 0, identity: true });
+  });
+
+  it('สลับลำดับนิสัยตั้งต้นอย่างเดียว ยังนับว่าไม่เคยใช้ (ไม่ถาม)', async () => {
+    const a = newDb();
+    await seedIfNeeded(a, TODAY);
+    await attachAccount(remote, 'u1', a);
+    const b = newDb();
+    await seedIfNeeded(b, '2026-12-01');
+    const [h] = await b.habits.orderBy('order').toArray();
+    await moveHabit(h.id, 1, b);
+    await attachAccount(remote, 'u1', b, async () => {
+      throw new Error('ไม่ควรถาม');
+    });
     expect(await snapshot(b)).toEqual(await snapshot(a));
   });
 

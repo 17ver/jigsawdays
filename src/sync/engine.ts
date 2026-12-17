@@ -1,7 +1,19 @@
 // ซิงก์ข้อมูลในเครื่อง (Dexie) กับคลาวด์ — แยกจาก Supabase เพื่อทดสอบได้
 // หลักการ: เก็บการเปลี่ยนแปลงไว้ใน outbox → ส่งขึ้น (push) → ดึงของใหม่ลงมา (pull)
 // ชนกันใช้ "อันล่าสุดชนะ" ตามเวลาที่แก้ในเครื่อง (client_ts) ซึ่งคลาวด์ตัดสินด้วย trigger
-import { db as defaultDb, logKey, mergeDuplicateHabits, META, track, type JigsawDB, type OutboxEntry, type SyncTable } from '../db/db';
+import {
+  db as defaultDb,
+  logKey,
+  mergeDuplicateHabits,
+  META,
+  SAMPLE_IDENTITY,
+  sampleHabits,
+  track,
+  type JigsawDB,
+  type OutboxEntry,
+  type SyncTable,
+} from '../db/db';
+import type { Habit } from '../lib/types';
 
 export interface RemoteRow {
   tbl: SyncTable;
@@ -113,9 +125,45 @@ export async function syncOnce(remote: Remote, database: JigsawDB = defaultDb) {
   await pull(remote, database);
 }
 
-/** ในเครื่องมีแค่ข้อมูลตัวอย่างที่ยังไม่เคยใช้ (ไม่มีบันทึกการทำ/ไดอารี่) */
+/** ลายเซ็นของนิสัย ไม่สนใจ id / วันเริ่ม / ลำดับ — ไว้เทียบกับนิสัยตั้งต้น */
+function habitSignature(h: Habit) {
+  return JSON.stringify([
+    h.name.trim(),
+    (h.cue ?? '').trim(),
+    (h.miniVersion ?? '').trim(),
+    (h.place ?? '').trim(),
+    (h.bundle ?? '').trim(),
+    h.weeklyTarget ?? 0,
+    !!h.autoFromDiary,
+  ]);
+}
+
+/** นิสัยในเครื่องยังเป็นนิสัยตั้งต้นทุกข้อ ไม่ได้เพิ่ม/แก้/ลบเอง (หรือไม่มีนิสัยเลย) */
+export function habitsAreSamples(habits: Habit[]) {
+  if (habits.length === 0) return true;
+  const samples = sampleHabits('2000-01-01').map(habitSignature).sort();
+  const mine = habits.map(habitSignature).sort();
+  return mine.length === samples.length && mine.every((s, i) => s === samples[i]);
+}
+
+async function identityChanged(database: JigsawDB) {
+  const v = (await database.meta.get(META.identity))?.value;
+  return typeof v === 'string' && v.trim() !== '' && v.trim() !== SAMPLE_IDENTITY;
+}
+
+/**
+ * ในเครื่องมีแค่ข้อมูลตัวอย่างที่ยังไม่เคยใช้: ไม่มีบันทึกการทำ/ไดอารี่/ทบทวน
+ * นิสัยยังเป็นนิสัยตั้งต้น และยังไม่ได้เปลี่ยนตัวตน
+ * (หมอนัท 2026-12-17: เพิ่มนิสัยเองแต่ยังไม่ติ๊ก แล้วล็อกอิน นิสัยหายโดยไม่ถาม → นับว่าใช้งานแล้ว)
+ */
 async function isUntouched(database: JigsawDB) {
-  return (await database.logs.count()) === 0 && (await database.diaries.count()) === 0 && (await database.weeklyReflections.count()) === 0;
+  return (
+    (await database.logs.count()) === 0 &&
+    (await database.diaries.count()) === 0 &&
+    (await database.weeklyReflections.count()) === 0 &&
+    habitsAreSamples(await database.habits.toArray()) &&
+    !(await identityChanged(database))
+  );
 }
 
 async function clearLocal(database: JigsawDB) {
@@ -135,6 +183,8 @@ export interface LocalSummary {
   habits: number;
   days: number; // จำนวนวันที่มีการติ๊ก
   diaries: number;
+  /** เปลี่ยนตัวตนจากค่าตั้งต้นแล้ว */
+  identity?: boolean;
 }
 
 /**
@@ -152,6 +202,7 @@ async function summarizeLocal(database: JigsawDB): Promise<LocalSummary> {
     habits: await database.habits.count(),
     days: new Set(logs.filter((l) => l.kind !== 'skipped').map((l) => l.date)).size,
     diaries: await database.diaries.count(),
+    ...((await identityChanged(database)) ? { identity: true } : {}),
   };
 }
 
