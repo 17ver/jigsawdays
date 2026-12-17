@@ -605,11 +605,7 @@ export function HabitsPage() {
 
       <HabitIdentity />
 
-      <p className="field-hint center habits-tip">
-        เริ่มน้อย ๆ แล้วค่อยเพิ่ม ทำได้สม่ำเสมอสำคัญกว่าทำได้เยอะ
-        <br />
-        <strong>ทำครบทุกข้อในวันนั้น ได้จิ๊กซอว์เต็มภาพ ไม่ว่าจะมีกี่ข้อ</strong>
-      </p>
+      <p className="field-hint center habits-tip">เริ่มน้อย ๆ ค่อย ๆ เพิ่มทีละนิด</p>
 
       <Zone weekly={false} limits={limits} list={daily} editing={editing} setEditing={setEditing} save={save} today={today} />
       {weekly.length > 0 || showWeekly || editing === 'new-weekly' ? (
