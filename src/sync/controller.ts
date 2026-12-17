@@ -266,7 +266,7 @@ export async function redeemCode(code: string): Promise<string | null> {
 
 export type SlipReason =
   | 'not_slip' | 'amount' | 'receiver' | 'too_old' | 'pending' | 'unavailable'
-  | 'config' | 'used' | 'too_big' | 'signin' | 'network' | 'queued';
+  | 'config' | 'used' | 'too_big' | 'signin' | 'network' | 'queued' | 'too_many';
 
 export interface SlipStatus {
   status: 'waiting' | 'done' | 'failed';

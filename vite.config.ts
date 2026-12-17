@@ -2,12 +2,41 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import type { Plugin } from 'vite';
+
+// Content-Security-Policy (ตรวจความปลอดภัย 2026-12-17): GitHub Pages ตั้ง header เองไม่ได้ จึงใส่เป็น <meta>
+// อนุญาตเฉพาะสคริปต์ของแอปเอง + Cloudflare Web Analytics และส่งข้อมูลได้แค่ Supabase ของเรา + Cloudflare
+// ใส่ตอน build เท่านั้น (ตอน dev Vite ใช้ inline script) — เพิ่มบริการภายนอกใหม่ต้องเพิ่มโดเมนที่นี่ด้วย
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://static.cloudflareinsights.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://ofwaakudifnpnxdnbbjz.supabase.co wss://ofwaakudifnpnxdnbbjz.supabase.co https://cloudflareinsights.com",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "frame-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
+const cspMeta = (): Plugin => ({
+  name: 'jigsawdays-csp',
+  apply: 'build',
+  transformIndexHtml: () => [
+    { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' },
+    { tag: 'meta', attrs: { name: 'referrer', content: 'strict-origin-when-cross-origin' }, injectTo: 'head' },
+  ],
+});
 
 export default defineConfig({
   // ใช้ path แบบ relative เพื่อให้ deploy ใต้โฟลเดอร์ย่อยได้ (GitHub Pages /jigsawme/ หรือโดเมนของตัวเองที่ราก)
   base: './',
   plugins: [
     react(),
+    cspMeta(),
     VitePWA({
       // prompt: ไม่รีโหลดเองกลางการใช้งาน (หมอนัทเจอหน้าจอหายเองตอนอัปเดต 2026-12-16) ดู src/lib/appUpdate.ts
       registerType: 'prompt',
