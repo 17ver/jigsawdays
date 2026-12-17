@@ -3162,3 +3162,54 @@ body:has(.past-mode) {
 .install-note {
   background: #eef7f7;
 }
+
+/* การ์ดพับได้ (ติดตั้งแอป / ลบข้อมูลในเครื่อง) — เห็นแค่หัว กดแล้วค่อยกาง */
+.fold-card > summary {
+  list-style: none;
+  cursor: pointer;
+  position: relative;
+  min-height: 44px;
+  padding-right: 36px;
+}
+
+.fold-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold-card > summary::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -8px;
+  border-right: 2.5px solid var(--olive);
+  border-bottom: 2.5px solid var(--olive);
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+
+.fold-card[open] > summary::after {
+  transform: rotate(-135deg);
+  margin-top: -3px;
+}
+
+.fold-card > summary .card-title {
+  margin-bottom: 2px;
+}
+
+.fold-hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.fold-card[open] > summary {
+  margin-bottom: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold-card > summary::after {
+    transition: none;
+  }
+}

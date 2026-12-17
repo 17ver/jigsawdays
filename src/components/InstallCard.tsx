@@ -28,8 +28,12 @@ export function InstallCard() {
   }
 
   return (
-    <div className="card install-card">
-      <h2 className="card-title">ติดตั้งแอปไว้บนหน้าจอ</h2>
+    // ซ่อนรายละเอียดไว้ กดหัวการ์ดแล้วค่อยกางให้อ่าน (หมอนัทขอ 2026-12-17)
+    <details className="card fold-card install-card">
+      <summary>
+        <h2 className="card-title">ติดตั้งแอปไว้บนหน้าจอ</h2>
+        <span className="fold-hint">{installed ? 'ติดตั้งแล้ว · ดูวิธี' : 'iPhone · Android · คอม — แตะดูวิธี'}</span>
+      </summary>
       {installed ? (
         <p className="install-done">✓ คุณเปิดจากแอปที่ติดตั้งแล้ว แตะไอคอน Jigsawdays บนหน้าจอได้เลย</p>
       ) : (
@@ -109,6 +113,6 @@ export function InstallCard() {
           <p className="hint">Safari บน Mac: เมนู "ไฟล์" → "เพิ่มไปยัง Dock"</p>
         </>
       )}
-    </div>
+    </details>
   );
 }

@@ -216,8 +216,12 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
         </button>
       </div>
 
-      <div className="card">
-        <h2 className="card-title">ลบข้อมูลในเครื่องนี้</h2>
+      {/* ซ่อนรายละเอียดไว้ กดแล้วค่อยกาง (หมอนัทขอ 2026-12-17) */}
+      <details className="card fold-card">
+        <summary>
+          <h2 className="card-title">ลบข้อมูลในเครื่องนี้</h2>
+          <span className="fold-hint">ไม่บังคับ · แตะเพื่ออ่านก่อน</span>
+        </summary>
         <p>
           ปกติแอปไม่ลบข้อมูลของคุณเอง ถ้าต้องการล้างทุกอย่างในเครื่องนี้ (เช่น จะให้คนอื่นใช้เครื่องต่อ หรืออยากเริ่มใหม่)
           กดปุ่มนี้ได้ ระบบจะถามยืนยันก่อนทุกครั้ง
@@ -225,7 +229,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
         <button type="button" className="danger-outline-btn" onClick={() => void openWipe()}>
           ลบข้อมูลทั้งหมดในเครื่อง
         </button>
-      </div>
+      </details>
 
       <ConfirmDialog
         open={wipeOpen}
