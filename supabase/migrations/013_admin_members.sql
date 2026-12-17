@@ -7,6 +7,9 @@
 
 alter table public.profiles add column if not exists last_seen_at timestamptz;
 alter table public.profiles add column if not exists admin_note text;
+-- ช่องนี้มาจาก migration 007 (ลบข้อมูลคลาวด์หลัง Pro หมดอายุ 30 วัน); ใส่ไว้ด้วยเผื่อยังไม่ได้รัน 007
+-- เพื่อให้คำสั่ง grant ด้านล่างไม่พัง (ใส่ซ้ำไม่มีผล)
+alter table public.profiles add column if not exists cloud_purged_at timestamptz;
 
 -- ผู้ใช้อ่าน profiles ของตัวเองได้ แต่ไม่ให้เห็นหมายเหตุแอดมิน
 revoke select on public.profiles from anon, authenticated;
