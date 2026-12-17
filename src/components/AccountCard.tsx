@@ -534,7 +534,7 @@ function SlipForm({ renew = false }: { renew?: boolean }) {
       />
       <button type="submit" className="primary-btn busy-btn" aria-busy={busy} disabled={!file || busy}>
         {busy && <span className="spinner" aria-hidden="true" />}
-        {busy ? "กำลังตรวจสลิป…" : renew ? "ส่งสลิป ต่ออายุ Pro" : "ส่งสลิป เปิด Pro"}
+        {busy ? "กำลังตรวจสลิป…" : renew ? "ส่งสลิป ต่ออายุ Pro" : "ส่งสลิป"}
       </button>
       {msg?.kind === "down" && <SlipDown />}
       {msg && msg.kind !== "down" && (
@@ -990,6 +990,8 @@ export function AccountCard() {
 
   if (!s.enabled || !s.ready) return null;
   const syncBusy = pressing || s.phase === "syncing";
+  /** ล็อกอินแล้วแต่ยังไม่เคยเป็น Pro (ไม่มีข้อมูลบนคลาวด์) */
+  const neverPro = !s.isMember && !s.memberUntil;
 
   return (
     <div className={`card${s.session && s.isMember ? " pro-card" : ""}`}>
@@ -1127,7 +1129,7 @@ export function AccountCard() {
                 {PAY_ACCOUNT
                   ? s.memberUntil
                     ? "Pro หมดอายุแล้ว ต่ออายุด้วยสลิป"
-                    : `ขั้นสุดท้าย: โอน ${LEVEL2_PRICE_THB} บาท แล้วส่งสลิป`
+                    : "ขั้นตอนสุดท้าย: ส่งสลิป"
                   : s.memberUntil
                     ? "Pro หมดอายุแล้ว กรอกรหัสใหม่"
                     : "ขั้นสุดท้าย: กรอกรหัส Jigsawdays Pro"}
@@ -1168,23 +1170,28 @@ export function AccountCard() {
               className="link-btn busy-btn"
               aria-busy={leaving === "signout"}
               disabled={leaving !== null}
-              onClick={() => setConfirmSignOut(true)}
+              onClick={() => (neverPro ? void runLeave("signout", signOut) : setConfirmSignOut(true))}
             >
               {leaving === "signout" && <span className="spinner" aria-hidden="true" />}
               {leaving === "signout"
                 ? "กำลังออกจากระบบ…"
                 : s.isMember
                   ? "ออกจากระบบ (ข้อมูลยังอยู่บนคลาวด์)"
-                  : "ออกจากระบบ (ล้างข้อมูลในเครื่องนี้)"}
+                  : neverPro
+                    ? "ออกจากระบบ LINE"
+                    : "ออกจากระบบ (ล้างข้อมูลในเครื่องนี้)"}
             </button>
-            <button
-              type="button"
-              className="link-btn danger"
-              disabled={leaving !== null}
-              onClick={() => setConfirmDelete(true)}
-            >
-              ลบข้อมูลของฉันบนคลาวด์
-            </button>
+            {/* ยังไม่เคยเป็น Pro = ไม่มีข้อมูลบนคลาวด์ ไม่ต้องมีปุ่มลบ */}
+            {!neverPro && (
+              <button
+                type="button"
+                className="link-btn danger"
+                disabled={leaving !== null}
+                onClick={() => setConfirmDelete(true)}
+              >
+                ลบข้อมูลของฉันบนคลาวด์
+              </button>
+            )}
           </div>
           <ConfirmDialog
             open={confirmSignOut}
@@ -1202,7 +1209,7 @@ export function AccountCard() {
               </p>
             ) : (
               <p className="warn">
-                ยังไม่ได้ใช้ Pro ข้อมูลไม่ได้ซิงก์ขึ้นคลาวด์ ออกจากระบบแล้วข้อมูลในเครื่องนี้จะหายถาวร
+                Pro หมดอายุแล้ว สิ่งที่บันทึกหลังหมดอายุยังไม่ได้ขึ้นคลาวด์ ออกจากระบบแล้วข้อมูลในเครื่องนี้จะถูกล้าง
                 ควรแชร์ไฟล์สำรองเก็บไว้ก่อน
               </p>
             )}
