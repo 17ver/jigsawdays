@@ -45,6 +45,7 @@ export function MergeDialog() {
         `นิสัย ${ask.habits} อัน`,
         ask.days > 0 ? `ติ๊กไว้ ${ask.days} วัน` : null,
         ask.diaries > 0 ? `ไดอารี่ ${ask.diaries} วัน` : null,
+        ask.identity ? 'ตัวตนที่ตั้งไว้' : null,
       ].filter(Boolean)
     : [];
 
