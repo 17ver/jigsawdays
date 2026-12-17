@@ -964,6 +964,7 @@ function CodeForm() {
           className="text-input"
           value={code}
           onChange={(e) => setCode(e.target.value)}
+          placeholder="เช่น abcd-2345"
           autoComplete="off"
           autoCapitalize="none"
             autoCorrect="off"
