@@ -1,7 +1,7 @@
 // ซิงก์ข้อมูลในเครื่อง (Dexie) กับคลาวด์ — แยกจาก Supabase เพื่อทดสอบได้
 // หลักการ: เก็บการเปลี่ยนแปลงไว้ใน outbox → ส่งขึ้น (push) → ดึงของใหม่ลงมา (pull)
 // ชนกันใช้ "อันล่าสุดชนะ" ตามเวลาที่แก้ในเครื่อง (client_ts) ซึ่งคลาวด์ตัดสินด้วย trigger
-import { db as defaultDb, logKey, META, track, type JigsawDB, type OutboxEntry, type SyncTable } from '../db/db';
+import { db as defaultDb, logKey, mergeDuplicateHabits, META, track, type JigsawDB, type OutboxEntry, type SyncTable } from '../db/db';
 
 export interface RemoteRow {
   tbl: SyncTable;
@@ -171,6 +171,11 @@ export async function attachAccount(
   const current = (await database.meta.get(META.syncUser))?.value;
   if (current === userId) {
     await syncOnce(remote, database);
+    // ครั้งเดียวสำหรับบัญชีที่รวมข้อมูลไปก่อนมีการรวมนิสัยชื่อซ้ำ
+    if (!(await database.meta.get(META.dedupedHabits))) {
+      if ((await mergeDuplicateHabits(database)) > 0) await push(remote, database);
+      await database.meta.put({ key: META.dedupedHabits, value: true });
+    }
     return true;
   }
 
@@ -202,6 +207,9 @@ export async function attachAccount(
     },
   );
   await syncOnce(remote, database);
+  // รวมกับคลาวด์แล้ว นิสัยตัวอย่างชื่อเดียวกันจะซ้ำ → รวมให้เหลืออันเดียว
+  if ((await mergeDuplicateHabits(database)) > 0) await push(remote, database);
+  await database.meta.put({ key: META.dedupedHabits, value: true });
   return true;
 }
 

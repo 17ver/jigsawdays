@@ -381,7 +381,7 @@ function PackPicker({ room, existing, today, onClose }: { room: number; existing
                     <span>
                       <strong>{t.name}</strong>
                       <span className="pack-sub">
-                        {has ? 'มีอยู่แล้ว' : `${t.cue} · หากไม่ไหว: ${t.miniVersion}`}
+                        {has ? 'มีอยู่แล้ว' : t.miniVersion ? `${t.cue} · หากไม่ไหว: ${t.miniVersion}` : t.cue}
                       </span>
                     </span>
                   </label>
@@ -464,6 +464,13 @@ function Zone({
         </div>
         {preview}
       </header>
+
+      {list.length > max && (
+        <p className="msg msg-err" role="alert">
+          ตอนนี้มีนิสัย{weekly ? 'รายสัปดาห์' : 'ทุกวัน'} {list.length} ข้อ เกิน {max} ข้อ (อาจมาจากการรวมข้อมูลตอนเข้าสู่ระบบ)
+          {weekly ? '' : ` ภาพจิ๊กซอว์ใช้แค่ ${max} ข้อแรก`} ลบข้อที่ไม่ใช้ออกให้เหลือไม่เกิน {max} ข้อ
+        </p>
+      )}
 
       {list.length === 0 && editing !== newKey && (
         <p className="zone-empty">

@@ -99,7 +99,7 @@ describe('ซิงก์ข้ามเครื่อง', () => {
     expect((await b.logs.get([h.id, TODAY]))?.kind).toBe('short');
   });
 
-  it('เครื่องที่มีข้อมูลจริงอยู่แล้วตอนล็อกอิน จะรวมกับคลาวด์ ไม่ถูกลบ', async () => {
+  it('เครื่องที่มีข้อมูลจริงอยู่แล้วตอนล็อกอิน จะรวมกับคลาวด์ ไม่ถูกลบ นิสัยชื่อซ้ำรวมเป็นอันเดียว', async () => {
     const a = newDb();
     await seedIfNeeded(a, TODAY);
     await attachAccount(remote, 'u1', a);
@@ -109,9 +109,11 @@ describe('ซิงก์ข้ามเครื่อง', () => {
     await pressHabit(hb.id, TODAY, 'full', b); // b ใช้งานจริงแล้ว
     await attachAccount(remote, 'u1', b);
     await syncOnce(remote, a);
-    expect(await b.habits.count()).toBe(10);
-    expect(await a.habits.count()).toBe(10);
-    expect(await a.logs.get([hb.id, TODAY])).toBeTruthy();
+    expect(await b.habits.count()).toBe(5); // ไม่เกินขีดจำกัด (เดิมได้ 10)
+    expect(await a.habits.count()).toBe(5);
+    const kept = (await a.habits.toArray()).find((h) => h.name === hb.name)!;
+    expect(await a.logs.get([kept.id, TODAY])).toBeTruthy(); // การติ๊กไม่หาย
+    expect(await snapshot(a)).toEqual(await snapshot(b));
   });
 
   it('ล็อกอินกลับหลังกดเล่นตอนออกจากระบบ: ถามก่อน แล้วทำตามที่เลือก', async () => {
@@ -153,7 +155,8 @@ describe('ซิงก์ข้ามเครื่อง', () => {
     {
       const { r, play } = await setup();
       await attachAccount(r, 'u1', play, async () => 'merge');
-      expect(await play.habits.count()).toBe(10);
+      expect(await play.habits.count()).toBe(5);
+      expect(await play.logs.count()).toBe(1);
     }
   });
 

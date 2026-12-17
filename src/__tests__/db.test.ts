@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addTemplateHabits, deleteHabit, HabitLimitError, JigsawDB, META, moveHabit, pressHabit, saveDiary, saveHabit, saveWeeklyTweak, seedIfNeeded, setIdentity } from '../db/db';
+import { addTemplateHabits, deleteHabit, mergeDuplicateHabits, HabitLimitError, JigsawDB, META, moveHabit, pressHabit, saveDiary, saveHabit, saveWeeklyTweak, seedIfNeeded, setIdentity } from '../db/db';
 import { readAllData, restoreBackup } from '../db/backup';
 import { BackupError, buildBackup, parseBackup } from '../lib/backup';
 
@@ -223,5 +223,28 @@ describe('ชุดนิสัยแนะนำ', () => {
     expect(daily).toHaveLength(9);
     expect(daily.filter((h) => h.name === 'ยืดเส้น')).toHaveLength(1);
     expect((await db.outbox.toArray()).filter((o) => o.tbl === 'habits').length).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe('รวมนิสัยชื่อซ้ำ', () => {
+  it('เก็บอันที่เริ่มก่อน ย้ายการติ๊กมา ไม่รวมนิสัยทุกวันกับรายสัปดาห์', async () => {
+    const base = { cue: '', miniVersion: '' };
+    await db.habits.bulkAdd([
+      { ...base, id: 'old', name: 'ยืดเส้น', startDate: '2026-12-01', order: 0 },
+      { ...base, id: 'new', name: ' ยืดเส้น ', startDate: '2026-12-10', order: 1 },
+      { ...base, id: 'w', name: 'ยืดเส้น', startDate: '2026-12-10', order: 2, weeklyTarget: 2 },
+    ]);
+    await db.logs.bulkAdd([
+      { habitId: 'old', date: '2026-12-10', kind: 'full' },
+      { habitId: 'new', date: '2026-12-10', kind: 'short' },
+      { habitId: 'new', date: '2026-12-11', kind: 'full' },
+    ]);
+    expect(await mergeDuplicateHabits(db)).toBe(1);
+    expect((await db.habits.toArray()).map((h) => h.id).sort()).toEqual(['old', 'w']);
+    expect(await db.logs.toArray()).toEqual([
+      { habitId: 'old', date: '2026-12-10', kind: 'full' },
+      { habitId: 'old', date: '2026-12-11', kind: 'full' },
+    ]);
+    expect(await db.outbox.get(['habits', 'new'])).toMatchObject({ op: 'delete' });
   });
 });

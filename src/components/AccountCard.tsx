@@ -547,13 +547,20 @@ function SlipForm({ renew = false }: { renew?: boolean }) {
 }
 
 const STEP_KEY = "jigsawdays.passStep";
-const STEPS = 4;
+// มีบัญชีรับโอน (ตรวจสลิปอัตโนมัติ): ได้อะไร → ยินยอม → เข้าสู่ระบบ LINE แล้วค่อยโอน+ส่งสลิป
+// (หมอนัท 2026-12-17: ไม่ให้จ่ายเงินก่อนมีบัญชี) ไม่มี: ได้อะไร → ขอรหัสทาง LINE → ยินยอม → เข้าสู่ระบบ
+const STEPS = PAY_ACCOUNT ? 3 : 4;
+/** ขั้นในโค้ด (1–4) → เลขที่แสดงให้ผู้ใช้เห็น */
+const shownStep = (step: number) => (PAY_ACCOUNT && step > 2 ? step - 1 : step);
 
 /** สมัคร Jigsawdays Pro ทีละขั้น (หมอนัทขอ 2026-12-10): อ่านทีละหน้า กดถัดไปเรื่อย ๆ */
 function JoinForm() {
   // จำขั้นไว้ เผื่อผู้ใช้สลับไปแอป LINE แล้วกลับมา
   const [step, setStepRaw] = useState<number>(
-    () => Number(sessionStorage.getItem(STEP_KEY)) || 0,
+    () => {
+      const n = Number(sessionStorage.getItem(STEP_KEY)) || 0;
+      return PAY_ACCOUNT && n === 2 ? 3 : n; // ขั้นโอนเงินย้ายไปหลังเข้าสู่ระบบแล้ว
+    },
   );
   const setStep = (n: number) => {
     sessionStorage.setItem(STEP_KEY, String(n));
@@ -734,19 +741,19 @@ function JoinForm() {
         <button
           type="button"
           className="link-btn"
-          onClick={() => setStep(step - 1)}
+          onClick={() => setStep(PAY_ACCOUNT && step === 3 ? 1 : step - 1)}
         >
           ‹ ย้อนกลับ
         </button>
         <span
           className="wizard-count"
-          aria-label={`ขั้นที่ ${step} จาก ${STEPS}`}
+          aria-label={`ขั้นที่ ${shownStep(step)} จาก ${STEPS}`}
         >
           {Array.from({ length: STEPS }, (_, i) => (
-            <span key={i} className={`wizard-dot${i < step ? " on" : ""}`} />
+            <span key={i} className={`wizard-dot${i < shownStep(step) ? " on" : ""}`} />
           ))}
           <span>
-            ขั้นที่ {step}/{STEPS}
+            ขั้นที่ {shownStep(step)}/{STEPS}
           </span>
         </span>
       </div>
@@ -793,7 +800,7 @@ function JoinForm() {
           <button
             type="button"
             className="primary-btn"
-            onClick={() => setStep(2)}
+            onClick={() => setStep(PAY_ACCOUNT ? 3 : 2)}
           >
             ถัดไป
           </button>
@@ -876,9 +883,9 @@ function JoinForm() {
         <>
           <h3 className="wizard-title">เข้าสู่ระบบด้วย LINE</h3>
           <p className="wizard-lead">
-            กดปุ่มด้านล่าง ระบบจะพาไปยืนยันตัวตนที่ LINE แล้วกลับมาที่หน้านี้
+            กดปุ่มด้านล่าง ระบบจะพาไปยืนยันตัวตนที่ LINE แล้วกลับมาที่หน้านี้{" "}
             {PAY_ACCOUNT
-              ? "จากนั้นอัปโหลดสลิป (หรือกรอกรหัสจากทีมงาน) ก็เปิดใช้ Jigsawdays Pro ได้ทันที"
+              ? `จากนั้นโอน ${LEVEL2_PRICE_THB} บาท แล้วส่งสลิปในหน้านี้ ระบบตรวจและเปิด Pro ให้ทันที (ยังไม่ต้องโอนตอนนี้)`
               : "จากนั้นกรอกรหัสที่ได้จากทีมงาน ก็เปิดใช้ Jigsawdays Pro ได้ทันที"}
           </p>
           <button
@@ -1120,7 +1127,7 @@ export function AccountCard() {
                 {PAY_ACCOUNT
                   ? s.memberUntil
                     ? "Pro หมดอายุแล้ว ต่ออายุด้วยสลิป"
-                    : "ขั้นสุดท้าย: ส่งสลิปโอนเงิน"
+                    : `ขั้นสุดท้าย: โอน ${LEVEL2_PRICE_THB} บาท แล้วส่งสลิป`
                   : s.memberUntil
                     ? "Pro หมดอายุแล้ว กรอกรหัสใหม่"
                     : "ขั้นสุดท้าย: กรอกรหัส Jigsawdays Pro"}
