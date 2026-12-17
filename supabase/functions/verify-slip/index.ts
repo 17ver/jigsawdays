@@ -167,6 +167,12 @@ Deno.serve(async (req) => {
   if (file.size > MAX_BYTES) return reply({ ok: false, reason: 'too_big' }, 400);
   if (file.type && !file.type.startsWith('image/')) return reply({ ok: false, reason: 'not_slip' }, 400);
 
+  // จำกัดความถี่ต่อบัญชี (migration 015) กันโควตา SlipOK หมด/คิวรูปล้น
+  // ยังไม่ได้รัน 015 = ข้ามการจำกัดไปก่อน ไม่ให้การจ่ายเงินจริงพัง
+  const { data: allowed, error: rateErr } = await admin.rpc('slip_attempt_ok', { p_user: user.id });
+  if (rateErr) console.error('rate', rateErr.message);
+  else if (allowed === false) return reply({ ok: false, reason: 'too_many' }, 429);
+
   const r = await checkSlip(file, file.name || 'slip.jpg', apiKey, branch);
   if (r.kind === 'error') {
     if (r.reason === 'pending') {

@@ -392,7 +392,7 @@ function PayInfo() {
 /** ระบบตรวจสลิปขัดข้อง (ไม่ใช่ปัญหาที่สลิป) → ให้ส่งสลิปถึงทีมงานโดยตรง (หมอนัท 2026-12-16) */
 const SLIP_DOWN: SlipReason[] = ["unavailable", "config", "network"];
 /** เหตุผลที่บอกลูกค้าได้ตรง ๆ (ที่เหลือถือว่าระบบขัดข้อง) */
-const SLIP_KNOWN: SlipReason[] = ["not_slip", "amount", "receiver", "too_old", "pending", "used", "too_big", "signin"];
+const SLIP_KNOWN: SlipReason[] = ["not_slip", "amount", "receiver", "too_old", "pending", "used", "too_big", "signin", "too_many"];
 
 function SlipDown() {
   return (
@@ -428,6 +428,8 @@ function slipMessage(reason: SlipReason, detail?: string): string {
       return "ไฟล์ภาพใหญ่เกินไป ลองใช้ภาพสลิปจากแอปธนาคาร";
     case "signin":
       return "กรุณาเข้าสู่ระบบด้วย LINE อีกครั้ง";
+    case "too_many":
+      return "ส่งสลิปถี่เกินไป รอสักครู่แล้วลองใหม่ หรือส่งสลิปให้ทีมงานที่ LINE @sappaya";
     default:
       return "ตรวจสลิปไม่สำเร็จตอนนี้ ลองใหม่อีกครั้ง หรือส่งสลิปทาง LINE @sappaya";
   }
