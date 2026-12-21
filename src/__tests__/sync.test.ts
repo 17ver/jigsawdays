@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { deleteHabit, JigsawDB, moveHabit, pressHabit, saveDiary, saveHabit, seedIfNeeded, setIdentity } from '../db/db';
 import { restoreBackup, readAllData } from '../db/backup';
-import { attachAccount, detachAccount, syncOnce, type Remote, type RemoteRow } from '../sync/engine';
+import { attachAccount, cloudDeletedElsewhere, detachAccount, syncOnce, type Remote, type RemoteRow } from '../sync/engine';
 import { buildBackup, parseBackup } from '../lib/backup';
 
 /** คลาวด์จำลอง: เหมือน Supabase + trigger LWW */
@@ -27,6 +27,9 @@ class FakeRemote implements Remote {
   }
   async deleteAll() {
     this.rows.clear();
+  }
+  async countAll() {
+    return this.rows.size;
   }
 }
 
@@ -275,5 +278,21 @@ describe('ซิงก์ข้ามเครื่อง', () => {
     expect(await a.habits.count()).toBe(0);
     await attachAccount(remote, 'u1', a);
     expect(await snapshot(a)).toEqual(before);
+  });
+});
+
+describe('cloudDeletedElsewhere', () => {
+  it('เครื่องที่เคยซิงก์แล้ว เจอคลาวด์ว่าง = ถูกลบจากอีกเครื่อง', async () => {
+    const remote = new FakeRemote();
+    const phone = newDb();
+    await seedIfNeeded(phone, TODAY);
+    await attachAccount(remote, 'u1', phone);
+    expect(await cloudDeletedElsewhere(remote, phone)).toBe(false);
+    await remote.deleteAll();
+    expect(await cloudDeletedElsewhere(remote, phone)).toBe(true);
+  });
+  it('ยังไม่เคยดึงจากคลาวด์ (ไม่มี syncCursor) ไม่ถือว่าถูกลบ', async () => {
+    const remote = new FakeRemote();
+    expect(await cloudDeletedElsewhere(remote, newDb())).toBe(false);
   });
 });
