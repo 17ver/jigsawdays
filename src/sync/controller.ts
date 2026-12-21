@@ -101,6 +101,13 @@ function makeRemote(c: SupabaseClient, userId: string): Remote {
     async deleteAll() {
       const { error } = await c.from('records').delete().eq('user_id', userId);
       if (error) throw error;
+      // ตรวจซ้ำว่าลบหมดจริง (ถ้าสิทธิ์ลบไม่ผ่าน Supabase จะไม่แจ้ง error แค่ลบได้ 0 แถว)
+      const { count, error: e2 } = await c
+        .from('records')
+        .select('key', { count: 'exact', head: true })
+        .eq('user_id', userId);
+      if (e2) throw e2;
+      if ((count ?? 0) > 0) throw new Error(`ลบไม่ครบ ยังเหลือ ${count} รายการบนคลาวด์`);
     },
   };
 }
@@ -122,6 +129,8 @@ export async function loadProfile() {
 }
 
 let syncing: Promise<void> | null = null;
+/** กำลังลบข้อมูลบนคลาวด์ → ห้ามซิงก์ (กันส่งข้อมูลขึ้นไปซ้ำระหว่างลบ) */
+let deletingCloud = false;
 let attached = false;
 let mergeAnswer: ((c: MergeChoice) => void) | null = null;
 
@@ -142,7 +151,7 @@ export function answerMerge(choice: MergeChoice) {
 
 /** ซิงก์เดี๋ยวนี้ (เฉพาะเมมเบอร์ที่ล็อกอินอยู่) */
 export async function syncNow(): Promise<void> {
-  if (!state.session || !state.isMember) return;
+  if (!state.session || !state.isMember || deletingCloud) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     set({ phase: 'offline' });
     return;
@@ -351,13 +360,22 @@ export async function signOutBeforeLocalWipe() {
 export async function deleteCloudData() {
   const s = state.session;
   if (!s) return;
-  await makeRemote(sb(), s.user.id).deleteAll();
-  await db.meta.delete(META.syncUser);
-  await db.meta.delete(META.syncCursor);
-  await db.outbox.clear();
-  attached = false;
-  await sb().auth.signOut();
-  set({ session: null, memberUntil: null, isMember: false, cloudPurgedAt: null, lastSyncedAt: null, phase: 'idle' });
+  deletingCloud = true;
+  try {
+    // หยุดซิงก์ที่ตั้งเวลาไว้ และรอรอบที่กำลังส่งอยู่ให้จบก่อน ไม่งั้นอาจส่งข้อมูลขึ้นไปหลังลบ
+    clearTimeout(debounce);
+    if (syncing) await syncing.catch(() => undefined);
+    await makeRemote(sb(), s.user.id).deleteAll();
+    await db.meta.delete(META.syncUser);
+    await db.meta.delete(META.syncCursor);
+    await db.outbox.clear();
+    attached = false;
+    // ออกจากระบบทุกเครื่อง เพื่อให้เครื่องอื่นหยุดส่งข้อมูลขึ้นมาอีก
+    await sb().auth.signOut({ scope: 'global' });
+    set({ session: null, memberUntil: null, isMember: false, cloudPurgedAt: null, lastSyncedAt: null, phase: 'idle' });
+  } finally {
+    deletingCloud = false;
+  }
 }
 
 export async function pendingCount() {

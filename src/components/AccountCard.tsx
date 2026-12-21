@@ -1,6 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { db } from "../db/db";
+import { makeBackupFile, markBackedUp, readAllData, shareOrDownload, wipeLocalData } from "../db/backup";
 import {
   accountStore,
   checkCode,
@@ -1047,6 +1048,25 @@ export function AccountCard() {
   const [pressing, setPressing] = useState(false);
   const [justSynced, setJustSynced] = useState(0);
   const [leaving, setLeaving] = useState<null | "signout" | "delete">(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  // เตรียมไฟล์สำรองไว้ล่วงหน้า ให้กด "แชร์ไฟล์สำรองก่อน" ในหน้าต่างลบได้ทันที (iOS ต้องการ user gesture)
+  const backupData = useLiveQuery(() => (confirmDelete ? readAllData() : undefined), [confirmDelete]);
+  const backupFile = useMemo(() => (backupData ? makeBackupFile(backupData) : null), [backupData]);
+  const shareBeforeDelete = async () => {
+    if (!backupFile) return;
+    const outcome = await shareOrDownload(backupFile);
+    if (outcome !== "cancelled") await markBackedUp();
+  };
+  /** ลบบนคลาวด์ก่อน สำเร็จแล้วค่อยล้างในเครื่อง (ลบคลาวด์ไม่สำเร็จ = ในเครื่องยังอยู่ครบ) หมอนัท 2026-12-21 */
+  const deleteEverywhere = async () => {
+    await deleteCloudData();
+    await wipeLocalData();
+    try {
+      for (const k of Object.keys(localStorage)) if (k.startsWith("jigsawdays.")) localStorage.removeItem(k);
+    } catch {
+      /* ไม่มี localStorage ก็ไม่เป็นไร */
+    }
+  };
 
   const pressSync = async () => {
     setPressing(true);
@@ -1268,7 +1288,7 @@ export function AccountCard() {
                 disabled={leaving !== null}
                 onClick={() => setConfirmDelete(true)}
               >
-                ลบข้อมูลของฉันบนคลาวด์
+                ลบข้อมูลของฉันทั้งหมด (คลาวด์ + เครื่องนี้)
               </button>
             )}
           </div>
@@ -1295,14 +1315,43 @@ export function AccountCard() {
           </ConfirmDialog>
           <ConfirmDialog
             open={confirmDelete}
-            title="ลบข้อมูลทั้งหมดของคุณบนคลาวด์?"
+            title="ลบข้อมูลทั้งหมด ทั้งบนคลาวด์และในเครื่องนี้?"
             confirmLabel="ลบเลย"
             busyLabel="กำลังลบ…"
             busy={leaving === "delete"}
-            onCancel={() => setConfirmDelete(false)}
-            onConfirm={() => void runLeave("delete", deleteCloudData).then(() => setConfirmDelete(false))}
+            onCancel={() => {
+              setConfirmDelete(false);
+              setDeleteError(null);
+            }}
+            onConfirm={() => {
+              setDeleteError(null);
+              void runLeave("delete", deleteEverywhere)
+                .then(() => setConfirmDelete(false))
+                .catch((e: unknown) =>
+                  setDeleteError(
+                    `ลบไม่สำเร็จ ข้อมูลบนคลาวด์ยังอยู่ ลองใหม่อีกครั้ง (${e instanceof Error ? e.message : String(e)})`,
+                  ),
+                );
+            }}
           >
-            <p className="warn">ลบแล้วกู้คืนไม่ได้ ข้อมูลในเครื่องนี้ยังอยู่</p>
+            <p className="warn">
+              นิสัย บันทึกการทำ และไดอารี่ของคุณจะถูกลบทั้งบนคลาวด์และในเครื่องนี้ กู้คืนไม่ได้
+              แล้วแอปจะออกจากระบบ LINE ทุกเครื่อง
+            </p>
+            <p>ถ้าอยากเก็บไว้ ให้แชร์ไฟล์สำรองก่อน เครื่องอื่นที่เคยใช้อยู่ ลบในเครื่องนั้นได้ที่ Sync &amp; Share</p>
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => void shareBeforeDelete()}
+              disabled={!backupFile || leaving === "delete"}
+            >
+              แชร์ไฟล์สำรองก่อน
+            </button>
+            {deleteError && (
+              <p className="warn" role="alert">
+                {deleteError}
+              </p>
+            )}
           </ConfirmDialog>
         </>
       )}
