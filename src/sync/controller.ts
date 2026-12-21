@@ -3,8 +3,10 @@ import { createClient, type Session, type SupabaseClient } from '@supabase/supab
 import { cloudEnabled, LINE_PROVIDER, SUPABASE_ANON_KEY, SUPABASE_URL } from '../config';
 import { db, META, onLocalChange } from '../db/db';
 import { forgetProUntil, rememberProUntil } from './usePro';
+import { wipeLocalData } from '../db/backup';
 import {
   attachAccount,
+  cloudDeletedElsewhere,
   detachAccount,
   syncOnce,
   type LocalSummary,
@@ -27,6 +29,8 @@ export interface AccountState {
   phase: SyncPhase;
   lastSyncedAt: number | null;
   error: string | null;
+  /** ข้อมูลในเครื่องนี้เพิ่งถูกล้าง เพราะผู้ใช้กดลบข้อมูลทั้งหมดจากอีกเครื่อง */
+  wipedFromOtherDevice: boolean;
   /** ล็อกอินแล้ว ในเครื่องมีข้อมูลอื่นอยู่ → รอผู้ใช้เลือกว่าจะรวมไหม */
   mergeAsk: LocalSummary | null;
 }
@@ -42,6 +46,7 @@ let state: AccountState = {
   phase: 'idle',
   lastSyncedAt: null,
   error: null,
+  wipedFromOtherDevice: false,
   mergeAsk: null,
 };
 const listeners = new Set<() => void>();
@@ -97,6 +102,14 @@ function makeRemote(c: SupabaseClient, userId: string): Remote {
         .eq('deleted', false);
       if (error) throw error;
       return (count ?? 0) > 0;
+    },
+    async countAll() {
+      const { count, error } = await c
+        .from('records')
+        .select('key', { count: 'exact', head: true })
+        .eq('user_id', userId);
+      if (error) throw error;
+      return count ?? 0;
     },
     async deleteAll() {
       const { error } = await c.from('records').delete().eq('user_id', userId);
@@ -179,6 +192,11 @@ export async function syncNow(): Promise<void> {
         }
         attached = true;
         if (purgedAt) await db.meta.put({ key: META.cloudPurgeSeen, value: purgedAt });
+      } else if (await cloudDeletedElsewhere(remote)) {
+        // ผู้ใช้กดลบข้อมูลทั้งหมดจากอีกเครื่อง → ล้างเครื่องนี้ด้วย แล้วออกจากระบบ (หมอนัท 2026-12-21)
+        await wipeThisDeviceAfterCloudDelete();
+        set({ wipedFromOtherDevice: true });
+        return;
       } else {
         await syncOnce(remote);
       }
@@ -356,7 +374,27 @@ export async function signOutBeforeLocalWipe() {
   }
 }
 
-/** ลบข้อมูลทั้งหมดบนคลาวด์ (ข้อมูลในเครื่องยังอยู่) แล้วออกจากระบบ */
+/** ล้างข้อมูลในเครื่องนี้ + ออกจากระบบเฉพาะเครื่องนี้ (หลังข้อมูลบนคลาวด์ถูกลบแล้ว) */
+async function wipeThisDeviceAfterCloudDelete() {
+  attached = false;
+  await wipeLocalData();
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('jigsawdays.')) localStorage.removeItem(k);
+  } catch {
+    /* ไม่มี localStorage ก็ไม่เป็นไร */
+  }
+  await sb().auth.signOut({ scope: 'local' }).catch(() => undefined);
+  set({ session: null, memberUntil: null, isMember: false, cloudPurgedAt: null, lastSyncedAt: null, phase: 'idle' });
+}
+
+export function dismissWipedNotice() {
+  set({ wipedFromOtherDevice: false });
+}
+
+/**
+ * ลบข้อมูลทั้งหมดบนคลาวด์ แล้วออกจากระบบเครื่องนี้ (ข้อมูลในเครื่องหน้าจอเป็นคนล้างต่อ)
+ * เครื่องอื่นยังล็อกอินอยู่ พอเปิดแอปครั้งถัดไปจะเห็นว่าคลาวด์ว่าง แล้วล้างตัวเองด้วย
+ */
 export async function deleteCloudData() {
   const s = state.session;
   if (!s) return;
@@ -370,8 +408,8 @@ export async function deleteCloudData() {
     await db.meta.delete(META.syncCursor);
     await db.outbox.clear();
     attached = false;
-    // ออกจากระบบทุกเครื่อง เพื่อให้เครื่องอื่นหยุดส่งข้อมูลขึ้นมาอีก
-    await sb().auth.signOut({ scope: 'global' });
+    // ออกจากระบบเฉพาะเครื่องนี้: เครื่องอื่นต้องยังล็อกอินอยู่ จึงจะตรวจเจอว่าคลาวด์ว่างแล้วล้างตัวเอง
+    await sb().auth.signOut({ scope: 'local' });
     set({ session: null, memberUntil: null, isMember: false, cloudPurgedAt: null, lastSyncedAt: null, phase: 'idle' });
   } finally {
     deletingCloud = false;

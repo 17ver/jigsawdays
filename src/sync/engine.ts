@@ -33,6 +33,8 @@ export interface Remote {
   hasAnyData(): Promise<boolean>;
   /** ลบข้อมูลทั้งหมดของผู้ใช้บนคลาวด์ */
   deleteAll(): Promise<void>;
+  /** จำนวนแถวทั้งหมดของผู้ใช้บนคลาวด์ (รวมแถวที่ทำเครื่องหมายลบแล้ว) */
+  countAll(): Promise<number>;
 }
 
 const BATCH = 200;
@@ -118,6 +120,16 @@ export async function pull(remote: Remote, database: JigsawDB = defaultDb) {
     },
   );
   return rows.length;
+}
+
+/**
+ * เครื่องนี้เคยดึงข้อมูลจากคลาวด์แล้ว (มี syncCursor) แต่ตอนนี้คลาวด์ว่างเปล่า
+ * = ผู้ใช้กด "ลบข้อมูลของฉันทั้งหมด" จากอีกเครื่อง (การซิงก์ปกติไม่ลบแถว ใช้แค่ deleted = true;
+ * กรณีระบบลบเพราะ Pro หมดอายุ ตรวจด้วย cloud_purged_at แยกต่างหากก่อนถึงตรงนี้)
+ */
+export async function cloudDeletedElsewhere(remote: Remote, database: JigsawDB = defaultDb) {
+  if (!(await database.meta.get(META.syncCursor))?.value) return false;
+  return (await remote.countAll()) === 0;
 }
 
 export async function syncOnce(remote: Remote, database: JigsawDB = defaultDb) {

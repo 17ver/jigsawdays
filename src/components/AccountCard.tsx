@@ -7,6 +7,7 @@ import {
   checkCode,
   loadProfile,
   deleteCloudData,
+  dismissWipedNotice,
   PENDING_CODE_KEY,
   redeemCode,
   signInWithLine,
@@ -1102,6 +1103,16 @@ export function AccountCard() {
           </span>
         )}
       </div>
+      {s.wipedFromOtherDevice && (
+        <div className="msg msg-ok" role="status">
+          <p>
+            ข้อมูลในเครื่องนี้ถูกลบแล้ว เพราะคุณกด "ลบข้อมูลของฉันทั้งหมด" จากอีกเครื่อง และออกจากระบบให้แล้ว
+          </p>
+          <button type="button" className="link-btn" onClick={dismissWipedNotice}>
+            รับทราบ
+          </button>
+        </div>
+      )}
       {!s.session && <JoinForm />}
       {s.session && (
         <>
@@ -1336,9 +1347,11 @@ export function AccountCard() {
           >
             <p className="warn">
               นิสัย บันทึกการทำ และไดอารี่ของคุณจะถูกลบทั้งบนคลาวด์และในเครื่องนี้ กู้คืนไม่ได้
-              แล้วแอปจะออกจากระบบ LINE ทุกเครื่อง
             </p>
-            <p>ถ้าอยากเก็บไว้ ให้แชร์ไฟล์สำรองก่อน เครื่องอื่นที่เคยใช้อยู่ ลบในเครื่องนั้นได้ที่ Sync &amp; Share</p>
+            <p>
+              เครื่องอื่นที่ล็อกอินบัญชีนี้ไว้ (เช่น มือถือ) จะถูกล้างข้อมูลและออกจากระบบเองเมื่อเปิดแอปครั้งถัดไป
+              ถ้าอยากเก็บข้อมูลไว้ ให้แชร์ไฟล์สำรองก่อน
+            </p>
             <button
               type="button"
               className="secondary-btn"
