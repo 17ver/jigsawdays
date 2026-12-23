@@ -208,6 +208,10 @@ function HabitForm({
         <SuggestChips options={MINI_SUGGESTIONS} value={d.miniVersion} onPick={(v) => setD({ ...d, miniVersion: v })} label="เลือกแบบง่าย" />
         <span className="field-hint">ทำแค่นี้ก็ได้ 1 ชิ้นเท่ากับทำเต็ม</span>
       </div>
+      <label className="field">
+        <span className="field-label">เริ่มนับตั้งแต่วันที่</span>
+        <input className="text-input" type="date" value={d.startDate} onChange={set('startDate')} required />
+      </label>
       <details className="optional-fields" open={!!(d.place || d.bundle)}>
         <summary>เพิ่มเติม (ไม่บังคับ)</summary>
         <label className="field">
@@ -217,10 +221,6 @@ function HabitForm({
         <label className="field">
           <span className="field-label">ทำคู่กับ</span>
           <input className="text-input" value={d.bundle} onChange={set('bundle')} placeholder="เช่น ฟังเพลงที่ชอบ" maxLength={60} />
-        </label>
-        <label className="field">
-          <span className="field-label">เริ่มนับตั้งแต่วันที่</span>
-          <input className="text-input" type="date" value={d.startDate} onChange={set('startDate')} required />
         </label>
       </details>
       {err && <p className="msg msg-err">{err}</p>}
@@ -536,7 +536,7 @@ function Zone({
             {full
               ? `ครบ ${max} ข้อแล้ว`
               : optionalSlot
-                ? `+ ข้อ ${list.length + 1} (ไม่บังคับ)`
+                ? `+ ข้อ ${list.length + 1} (ถ้ายังไหว)`
                 : weekly
                   ? '+ เพิ่มนิสัยรายสัปดาห์'
                   : '+ เพิ่มนิสัยทุกวัน'}
