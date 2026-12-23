@@ -425,7 +425,7 @@ function SlipDown() {
       <p>
         คุณสามารถส่งสลิปโดยตรงได้ที่{" "}
         <a href={LINE_OA_URL} target="_blank" rel="noopener">
-          LINE@ : @sappaya
+          LINE OA : @sappaya
         </a>{" "}
         หรือ <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
       </p>
