@@ -8,7 +8,7 @@ export function ContactFooter() {
     <footer className="contact-footer">
       <span className="contact-label">ติดต่อทีมงาน</span>
       <a href={LINE_OA_URL} target="_blank" rel="noopener">
-        LINE@ : @sappaya
+        LINE OA : @sappaya
       </a>
       <span className="contact-or">หรือ</span>
       <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
