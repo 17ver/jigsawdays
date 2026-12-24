@@ -178,7 +178,7 @@ function HabitRow({
   const isShort = log?.kind === 'short';
   const disabled = status === 'before-start';
   return (
-    <li className={`habit-row status-${status}`}>
+    <li className={`habit-row status-${status}${habit.weeklyTarget ? ' is-weekly' : ''}`}>
       <button
         type="button"
         className={`check-btn${isFull || isShort ? ' checked' : ''}${isShort ? ' light' : ''}${justDone && (isFull || isShort) ? ' just-done' : ''}`}
@@ -210,11 +210,13 @@ function HabitRow({
             disabled={disabled}
             onClick={() => press('short')}
           >
-            {isShort
-              ? 'ทำแบบสั้นแล้ว · กดเพื่อยกเลิก'
-              : habit.miniVersion
-                ? `หากไม่ไหว: ${habit.miniVersion}`
-                : 'ทำแบบสั้น (2 นาที)'}
+            <span className="mini-btn-text">
+              {isShort
+                ? 'ทำแบบสั้นแล้ว · กดเพื่อยกเลิก'
+                : habit.miniVersion
+                  ? `หากไม่ไหว: ${habit.miniVersion}`
+                  : 'ทำแบบสั้น (2 นาที)'}
+            </span>
           </button>
           {week && status === 'not-yet' ? (
             <span className="chip">{week.met ? 'ครบเป้าแล้ว ทำเพิ่มได้' : `สัปดาห์นี้ ${week.done}/${week.target}`}</span>
