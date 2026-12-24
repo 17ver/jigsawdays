@@ -38,6 +38,29 @@
   border: 1px solid var(--line);
 }
 
+.review-journey {
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.review-journey h2 {
+  margin: 0;
+  color: var(--muted);
+  font: 600 14px var(--font-head);
+}
+
+.review-journey p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.review-journey .review-journey-date {
+  color: var(--water);
+  font: 700 19px var(--font-head);
+}
+
 .review-summary strong {
   color: var(--water);
   font-size: 25px;
