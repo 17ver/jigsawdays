@@ -7,12 +7,11 @@ import { appUpdate } from '../lib/appUpdate';
  * ไม่บังหน้าจอ ไม่รีโหลดเอง; มีข้อความที่ยังไม่บันทึก → บอกให้บันทึกก่อน
  */
 const TITLE = 'แอปมีรุ่นใหม่';
-// หมอนัทเลือก 2026-12-24; ตัดบรรทัดได้แค่หลัง "อัปเดตแล้ว" ไม่ให้คำท้ายตกบรรทัดเดี่ยว
+// หมอนัทเลือก 2026-12-24: 2 บรรทัดเสมอ
 const BODY = (
   <>
-    <span className="nowrap">อัปเดตแล้ว</span>
-    <wbr />
-    <span className="nowrap">ข้อมูลเดิมยังอยู่ครบ</span>
+    <span className="update-line">เมื่ออัปเดตแล้ว</span>
+    <span className="update-line">ข้อมูลเดิมยังอยู่ครบ</span>
   </>
 );
 
