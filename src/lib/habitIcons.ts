@@ -235,7 +235,7 @@ const GUESS: [RegExp, string][] = [
   [/สวดมนต์|ไหว้พระ|ใส่บาตร|ทำบุญ|pray/i, 'folded_hands'],
   [/หายใจ|breath/i, 'wind_face'],
   [/สายตา|พักตา|หยอดตา|ล้างตา|eye/i, 'eyes'],
-  [/ขับถ่าย|เข้าห้องน้ำ|ท้องผูก/i, 'toilet'],
+  [/ขับถ่าย|เข้าห้องน้ำ|ท้องผูก|ชักโครก|toilet/i, 'toilet'],
   [/เทนนิส|tennis/i, 'tennis'],
   [/บาส|basketball/i, 'basketball'],
   [/ร้องเพลง|คาราโอเกะ|sing/i, 'microphone'],
