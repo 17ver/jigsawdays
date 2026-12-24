@@ -1,7 +1,10 @@
 // อัปเดตแอปแบบไม่ขัดจังหวะ (หมอนัทขอ 2026-12-16: เดิมหน้าจอหายเองทุกครั้งที่มีรุ่นใหม่)
-// - มีรุ่นใหม่ → ไม่ขึ้นแถบใด ๆ (หมอนัท: แถบทำให้งง) อัปเดตเงียบ ๆ ตอนกลับมาเปิดแอปหลังพักไปนานพอ
-//   (ไม่ได้อยู่กลางการใช้งาน) หรือกด "โหลดแอปรุ่นล่าสุด" ในหน้า Sync & Share
-// ข้อมูลนิสัย/ไดอารี่อยู่ใน IndexedDB ไม่หายตอนอัปเดต
+// - มีรุ่นใหม่ → แถบเล็ก "มีแอปรุ่นใหม่" + ปุ่ม "อัปเดต" ให้กดเอง (หมอนัทขอ 2026-12-24 แทนแบบเงียบเดิม)
+// - ยังอัปเดตเองตอนกลับมาเปิดแอปหลังพักไปนานพอ (ไม่ได้อยู่กลางการใช้งาน) ถ้าไม่มีข้อความที่ยังไม่บันทึก
+// - หรือกด "โหลดแอปรุ่นล่าสุด" ในหน้า Sync & Share
+// ข้อมูลนิสัย/ไดอารี่/การติ๊กที่ยังไม่ซิงก์อยู่ใน IndexedDB ไม่หายตอนอัปเดต
+// ข้อความที่พิมพ์ค้างไว้ (ไดอารี่ ฟอร์มนิสัย) อยู่แค่บนหน้าจอ → หน้านั้นแจ้งผ่าน useUnsavedWork
+import { useEffect } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 
 /** พับแอปไปนานเท่านี้แล้วกลับมา = อัปเดตให้เลย */
@@ -11,9 +14,16 @@ const CHECK_EVERY_MS = 60 * 60_000;
 let ready = false;
 const subs = new Set<() => void>();
 let update: ((reload?: boolean) => Promise<void>) | null = null;
+/** หน้าที่มีข้อความพิมพ์ค้างไว้ ยังไม่ได้บันทึก (อัปเดตตอนนี้ข้อความจะหาย) */
+const unsaved = new Set<symbol>();
+
+function notify() {
+  subs.forEach((f) => f());
+}
 
 export const appUpdate = {
   get: () => ready,
+  hasUnsaved: () => unsaved.size > 0,
   subscribe(fn: () => void) {
     subs.add(fn);
     return () => {
@@ -25,12 +35,26 @@ export const appUpdate = {
   },
 };
 
+/** หน้าแจ้งว่ามีข้อความพิมพ์ค้างไว้ → ไม่อัปเดตเองตอนกลับมา และแถบอัปเดตบอกให้บันทึกก่อน */
+export function useUnsavedWork(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    const key = Symbol('unsaved');
+    unsaved.add(key);
+    notify();
+    return () => {
+      unsaved.delete(key);
+      notify();
+    };
+  }, [active]);
+}
+
 export function initAppUpdate() {
   if (!('serviceWorker' in navigator)) return;
   update = registerSW({
     onNeedRefresh() {
       ready = true;
-      subs.forEach((f) => f());
+      notify();
     },
     onRegisteredSW(_url, reg) {
       if (reg) setInterval(() => void reg.update(), CHECK_EVERY_MS);
@@ -51,8 +75,9 @@ export function initAppUpdate() {
     } else if (stale) {
       window.location.reload();
     } else if (hiddenAt && Date.now() - hiddenAt > IDLE_MS) {
-      if (ready) appUpdate.apply();
-      else void navigator.serviceWorker.getRegistration().then((r) => r?.update());
+      if (ready) {
+        if (!appUpdate.hasUnsaved()) appUpdate.apply();
+      } else void navigator.serviceWorker.getRegistration().then((r) => r?.update());
     }
   });
 }

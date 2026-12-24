@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import diaryIllustration from '../assets/diary-one-line.webp';
 import moodArtwork from '../assets/diary-mood-puzzles.webp?inline';
 import { db, META, saveDiary } from '../db/db';
+import { useUnsavedWork } from '../lib/appUpdate';
 import { addDays, formatShortThaiDate, formatThaiDate, formatThaiDateYear, type ISODate } from '../lib/dates';
 import type { Diary } from '../lib/types';
 import { useToday } from '../useToday';
@@ -184,6 +185,7 @@ export function DiaryPage() {
   const date = day && day <= today ? day : today;
   // เก็บฉบับร่างไว้เมื่อเปิดดูบันทึกวันอื่นในหน้าเดียวกัน
   const [drafts, setDrafts] = useState<Partial<Record<ISODate, DiaryDraft>>>({});
+  useUnsavedWork(Object.keys(drafts).length > 0);
 
   const entries = useLiveQuery(() => db.diaries.where('date').below(today).reverse().limit(7).toArray(), [today]);
   const entry = useLiveQuery(
