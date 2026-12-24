@@ -96,7 +96,7 @@ button:disabled {
 
 .brand-icon {
   display: block;
-  height: 48px;
+  height: 44px; /* เล็กลง 8% จาก 48px (หมอนัท 2026-12-24) */
   width: auto;
   flex-shrink: 0;
 }
@@ -112,7 +112,7 @@ button:disabled {
 
 .brand-word {
   display: block;
-  height: 26px;
+  height: 24px; /* 26px − 8% */
   width: auto;
   /* ที่แคบมาก (เช่นตั้งตัวอักษรใหญ่) ย่อตัวอักษรโลโก้แทนการไปทับปุ่ม */
   max-width: 100%;
@@ -123,7 +123,7 @@ button:disabled {
 .by-line {
   white-space: nowrap;
   font-family: var(--font-head);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
   padding-left: 2px;
@@ -670,10 +670,10 @@ button:disabled {
 }
 @media (max-width: 360px) {
   .brand-icon {
-    height: 42px;
+    height: 39px;
   }
   .brand-word {
-    height: 22px;
+    height: 20px;
   }
   .sync-btn svg {
     display: none;
@@ -1951,7 +1951,7 @@ body:has(.past-mode) {
   color: var(--muted);
 }
 
-/* รับรหัส Jigsawdays Pro: 250 บาท/ปี */
+/* รับรหัส Jigsawdays Pro: 320 บาท/ปี */
 .get-code {
   display: flex;
   align-items: stretch;

@@ -1,7 +1,7 @@
-// Edge Function: ตรวจสลิปโอน 250 บาทกับ SlipOK แล้วเปิด Jigsawdays Pro 365 วันให้ทันที (หมอนัทเลือก 2026-12-15)
+// Edge Function: ตรวจสลิปโอน 320 บาทกับ SlipOK แล้วเปิด Jigsawdays Pro 365 วันให้ทันที (หมอนัทเลือก 2026-12-15)
 // คีย์ลับอยู่ใน Supabase → Edge Functions → Secrets เท่านั้น ห้ามใส่ในโค้ด (repo เป็นสาธารณะ)
 //   SLIPOK_API_KEY, SLIPOK_BRANCH_ID (จำเป็น)
-//   PRO_PRICE_THB (ไม่ใส่ = 250), SLIP_MAX_AGE_DAYS (ไม่ใส่ = 3), PRO_DAYS (ไม่ใส่ = 365)
+//   PRO_PRICE_THB (ไม่ใส่ = 320; เดิม 250 หมอนัทเปลี่ยน 2026-12-24), SLIP_MAX_AGE_DAYS (ไม่ใส่ = 3), PRO_DAYS (ไม่ใส่ = 365)
 //   TEST_PRICE_THB + TEST_DAYS: แผนทดลองหลังบ้าน (หมอนัทขอ 2026-12-16 เช่น 30 บาท = 30 วัน) ไม่มีในหน้าแอป
 //     ลบ secret TEST_PRICE_THB ทิ้ง = ปิดแผนนี้
 // SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY ระบบใส่ให้เอง
@@ -31,7 +31,7 @@ const MAX_TRIES = 8;
 type Admin = ReturnType<typeof createClient>;
 
 function plans() {
-  const p = [{ amount: num('PRO_PRICE_THB', 250), days: Math.round(num('PRO_DAYS', 365)) }];
+  const p = [{ amount: num('PRO_PRICE_THB', 320), days: Math.round(num('PRO_DAYS', 365)) }];
   const testPrice = num('TEST_PRICE_THB', 0);
   if (testPrice > 0) p.push({ amount: testPrice, days: Math.round(num('TEST_DAYS', 30)) });
   return p;

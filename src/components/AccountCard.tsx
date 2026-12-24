@@ -291,7 +291,7 @@ function PendingCode() {
   );
 }
 
-/** วิธีรับรหัส Jigsawdays Pro: โอน 250 บาท/ปี → ส่งสลิปทาง LINE @sappaya → ได้รหัส (หมอนัทตัดทางเมมเบอร์ YouTube 2026-12-15) */
+/** วิธีรับรหัส Jigsawdays Pro: โอน 320 บาท/ปี → ส่งสลิปทาง LINE @sappaya → ได้รหัส (หมอนัทตัดทางเมมเบอร์ YouTube 2026-12-15) */
 function GetCodeSteps() {
   return (
     <>
@@ -332,7 +332,7 @@ function PayInfo() {
     fetch(`./${acct.qr}`)
       .then((r) => r.blob())
       .then((b) => {
-        if (alive) qrFile.current = new File([b], "jigsawdays-promptpay-250.jpg", { type: b.type || "image/jpeg" });
+        if (alive) qrFile.current = new File([b], `jigsawdays-promptpay-${LEVEL2_PRICE_THB}.jpg`, { type: b.type || "image/jpeg" });
       })
       .catch(() => {});
     return () => {
@@ -355,7 +355,7 @@ function PayInfo() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "jigsawdays-promptpay-250.jpg";
+    a.download = `jigsawdays-promptpay-${LEVEL2_PRICE_THB}.jpg`;
     document.body.appendChild(a);
     a.click();
     a.remove();
