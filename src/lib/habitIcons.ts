@@ -20,10 +20,9 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
     icons: [
       { id: 'droplet', label: 'หยดน้ำ' },
       { id: 'teacup_without_handle', label: 'ถ้วยชา' },
-      { id: 'hot_beverage', label: 'กาแฟร้อน' },
-      { id: 'glass_of_milk', label: 'แก้วนม' },
       { id: 'coconut', label: 'มะพร้าว' },
       { id: 'cup_with_straw', label: 'แก้วเครื่องดื่ม' },
+      { id: 'lemon', label: 'มะนาว' },
       { id: 'teapot', label: 'กาน้ำชา' },
     ],
   },
@@ -109,6 +108,7 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       { id: 'watermelon', label: 'แตงโม' },
       { id: 'cooked_rice', label: 'ข้าวสวย' },
       { id: 'steaming_bowl', label: 'ชามอาหาร' },
+      { id: 'bowl_with_spoon', label: 'ชามโจ๊ก' },
       { id: 'bento_box', label: 'กล่องข้าว' },
       { id: 'fork_and_knife_with_plate', label: 'จานอาหาร' },
       { id: 'cooking', label: 'ทำอาหาร' },
@@ -200,6 +200,19 @@ const BY_ID = new Map(HABIT_ICONS.map((i) => [i.id, i]));
 /** ไอคอนเมื่อเดาจากชื่อไม่ได้ (เข้ากับแอปจิ๊กซอว์) */
 export const DEFAULT_HABIT_ICON = 'puzzle_piece';
 
+/** ไอคอนที่เอาออกไปแล้ว → ไอคอนใกล้เคียง (นิสัยที่เคยเลือกไว้ไม่กลายเป็นรูปอื่นแบบงง ๆ) */
+const RETIRED: Record<string, string> = {
+  hot_beverage: 'teacup_without_handle', // กาแฟ (หมอนัทให้เอาออก 2026-12-24)
+  glass_of_milk: 'cup_with_straw', // นม (หมอนัทให้เอาออก 2026-12-24)
+};
+
+/** id ที่ยังใช้ได้: id เดิม หรือตัวแทนของไอคอนที่เอาออกไปแล้ว */
+export function resolveHabitIcon(id: unknown): string | null {
+  if (typeof id !== 'string') return null;
+  if (BY_ID.has(id)) return id;
+  return RETIRED[id] ?? null;
+}
+
 export const isHabitIcon = (id: unknown): id is string => typeof id === 'string' && BY_ID.has(id);
 export const habitIconLabel = (id: string) => BY_ID.get(id)?.label ?? '';
 
@@ -221,6 +234,7 @@ const GUESS: [RegExp, string][] = [
   [/แปรงฟัน|ไหมขัดฟัน|floss|brush teeth/i, 'toothbrush'],
   [/กินยา|ทานยา|ยาตามเวลา|วิตามิน|vitamin|medicine/i, 'pill'],
   [/หวาน|น้ำอัดลม|ชานม|sugar|soda/i, 'cup_with_straw'],
+  [/มะนาว|lemon/i, 'lemon'],
   [/ดื่มน้ำ|จิบน้ำ|น้ำเปล่า|water/i, 'droplet'],
   [/เดิน|ก้าว|walk|steps/i, 'person_walking'],
   [/วิ่ง|run|jog/i, 'person_running'],
@@ -244,10 +258,8 @@ const GUESS: [RegExp, string][] = [
   [/มือถือ|โทรศัพท์|หน้าจอ|โซเชียล|phone|screen/i, 'no_mobile_phones'],
   [/ตื่น|รับแดด|wake/i, 'sunrise'],
   [/นอน|หลับ|sleep|bed/i, 'bed'],
-  [/กาแฟ|coffee/i, 'hot_beverage'],
   [/ชงชา|teapot/i, 'teapot'],
-  [/ชา(?!ว|ย|ร์|ม|ติ|นา)|tea/i, 'teacup_without_handle'],
-  [/นม(?!ัส)|milk/i, 'glass_of_milk'],
+  [/กาแฟ|coffee|ชา(?!ว|ย|ร์|ม|ติ|นา)|tea/i, 'teacup_without_handle'],
   [/มะพร้าว|coconut/i, 'coconut'],
   [/สมุนไพร|herb/i, 'herb'],
   [/ทำอาหาร|ทำกับข้าว|cook/i, 'cooking'],
@@ -257,6 +269,7 @@ const GUESS: [RegExp, string][] = [
   [/ไข่|egg/i, 'egg'],
   [/อะโวคาโด|avocado/i, 'avocado'],
   [/แกง|ซุป|soup/i, 'pot_of_food'],
+  [/โจ๊ก|ข้าวต้ม|ซีเรียล|ข้าวโอ๊ต|oat|porridge|cereal/i, 'bowl_with_spoon'],
   [/กล้วย|banana/i, 'banana'],
   [/มะม่วง|mango/i, 'mango'],
   [/แตงโม|watermelon/i, 'watermelon'],
@@ -299,5 +312,5 @@ export function guessHabitIcon(name: string): string {
 
 /** ไอคอนที่จะแสดง: ที่เลือกไว้ หรือเดาจากชื่อ */
 export function habitIconOf(habit: { name: string; icon?: string }): string {
-  return isHabitIcon(habit.icon) ? habit.icon : guessHabitIcon(habit.name);
+  return resolveHabitIcon(habit.icon) ?? guessHabitIcon(habit.name);
 }

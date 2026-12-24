@@ -35,6 +35,9 @@ describe('ไอคอนนิสัย', () => {
   it('ใช้ไอคอนที่เลือกไว้ก่อน ถ้า id ไม่รู้จักให้เดาจากชื่อแทน', () => {
     expect(habitIconOf({ name: 'ดื่มน้ำ', icon: 'star' })).toBe('star');
     expect(habitIconOf({ name: 'ดื่มน้ำ', icon: 'unicorn' })).toBe('droplet');
+    // ไอคอนที่เอาออกไปแล้ว ใช้ไอคอนใกล้เคียงแทน
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'hot_beverage' })).toBe('teacup_without_handle');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'glass_of_milk' })).toBe('cup_with_straw');
   });
 
   it('ชื่อนิสัยไทยที่ใช้จริง และคำที่อาจจับผิด', () => {
@@ -53,7 +56,9 @@ describe('ไอคอนนิสัย', () => {
       ['ทาครีมกันแดด', 'lotion_bottle'],
       ['โทรหาแม่', 'telephone_receiver'],
       ['ฝึกภาษาอังกฤษ 15 นาที', 'globe_showing_asia_australia'],
-      ['ดื่มกาแฟไม่เกินวันละแก้ว', 'hot_beverage'],
+      ['ดื่มกาแฟไม่เกินวันละแก้ว', 'teacup_without_handle'],
+      ['ดื่มน้ำมะนาวอุ่น', 'lemon'],
+      ['กินข้าวต้มมื้อเช้า', 'bowl_with_spoon'],
       ['นวดคอบ่าไหล่', 'person_getting_massage'],
       ['สวดมนต์ก่อนนอน', 'folded_hands'],
       ['เลิกบุหรี่', 'no_smoking'],

@@ -9,7 +9,7 @@ import type { Habit } from '../lib/types';
 import { useToday } from '../useToday';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { HabitIcon } from '../components/HabitIcon';
-import { guessHabitIcon, HABIT_ICON_GROUPS, habitIconLabel, isHabitIcon } from '../lib/habitIcons';
+import { guessHabitIcon, HABIT_ICON_GROUPS, habitIconLabel, resolveHabitIcon } from '../lib/habitIcons';
 
 /** ตัวอย่างให้แตะเลือก แทนการคิดเอง */
 const CUE_SUGGESTIONS = ['หลังตื่นนอน', 'หลังแปรงฟัน', 'หลังกินข้าวเช้า', 'หลังกินข้าวเที่ยง', 'ในเวลางาน', 'หลังเลิกงาน', 'ก่อนนอน'];
@@ -71,7 +71,7 @@ const toDraft = (h: Habit): Draft => ({
   bundle: h.bundle ?? '',
   startDate: h.startDate,
   weeklyTarget: isWeekly(h) ? h.weeklyTarget! : null,
-  icon: isHabitIcon(h.icon) ? h.icon : null,
+  icon: resolveHabitIcon(h.icon),
 });
 
 /** ตัวเลือกไอคอน: ปุ่มไอคอนข้างช่องชื่อ แตะแล้วเปิดตาราง */
