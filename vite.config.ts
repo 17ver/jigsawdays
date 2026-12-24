@@ -60,6 +60,8 @@ export default defineConfig({
       workbox: {
         // ฟอนต์ถูก bundle เป็นไฟล์ woff2 ในแอป จึงถูก precache ไว้ใช้ offline
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // หน้า "มีอะไรใหม่ในแอป" โหลดเฉพาะตอนเปิดจาก FAQ ไม่ดาวน์โหลดล่วงหน้า (หมอนัท 2026-12-24: จะได้ไม่หนัก)
+        globIgnores: ['**/changelog.html'],
       },
     }),
   ],
