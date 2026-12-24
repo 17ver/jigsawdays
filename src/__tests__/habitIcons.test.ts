@@ -19,7 +19,7 @@ describe('ไอคอนนิสัย', () => {
   });
 
   it('เดาจากคำที่เจาะจงก่อน', () => {
-    expect(guessHabitIcon('วางมือถือก่อนนอน 30 นาที')).toBe('no_mobile_phones');
+    expect(guessHabitIcon('วางมือถือก่อนนอน 30 นาที')).toBe('mobile_phone_off');
     expect(guessHabitIcon('เข้านอนก่อนห้าทุ่ม')).toBe('bed');
     expect(guessHabitIcon('หลังกินข้าว เดิน 10 นาที')).toBe('person_walking');
     expect(guessHabitIcon('งดน้ำหวาน น้ำอัดลม')).toBe('cup_with_straw');
@@ -33,7 +33,7 @@ describe('ไอคอนนิสัย', () => {
   });
 
   it('ใช้ไอคอนที่เลือกไว้ก่อน ถ้า id ไม่รู้จักให้เดาจากชื่อแทน', () => {
-    expect(habitIconOf({ name: 'ดื่มน้ำ', icon: 'star' })).toBe('star');
+    expect(habitIconOf({ name: 'ดื่มน้ำ', icon: 'rocket' })).toBe('rocket');
     expect(habitIconOf({ name: 'ดื่มน้ำ', icon: 'unicorn' })).toBe('droplet');
     // ไอคอนที่เอาออกไปแล้ว ใช้ไอคอนใกล้เคียงแทน
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'hot_beverage' })).toBe('teacup_without_handle');
@@ -41,6 +41,11 @@ describe('ไอคอนนิสัย', () => {
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'prayer_beads' })).toBe('folded_hands');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'people_hugging' })).toBe('hugging_face');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'pencil' })).toBe('writing_hand');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'sun' })).toBe('sunrise');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'star' })).toBe('sparkles');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'handshake' })).toBe('heart_hands');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'tennis' })).toBe('badminton');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'night_with_stars' })).toBe('crescent_moon');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'glass_of_milk' })).toBe('cup_with_straw');
   });
 
@@ -65,6 +70,9 @@ describe('ไอคอนนิสัย', () => {
       ['อ่านเรื่องวิทยาศาสตร์', 'books'],
       ['ดูสารคดีวิทยาศาสตร์', 'microscope'],
       ['วางแผนเที่ยว', 'globe_showing_asia_australia'],
+      ['จัดกระเป๋าเดินทาง', 'luggage'],
+      ['ขึ้นดอยเที่ยว', 'mountain'],
+      ['ไปตั้งแคมป์', 'camping'],
       ['กอดคนในครอบครัว', 'hugging_face'],
       ['บอกรักคนในบ้าน', 'heart_hands'],
       ['ดื่มกาแฟไม่เกินวันละแก้ว', 'teacup_without_handle'],
@@ -85,7 +93,12 @@ describe('ไอคอนนิสัย', () => {
       ['ขับถ่ายตอนเช้า', 'toilet'],
       ['กินไข่วันละฟอง', 'egg'],
       ['ร้องเพลงคาราโอเกะ', 'microphone'],
-      ['ตีเทนนิส', 'tennis'],
+      ['ตีเทนนิส', 'badminton'],
+      ['ชกมวยไทย', 'boxing_glove'],
+      ['หายใจช้า ๆ ผ่อนคลาย 5 นาที', 'wind_face'],
+      ['ฝึกปล่อยวาง', 'leaf_fluttering_in_wind'],
+      ['เล่นกับลูก 15 นาที', 'teddy_bear'],
+      ['กินขนมปังโฮลวีต', 'bread'],
       ['จ่ายตลาดเอง', 'shopping_cart'],
       ['อ่านข่าว 10 นาที', 'newspaper'],
       ['ซักผ้า', 'basket'],
@@ -118,7 +131,7 @@ describe('ไอคอนนิสัย', () => {
     const file = (h: object) =>
       JSON.stringify({ app: 'jigsawdays', version: 1, exportedAt: '', data: { identity: null, habits: [h], logs: [], diaries: [], weeklyReflections: [] } });
     const base = { id: 'a', name: 'ดื่มน้ำ', startDate: '2026-12-01' };
-    expect(parseBackup(file({ ...base, icon: 'star' })).data.habits[0].icon).toBe('star');
+    expect(parseBackup(file({ ...base, icon: 'rocket' })).data.habits[0].icon).toBe('rocket');
     expect(parseBackup(file(base)).data.habits[0].icon).toBeUndefined();
     expect(parseBackup(file({ ...base, icon: 42 })).data.habits[0].icon).toBeUndefined();
   });
@@ -126,6 +139,6 @@ describe('ไอคอนนิสัย', () => {
   it('เลือกไอคอนให้นิสัยตั้งต้น = ใช้งานแล้ว (ล็อกอินต้องถามก่อนแทนที่)', () => {
     const habits = sampleHabits('2026-12-24');
     expect(habitsAreSamples(habits)).toBe(true);
-    expect(habitsAreSamples(habits.map((h, i) => (i === 0 ? { ...h, icon: 'star' } : h)))).toBe(false);
+    expect(habitsAreSamples(habits.map((h, i) => (i === 0 ? { ...h, icon: 'rocket' } : h)))).toBe(false);
   });
 });
