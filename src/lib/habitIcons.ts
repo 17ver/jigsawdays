@@ -144,7 +144,7 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       { id: 'stethoscope', label: 'หูฟังแพทย์' },
       { id: 'no_smoking', label: 'ห้ามสูบบุหรี่' },
       { id: 'no_mobile_phones', label: 'วางมือถือ' },
-      { id: 'toilet', label: 'ห้องน้ำ' },
+      { id: 'toilet', label: 'ชักโครก' },
       { id: 'eyes', label: 'ดวงตา' },
     ],
   },
