@@ -3,12 +3,21 @@ import { appUpdate } from '../lib/appUpdate';
 
 /**
  * แถบแจ้งว่ามีแอปรุ่นใหม่ + ปุ่ม "อัปเดต" ให้กดเองเมื่อสะดวก (หมอนัทขอ 2026-12-24)
- * หน้าตาแบบจิ๊กซอว์ (หมอนัทขอ) ไม่บังหน้าจอ ไม่รีโหลดเอง; มีข้อความที่ยังไม่บันทึก → บอกให้บันทึกก่อน
+ * หน้าตาแบบจิ๊กซอว์ (หมอนัทเลือกแบบ B): ชิ้นฟ้า 2 ชิ้นรอ ชิ้นทองเด้งลงต่อเป็นชิ้นที่ 3
+ * ไม่บังหน้าจอ ไม่รีโหลดเอง; มีข้อความที่ยังไม่บันทึก → บอกให้บันทึกก่อน
  */
-const VARIANT = (import.meta.env.VITE_UPDATE_VARIANT as 'a' | 'b' | 'c' | undefined) ?? 'a';
+const TITLE = 'แอปมีรุ่นใหม่';
+// หมอนัทเลือก 2026-12-24; ตัดบรรทัดได้แค่หลัง "อัปเดตแล้ว" ไม่ให้คำท้ายตกบรรทัดเดี่ยว
+const BODY = (
+  <>
+    <span className="nowrap">อัปเดตแล้ว</span>
+    <wbr />
+    <span className="nowrap">ข้อมูลเดิมยังอยู่ครบ</span>
+  </>
+);
 
 /** ชิ้นจิ๊กซอว์ 1 ชิ้น (ปุ่มยื่นบน/ขวา ช่องเว้าซ้าย) */
-export function PuzzlePiece({ size = 40, fill = '#F0B323', stroke = '#C98A12' }: { size?: number; fill?: string; stroke?: string }) {
+function PuzzlePiece({ size = 22, fill = '#F0B323', stroke = '#C98A12' }: { size?: number; fill?: string; stroke?: string }) {
   return (
     <svg width={size} height={size} viewBox="12 10 86 86" aria-hidden="true">
       <path
@@ -23,12 +32,6 @@ export function PuzzlePiece({ size = 40, fill = '#F0B323', stroke = '#C98A12' }:
   );
 }
 
-const TEXT = {
-  a: { title: 'มีชิ้นใหม่มาต่อแล้ว', body: 'รุ่นใหม่พร้อมแล้ว ข้อมูลอยู่ครบ', button: 'อัปเดต' },
-  b: { title: 'แอปมีรุ่นใหม่', body: 'ข้อมูลของคุณไม่หาย', button: 'อัปเดต' },
-  c: { title: 'อัปเดตแอป', body: 'มีรุ่นใหม่ให้ใช้แล้ว นิสัยและไดอารี่ของคุณอยู่ครบ', button: 'อัปเดตเลย' },
-} as const;
-
 export function UpdateBanner() {
   const ready = useSyncExternalStore(appUpdate.subscribe, appUpdate.get);
   const unsaved = useSyncExternalStore(appUpdate.subscribe, appUpdate.hasUnsaved);
@@ -42,52 +45,35 @@ export function UpdateBanner() {
     return () => clearTimeout(t);
   }, [ready]);
   if (!ready || later) return null;
-  const t = TEXT[VARIANT];
   const warning = warn && unsaved;
-  const body = warning ? 'บันทึกที่พิมพ์ไว้ก่อน แล้วค่อยอัปเดต' : t.body;
-  const onUpdate = () => {
-    if (appUpdate.hasUnsaved() && !warn) {
-      setWarn(true);
-      return;
-    }
-    setBusy(true);
-    appUpdate.apply();
-  };
-  const updateButton = (
-    <button type="button" className="update-now" disabled={busy} onClick={onUpdate}>
-      {busy ? 'กำลังอัปเดต…' : warning ? 'อัปเดตเลย' : t.button}
-    </button>
-  );
-
-  if (VARIANT === 'c') {
-    return (
-      <div className="update-banner update-c" role="status">
-        <span className={`update-c-piece${arrived ? ' in' : ''}`} aria-hidden="true">
-          <PuzzlePiece size={56} />
-        </span>
-        <strong>{t.title}</strong>
-        <span className="update-body">{body}</span>
-        {updateButton}
-        <button type="button" className="update-later-text" onClick={() => setLater(true)}>ไว้ทีหลัง</button>
-      </div>
-    );
-  }
   return (
-    <div className={`update-banner update-${VARIANT}`} role="status">
+    <div className="update-banner" role="status">
       <span className={`update-icon${arrived ? ' in' : ''}`} aria-hidden="true">
-        {VARIANT === 'a' ? <PuzzlePiece size={38} /> : (
-          <span className="update-row">
-            <PuzzlePiece size={22} fill="#7ACDD1" stroke="#4FA8AD" />
-            <PuzzlePiece size={22} fill="#7ACDD1" stroke="#4FA8AD" />
-            <span className="update-slot"><PuzzlePiece size={22} /></span>
-          </span>
-        )}
+        <span className="update-row">
+          <PuzzlePiece fill="#7ACDD1" stroke="#4FA8AD" />
+          <PuzzlePiece fill="#7ACDD1" stroke="#4FA8AD" />
+          <span className="update-slot"><PuzzlePiece /></span>
+        </span>
       </span>
       <div className="update-text">
-        <strong>{t.title}</strong>
-        <span className="update-body">{body}</span>
+        <strong>{TITLE}</strong>
+        <span className="update-body">{warning ? 'บันทึกที่พิมพ์ไว้ก่อน แล้วค่อยอัปเดต' : BODY}</span>
       </div>
-      {updateButton}
+      <button
+        type="button"
+        className="update-now"
+        disabled={busy}
+        onClick={() => {
+          if (appUpdate.hasUnsaved() && !warn) {
+            setWarn(true);
+            return;
+          }
+          setBusy(true);
+          appUpdate.apply();
+        }}
+      >
+        {busy ? 'กำลังอัปเดต…' : warning ? 'อัปเดตเลย' : 'อัปเดต'}
+      </button>
       <button type="button" className="update-later" aria-label="ไว้ทีหลัง" onClick={() => setLater(true)}>
         <span aria-hidden="true">×</span>
       </button>
