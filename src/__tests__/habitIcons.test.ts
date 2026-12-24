@@ -39,6 +39,8 @@ describe('ไอคอนนิสัย', () => {
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'hot_beverage' })).toBe('teacup_without_handle');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'mango' })).toBe('red_apple');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'prayer_beads' })).toBe('folded_hands');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'people_hugging' })).toBe('hugging_face');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'pencil' })).toBe('writing_hand');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'glass_of_milk' })).toBe('cup_with_straw');
   });
 
@@ -57,7 +59,14 @@ describe('ไอคอนนิสัย', () => {
       ['ไหว้พระก่อนนอน', 'folded_hands'],
       ['ทาครีมกันแดด', 'lotion_bottle'],
       ['โทรหาแม่', 'telephone_receiver'],
-      ['ฝึกภาษาอังกฤษ 15 นาที', 'globe_showing_asia_australia'],
+      ['ฝึกภาษาอังกฤษ 15 นาที', 'input_latin_letters'],
+      ['ท่องศัพท์วันละ 5 คำ', 'input_latin_letters'],
+      ['ฝึกคิดเลขในใจ', 'abacus'],
+      ['อ่านเรื่องวิทยาศาสตร์', 'books'],
+      ['ดูสารคดีวิทยาศาสตร์', 'microscope'],
+      ['วางแผนเที่ยว', 'globe_showing_asia_australia'],
+      ['กอดคนในครอบครัว', 'hugging_face'],
+      ['บอกรักคนในบ้าน', 'heart_hands'],
       ['ดื่มกาแฟไม่เกินวันละแก้ว', 'teacup_without_handle'],
       ['ดื่มน้ำมะนาวอุ่น', 'lemon'],
       ['กินธัญพืชมื้อเช้า', 'sheaf_of_rice'],
