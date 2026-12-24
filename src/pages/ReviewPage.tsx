@@ -2,7 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../db/db';
 import { HabitIcon } from '../components/HabitIcon';
-import { addDays, formatThaiDate, THAI_WEEKDAY_SHORT, weekStartOf, type ISODate } from '../lib/dates';
+import { addDays, formatThaiDate, formatThaiDateYear, THAI_WEEKDAY_SHORT, weekStartOf, type ISODate } from '../lib/dates';
+import { journeyStart } from '../lib/journey';
 import { weeklyReview } from '../lib/weeklyReview';
 import { useToday } from '../useToday';
 import './ReviewPage.css';
@@ -35,6 +36,7 @@ export function ReviewPage() {
     const first = habits.reduce((date, habit) => habit.startDate < date ? habit.startDate : date, firstReflectionWeek ?? current);
     return { habits, earliest: weekStartOf(first < current ? first : current) };
   }, [current]);
+  const journey = useLiveQuery(async () => journeyStart(await db.logs.toArray(), today), [today]);
   const week = !selected || selected >= current ? current : history && selected < history.earliest ? history.earliest : selected;
   const end = addDays(week, 6);
   const weekData = useLiveQuery(async () => ({
@@ -50,6 +52,17 @@ export function ReviewPage() {
         <h1>ทบทวน</h1>
         <p className="page-date">มองย้อนดูสิ่งเล็ก ๆ ที่เราทำได้ในแต่ละสัปดาห์</p>
       </header>
+
+      {journey && (
+        <section className="card review-journey" aria-labelledby="review-journey-heading">
+          <h2 id="review-journey-heading">คุณเริ่มต้นจริงจังเมื่อ</h2>
+          <p className="review-journey-date"><time dateTime={journey.start}>{formatThaiDateYear(journey.start)}</time></p>
+          <p>
+            {journey.daysAgo === 0 ? 'วันนี้เองคือวันแรก' : `ผ่านมาแล้ว ${journey.daysAgo} วัน`}
+            {' · '}ต่อจิ๊กซอว์ไปแล้ว {journey.pieces} ชิ้น
+          </p>
+        </section>
+      )}
 
       <div className="review-nav" role="group" aria-label="เลือกสัปดาห์">
         <button type="button" className="icon-btn" aria-label="สัปดาห์ก่อน" disabled={!history || week <= history.earliest}

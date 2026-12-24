@@ -35,6 +35,11 @@ describe('ไอคอนนิสัย', () => {
   it('ใช้ไอคอนที่เลือกไว้ก่อน ถ้า id ไม่รู้จักให้เดาจากชื่อแทน', () => {
     expect(habitIconOf({ name: 'ดื่มน้ำ', icon: 'star' })).toBe('star');
     expect(habitIconOf({ name: 'ดื่มน้ำ', icon: 'unicorn' })).toBe('droplet');
+    // ไอคอนที่เอาออกไปแล้ว ใช้ไอคอนใกล้เคียงแทน
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'hot_beverage' })).toBe('teacup_without_handle');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'mango' })).toBe('red_apple');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'prayer_beads' })).toBe('folded_hands');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'glass_of_milk' })).toBe('cup_with_straw');
   });
 
   it('ชื่อนิสัยไทยที่ใช้จริง และคำที่อาจจับผิด', () => {
@@ -53,16 +58,46 @@ describe('ไอคอนนิสัย', () => {
       ['ทาครีมกันแดด', 'lotion_bottle'],
       ['โทรหาแม่', 'telephone_receiver'],
       ['ฝึกภาษาอังกฤษ 15 นาที', 'globe_showing_asia_australia'],
-      ['ดื่มกาแฟไม่เกินวันละแก้ว', 'hot_beverage'],
+      ['ดื่มกาแฟไม่เกินวันละแก้ว', 'teacup_without_handle'],
+      ['ดื่มน้ำมะนาวอุ่น', 'lemon'],
+      ['กินธัญพืชมื้อเช้า', 'sheaf_of_rice'],
+      ['เปลี่ยนเป็นข้าวกล้อง', 'sheaf_of_rice'],
       ['นวดคอบ่าไหล่', 'person_getting_massage'],
       ['สวดมนต์ก่อนนอน', 'folded_hands'],
+      ['ไปวัดทำบุญ', 'hindu_temple'],
+      ['ใส่บาตรตอนเช้า', 'hindu_temple'],
       ['เลิกบุหรี่', 'no_smoking'],
       ['เล่นแบดกับเพื่อน', 'badminton'],
       ['กินกล้วยหลังออกกำลัง', 'person_lifting_weights'],
       ['ฟังพอดแคสต์', 'headphone'],
       ['ปั้นเซรามิก', 'amphora'],
       ['แยกขยะ', 'recycling_symbol'],
-      ['ซักผ้า', 'broom'],
+      ['พักสายตาทุก 20 นาที', 'eyes'],
+      ['ขับถ่ายตอนเช้า', 'toilet'],
+      ['กินไข่วันละฟอง', 'egg'],
+      ['ร้องเพลงคาราโอเกะ', 'microphone'],
+      ['ตีเทนนิส', 'tennis'],
+      ['จ่ายตลาดเอง', 'shopping_cart'],
+      ['อ่านข่าว 10 นาที', 'newspaper'],
+      ['ซักผ้า', 'basket'],
+      ['พาหมาเดินเล่น', 'dog'],
+      ['ให้อาหารแมว', 'cat'],
+      ['เลี้ยงปลา', 'tropical_fish'],
+      ['ให้อาหารนก', 'bird'],
+      ['เล่นกับกระต่าย', 'rabbit'],
+      ['ดูแลสัตว์เลี้ยง', 'paw_prints'],
+      ['ทบทวนเป้าหมาย', 'direct_hit'],
+      ['อดทนกับลูก', 'house_with_garden'],
+      ['กินปลาแทนเนื้อ', 'steaming_bowl'],
+      ['ล้างจานหลังกินข้าว', 'sponge'],
+      ['ถูบ้าน', 'bucket'],
+      ['กวาดบ้าน', 'broom'],
+      ['ทำความสะอาดห้องน้ำ', 'bubbles'],
+      ['ขับรถอย่างใจเย็น', 'automobile'],
+      ['ล้างรถ', 'automobile'],
+      ['ฝึกความสามารถใหม่', 'puzzle_piece'],
+      ['ทาครีม skincare', 'lotion_bottle'],
+      ['กินกล้วย 1 ลูก', 'red_apple'],
       ['Drink water', 'droplet'],
       ['Morning run', 'person_running'],
       ['meditation', 'person_in_lotus_position'],
