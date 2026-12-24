@@ -3703,7 +3703,7 @@ body:has(.past-mode) {
   flex-shrink: 0;
 }
 
-/* แถบแจ้งแอปรุ่นใหม่ + ปุ่มอัปเดต (หมอนัทขอ 2026-12-24) หน้าตาแบบชิ้นจิ๊กซอว์: ปุ่มยื่นด้านบน + ภาพ 2×2 ชิ้นสุดท้ายเด้งลง */
+/* แถบแจ้งแอปรุ่นใหม่ + ปุ่มอัปเดต (หมอนัทขอ 2026-12-24) หน้าตาแบบจิ๊กซอว์ */
 .update-banner {
   position: fixed;
   left: 50%;
@@ -3714,53 +3714,23 @@ body:has(.past-mode) {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 6px 10px 12px;
-  border-radius: 18px;
-  background: #fff;
-  border: 2px solid var(--teal);
-  box-shadow: 0 10px 28px rgba(38, 38, 26, 0.18);
   animation: update-in 0.35s ease-out;
-}
-/* ปุ่มยื่นของชิ้นจิ๊กซอว์ที่ขอบบน */
-.update-banner::before {
-  content: '';
-  position: absolute;
-  top: -13px;
-  left: 50%;
-  width: 26px;
-  height: 26px;
-  margin-left: -13px;
-  border-radius: 50%;
-  background: #fff;
-  border: 2px solid var(--teal);
-  clip-path: inset(0 0 50% 0);
-}
-.update-puzzle {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: #eaf6f6;
 }
 .update-text {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
-.update-text strong {
+.update-banner strong {
   font-family: var(--font-head);
   font-weight: 700;
-  font-size: 15px;
-  color: var(--olive-dark);
+  font-size: 16px;
   line-height: 1.3;
 }
-.update-text span {
+.update-body {
   font-size: 13px;
-  color: #4a4a3a;
   line-height: 1.4;
 }
 .update-banner button {
@@ -3772,11 +3742,12 @@ body:has(.past-mode) {
   cursor: pointer;
 }
 .update-now {
-  padding: 0 14px;
+  padding: 0 16px;
   border-radius: 12px;
   background: var(--gold);
   color: var(--ink);
-  font-size: 15px;
+  font-size: 16px;
+  box-shadow: 0 2px 0 #c98a12;
 }
 .update-now:disabled {
   opacity: 0.7;
@@ -3786,10 +3757,119 @@ body:has(.past-mode) {
   padding: 0 4px;
   border-radius: 10px;
   background: transparent;
-  color: #5c5c4a;
   font-size: 22px;
   line-height: 1;
 }
+.update-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.update-a .update-icon.in svg,
+.update-b .update-icon.in .update-slot svg {
+  animation: piece-drop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.update-b .update-icon:not(.in) .update-slot svg {
+  opacity: 0;
+}
+
+/* แบบ A: ชิ้นจิ๊กซอว์สีมะกอก ขอบซ้าย-ขวามีช่องเว้า ชิ้นทองเด้งลง */
+.update-a {
+  padding: 10px 8px 10px 14px;
+  border-radius: 16px;
+  background: var(--olive-dark);
+  color: #fff;
+  box-shadow: 0 10px 28px rgba(38, 38, 26, 0.28);
+  -webkit-mask: radial-gradient(circle 9px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 9px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 9px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 9px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+.update-a .update-body {
+  color: #ece8d6;
+}
+.update-a .update-later {
+  color: #ece8d6;
+}
+
+/* แบบ B: แถบขาว ขอบฟ้า มีชิ้นฟ้า 2 ชิ้น + ช่องว่างที่ชิ้นทองเด้งลง */
+.update-b {
+  padding: 10px 8px 10px 12px;
+  border-radius: 16px;
+  background: #fff;
+  border: 2px solid var(--teal);
+  box-shadow: 0 10px 28px rgba(38, 38, 26, 0.16);
+}
+.update-b strong {
+  color: var(--olive-dark);
+}
+.update-b .update-body {
+  color: #4a4a3a;
+}
+.update-b .update-later {
+  color: #5c5c4a;
+}
+.update-row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.update-row > svg + svg,
+.update-row > svg + .update-slot {
+  margin-left: -5px;
+}
+.update-slot {
+  display: grid;
+  place-items: center;
+  margin-left: -5px;
+  border-radius: 6px;
+  outline: 2px dashed #9fb8b8;
+  outline-offset: -1px;
+}
+.update-b .update-icon.in .update-slot {
+  outline-color: transparent;
+}
+
+/* แบบ C: การ์ดกลาง ชิ้นทองใหญ่ด้านบน ปุ่มกว้างเต็ม + "ไว้ทีหลัง" */
+.update-c {
+  flex-direction: column;
+  gap: 4px;
+  padding: 26px 18px 10px;
+  border-radius: 20px;
+  background: #fff;
+  border: 2px solid var(--teal);
+  box-shadow: 0 12px 32px rgba(38, 38, 26, 0.2);
+  text-align: center;
+}
+.update-c-piece {
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-8deg);
+}
+.update-c-piece.in svg {
+  animation: piece-drop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.update-c strong {
+  color: var(--olive-dark);
+  font-size: 18px;
+}
+.update-c .update-body {
+  color: #4a4a3a;
+  font-size: 14px;
+}
+.update-c .update-now {
+  width: 100%;
+  margin-top: 8px;
+}
+.update-later-text {
+  background: transparent;
+  color: #5c5c4a;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 @keyframes update-in {
   from {
     opacity: 0;
@@ -3800,21 +3880,29 @@ body:has(.past-mode) {
     transform: translate(-50%, 0);
   }
 }
+@keyframes piece-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.6) rotate(-20deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .update-banner {
+  .update-banner,
+  .update-a .update-icon.in svg,
+  .update-b .update-icon.in .update-slot svg,
+  .update-c-piece.in svg {
     animation: none;
   }
 }
 @media (max-width: 360px) {
   .update-banner {
     gap: 8px;
-    padding-left: 8px;
-  }
-  .update-puzzle {
-    width: 44px;
-    height: 44px;
   }
   .update-now {
-    padding: 0 10px;
+    padding: 0 12px;
   }
 }
