@@ -43,6 +43,9 @@ describe('ไอคอนนิสัย', () => {
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'pencil' })).toBe('writing_hand');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'sun' })).toBe('sunrise');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'star' })).toBe('sparkles');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'coconut' })).toBe('beverage_box');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'coin' })).toBe('money_bag');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'lotus' })).toBe('sunflower');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'handshake' })).toBe('heart_hands');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'tennis' })).toBe('badminton');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'night_with_stars' })).toBe('crescent_moon');
@@ -95,6 +98,9 @@ describe('ไอคอนนิสัย', () => {
       ['ร้องเพลงคาราโอเกะ', 'microphone'],
       ['ตีเทนนิส', 'badminton'],
       ['ชกมวยไทย', 'boxing_glove'],
+      ['จดรายรับรายจ่าย', 'receipt'],
+      ['ดื่มน้ำมะพร้าว', 'beverage_box'],
+      ['เดินป่าวันหยุด', 'hiking_boot'],
       ['หายใจช้า ๆ ผ่อนคลาย 5 นาที', 'wind_face'],
       ['ฝึกปล่อยวาง', 'leaf_fluttering_in_wind'],
       ['เล่นกับลูก 15 นาที', 'teddy_bear'],

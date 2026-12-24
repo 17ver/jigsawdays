@@ -20,7 +20,7 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
     icons: [
       { id: 'droplet', label: 'หยดน้ำ' },
       { id: 'teacup_without_handle', label: 'ถ้วยชา' },
-      { id: 'coconut', label: 'มะพร้าว' },
+      { id: 'beverage_box', label: 'น้ำผลไม้' },
       { id: 'cup_with_straw', label: 'แก้วเครื่องดื่ม' },
       { id: 'lemon', label: 'มะนาว' },
       { id: 'teapot', label: 'กาน้ำชา' },
@@ -123,7 +123,7 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       { id: 'herb', label: 'สมุนไพร' },
       { id: 'cactus', label: 'กระบองเพชร' },
       { id: 'potted_plant', label: 'ต้นไม้ในกระถาง' },
-      { id: 'lotus', label: 'ดอกบัว' },
+      { id: 'hiking_boot', label: 'เดินป่า' },
       { id: 'sunflower', label: 'ดอกทานตะวัน' },
       { id: 'deciduous_tree', label: 'ต้นไม้' },
       { id: 'water_wave', label: 'คลื่นทะเล' },
@@ -191,7 +191,7 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
     title: 'เงิน เวลา และเป้าหมาย',
     icons: [
       { id: 'money_bag', label: 'ถุงเงิน' },
-      { id: 'coin', label: 'เหรียญ' },
+      { id: 'receipt', label: 'จดรายรับรายจ่าย' },
       { id: 'chart_increasing', label: 'กราฟขึ้น' },
       { id: 'stopwatch', label: 'นาฬิกาจับเวลา' },
       { id: 'spiral_calendar', label: 'ปฏิทิน' },
@@ -236,6 +236,10 @@ const RETIRED: Record<string, string> = {
   no_mobile_phones: 'mobile_phone_off',
   handshake: 'heart_hands',
   star: 'sparkles',
+  // หมอนัทบอกว่าน่าจะไม่ค่อยได้ใช้ (2026-12-24)
+  coconut: 'beverage_box',
+  coin: 'money_bag',
+  lotus: 'sunflower',
 };
 
 /** id ที่ยังใช้ได้: id เดิม หรือตัวแทนของไอคอนที่เอาออกไปแล้ว */
@@ -257,10 +261,12 @@ const GUESS: [RegExp, string][] = [
   [/เลี้ยงนก|ให้อาหารนก|ดูนก|นกแก้ว|\bbirds?\b/i, 'bird'],
   [/กระต่าย|rabbit|bunny/i, 'rabbit'],
   [/สัตว์เลี้ยง|ให้อาหารสัตว์|\bpets?\b/i, 'paw_prints'],
-  // เดินทาง ต้องมาก่อนคำว่า เดิน
+  // เดินทาง เดินป่า ต้องมาก่อนคำว่า เดิน
+  [/เดินป่า|hik(e|ing)/i, 'hiking_boot'],
   [/จัดกระเป๋า|เดินทาง|trip/i, 'luggage'],
   [/ยกน้ำหนัก|ยกเวท|ดัมเบล|ออกกำลัง|วิดพื้น|สควอท|แพลงก์|เวทเทรนนิ่ง|workout|exercise|gym/i, 'person_lifting_weights'],
   [/น้ำหนัก/, 'flexed_biceps'],
+  [/รายรับ|รายจ่าย|ค่าใช้จ่าย|บัญชีครัวเรือน|expense/i, 'receipt'],
   [/ไดอารี่|ไดอารี|บันทึก|จด|เขียน|journal|diary|write/i, 'notebook'],
   [/อ่านข่าว|หนังสือพิมพ์|news/i, 'newspaper'],
   [/อ่าน|หนังสือ|read|book/i, 'books'],
@@ -276,12 +282,13 @@ const GUESS: [RegExp, string][] = [
   [/กินยา|ทานยา|ยาตามเวลา|วิตามิน|vitamin|medicine/i, 'pill'],
   [/หวาน|น้ำอัดลม|ชานม|sugar|soda/i, 'cup_with_straw'],
   [/มะนาว|lemon/i, 'lemon'],
+  [/มะพร้าว|น้ำผลไม้|น้ำส้ม|coconut|juice/i, 'beverage_box'],
   [/ดื่มน้ำ|จิบน้ำ|น้ำเปล่า|water/i, 'droplet'],
   [/เดิน|ก้าว|walk|steps/i, 'person_walking'],
   [/วิ่ง|run|jog/i, 'person_running'],
   [/ยืด|stretch/i, 'person_cartwheeling'],
   [/เต้น|แอโรบิก|dance/i, 'woman_dancing'],
-  [/ปีนเขา|เดินป่า|hik(e|ing)|climb/i, 'person_climbing'],
+  [/ปีนเขา|climb/i, 'person_climbing'],
   [/ฟุตบอล|football|soccer/i, 'soccer_ball'],
   [/แบด|badminton/i, 'badminton'],
   [/ปิงปอง|เทเบิลเทนนิส|ping ?pong/i, 'ping_pong'],
@@ -310,7 +317,6 @@ const GUESS: [RegExp, string][] = [
   [/นอน|หลับ|sleep|bed/i, 'bed'],
   [/ชงชา|teapot/i, 'teapot'],
   [/กาแฟ|coffee|ชา(?!ว|ย|ร์|ม|ติ|นา)|tea/i, 'teacup_without_handle'],
-  [/มะพร้าว|coconut/i, 'coconut'],
   [/สมุนไพร|herb/i, 'herb'],
   [/ทำอาหาร|ทำกับข้าว|cook/i, 'cooking'],
   [/มะเขือ|eggplant/i, 'eggplant'],
@@ -349,7 +355,7 @@ const GUESS: [RegExp, string][] = [
   [/วาด|ระบาย|ศิลปะ|draw|paint/i, 'artist_palette'],
   [/โทรหา|คุยกับ|call/i, 'telephone_receiver'],
   [/ภาษา|ศัพท์|language|english|vocab/i, 'input_latin_letters'],
-  [/คิดเลข|คณิต|บัญชีรายรับ|math/i, 'abacus'],
+  [/คิดเลข|คณิต|math/i, 'abacus'],
   [/วิทยาศาสตร์|science/i, 'microscope'],
   [/เครื่องบิน|ต่างประเทศ|flight/i, 'airplane'],
   [/ภูเขา|ดอย|mountain/i, 'mountain'],
