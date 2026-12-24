@@ -344,8 +344,12 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
     <section className={isToday ? undefined : 'past-mode'}>
       <div className="brand-row">
         <h2 className="brand">
-          <img src="./logo-horizontal.png" alt="Jigsawdays" width="153" height="32" />
-          <span className="by-line">by Sappaya</span>
+          {/* โลโก้ 2 บรรทัด: ไอคอนสูงเท่า 2 บรรทัด, "by Sappaya" อยู่ใต้ตัวอักษร Jigsawdays (หมอนัท 2026-12-24) */}
+          <img className="brand-icon" src="./logo-icon.png" alt="" width="112" height="96" />
+          <span className="brand-text">
+            <img className="brand-word" src="./logo-wordmark.png" alt="Jigsawdays" width="331" height="65" />
+            <span className="by-line">by Sappaya</span>
+          </span>
         </h2>
         <button
           type="button"

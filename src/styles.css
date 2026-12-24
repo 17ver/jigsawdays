@@ -88,10 +88,36 @@ button:disabled {
 
 .brand {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 8px;
   margin: 8px 0 0;
   line-height: 1;
+}
+
+.brand-icon {
+  display: block;
+  height: 48px;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.brand-word {
+  display: block;
+  height: 26px;
+  width: auto;
+  /* ที่แคบมาก (เช่นตั้งตัวอักษรใหญ่) ย่อตัวอักษรโลโก้แทนการไปทับปุ่ม */
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
 }
 
 .by-line {
@@ -100,13 +126,7 @@ button:disabled {
   font-size: 13px;
   font-weight: 600;
   color: var(--muted);
-  padding-bottom: 2px;
-}
-
-.brand img {
-  display: block;
-  height: 32px;
-  width: auto;
+  padding-left: 2px;
 }
 
 .page-date {
@@ -644,20 +664,17 @@ button:disabled {
 .brand-row .brand {
   margin: 0;
   min-width: 0;
-  flex: 1 1 auto;
-  /* ที่ไม่พอ (จอแคบ หรือตั้งตัวอักษรใหญ่) "by Sappaya" ลงไปอยู่ใต้โลโก้ ไม่ชนปุ่ม (หมอนัท 2026-12-24) */
-  flex-wrap: wrap;
-  row-gap: 2px;
 }
 .sync-btn {
   flex-shrink: 0;
 }
-@media (max-width: 400px) {
-  .brand img {
-    height: 26px;
-  }
-}
 @media (max-width: 360px) {
+  .brand-icon {
+    height: 42px;
+  }
+  .brand-word {
+    height: 22px;
+  }
   .sync-btn svg {
     display: none;
   }
