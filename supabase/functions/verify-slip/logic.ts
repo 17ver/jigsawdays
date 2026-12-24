@@ -45,7 +45,7 @@ export function slipTime(d: SlipData): string | null {
   return Number.isNaN(ms) ? null : new Date(ms).toISOString();
 }
 
-/** ยอดที่รับ → จำนวนวัน Pro เช่น 320 → 365 (และแผนทดลองหลังบ้าน 30 → 30 ถ้าตั้ง secret ไว้) */
+/** ยอดที่รับ → จำนวนวัน Pro เช่น 299 → 365 (และแผนทดลองหลังบ้าน 30 → 30 ถ้าตั้ง secret ไว้) */
 export interface Plan {
   amount: number;
   days: number;

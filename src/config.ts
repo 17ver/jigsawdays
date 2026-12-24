@@ -7,9 +7,9 @@ export const LINE_PROVIDER = 'custom:line';
 
 export const cloudEnabled = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
-/** LINE OA สำหรับขอรหัส Jigsawdays Pro (ส่งสลิป 320 บาท/ปี) */
+/** LINE OA สำหรับขอรหัส Jigsawdays Pro (ส่งสลิป 299 บาท/ปี) */
 export const LINE_OA_URL = 'https://line.me/R/ti/p/@sappaya';
-export const LEVEL2_PRICE_THB = 320; // เดิม 250 หมอนัทเปลี่ยน 2026-12-24 (ฝั่งตรวจสลิปตั้ง secret PRO_PRICE_THB ให้ตรงกัน)
+export const LEVEL2_PRICE_THB = 299; // เดิม 250 หมอนัทเปลี่ยน 2026-12-24 (ฝั่งตรวจสลิปตั้ง secret PRO_PRICE_THB ให้ตรงกัน)
 
 /** เปลี่ยนเป็น true หลัง deploy Edge Function verify-slip + ใส่ Secrets ของ SlipOK แล้ว (ดู supabase/README.md) */
 export const SLIP_CHECK_LIVE = true; // เปิดแล้ว 2026-12-16 (หมอนัทตั้งค่า Supabase ครบ)

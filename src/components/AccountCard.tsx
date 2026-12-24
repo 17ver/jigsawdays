@@ -291,7 +291,7 @@ function PendingCode() {
   );
 }
 
-/** วิธีรับรหัส Jigsawdays Pro: โอน 320 บาท/ปี → ส่งสลิปทาง LINE @sappaya → ได้รหัส (หมอนัทตัดทางเมมเบอร์ YouTube 2026-12-15) */
+/** วิธีรับรหัส Jigsawdays Pro: โอน 299 บาท/ปี → ส่งสลิปทาง LINE @sappaya → ได้รหัส (หมอนัทตัดทางเมมเบอร์ YouTube 2026-12-15) */
 function GetCodeSteps() {
   return (
     <>
