@@ -309,7 +309,10 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
     const n = puzzle.done + 1;
     if (puzzle.total > 0 && n >= puzzle.total) {
       playComplete();
-      const who = isToday ? 'วันนี้คุณ' : isYesterday ? 'เมื่อวานคุณ' : 'วันนั้นคุณ';
+      const day = isToday ? 'วันนี้' : isYesterday ? 'เมื่อวาน' : 'วันนั้น';
+      const who = `${day}คุณ`;
+      // ตัวตนปกติไม่มี "คนที่" นำหน้า (ช่องกรอกเขียนไว้ให้แล้ว) แต่ถ้าผู้ใช้พิมพ์มาเองก็ตัดออก ไม่ให้ซ้ำ
+      const idText = identityText.replace(/^คนที่\s*/, '');
       setReward(null);
       setCelebrate({
         id,
@@ -319,7 +322,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
         eyebrow: `ภาพ${dayWord}สมบูรณ์`,
         title: 'ครบทุกชิ้นแล้ว!',
         line: identityText
-          ? `${who}พิสูจน์อีกครั้งว่า คุณกำลังเป็นคนที่${identityText}`
+          ? `ทุกชิ้นที่ต่อ${day} พาคุณใกล้การเป็นคนที่${idText}`
           : `${who}ทำครบทุกอย่างที่ตั้งใจไว้`,
         foot: 'ชิ้นเล็ก ๆ ทุกวัน ต่อเป็นตัวตนใหม่',
       });

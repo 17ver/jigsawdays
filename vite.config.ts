@@ -62,6 +62,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // หน้า "มีอะไรใหม่ในแอป" โหลดเฉพาะตอนเปิดจาก FAQ ไม่ดาวน์โหลดล่วงหน้า (หมอนัท 2026-12-24: จะได้ไม่หนัก)
         globIgnores: ['**/changelog.html'],
+        // หน้าที่ไม่ได้ precache ต้องไม่ให้ service worker ส่งหน้าแอป (index.html) แทน — ไม่งั้นกดลิงก์แล้วเด้งเข้าหน้าแรก (หมอนัทเจอ 2026-12-24)
+        navigateFallbackDenylist: [/changelog\.html$/],
       },
     }),
   ],
