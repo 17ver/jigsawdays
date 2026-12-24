@@ -1,6 +1,6 @@
 // ไอคอนนิสัย (หมอนัทขอ 2026-12-24 ให้แอปดูสนุกขึ้น เลือกไอคอนได้ตอนตั้งนิสัย)
 // รูปมาจาก Microsoft Fluent Emoji แบบ Flat (สัญญาอนุญาต MIT ใช้ในแอปเชิงพาณิชย์ได้)
-// ไฟล์อยู่ที่ src/assets/habit-icons/ — ห้ามใส่รูปสัตว์ (ตามสไตล์แอป)
+// ไฟล์อยู่ที่ src/assets/habit-icons/ — รูปสัตว์มีได้เฉพาะหมวดสัตว์เลี้ยง (หมอนัทขอ 2026-12-24)
 // เก็บแค่ id ไว้ใน habit.icon (ไม่บังคับ); ไม่มี id = เดาจากชื่อนิสัยตอนแสดงผล ไม่เขียนลงฐานข้อมูล
 
 export interface HabitIconDef {
@@ -103,9 +103,6 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       { id: 'leafy_green', label: 'ผักใบเขียว' },
       { id: 'carrot', label: 'แครอท' },
       { id: 'red_apple', label: 'แอปเปิล' },
-      { id: 'banana', label: 'กล้วย' },
-      { id: 'mango', label: 'มะม่วง' },
-      { id: 'watermelon', label: 'แตงโม' },
       { id: 'cooked_rice', label: 'ข้าวสวย' },
       { id: 'steaming_bowl', label: 'ชามอาหาร' },
       { id: 'sheaf_of_rice', label: 'ธัญพืช' },
@@ -153,15 +150,29 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
     icons: [
       { id: 'house_with_garden', label: 'บ้าน' },
       { id: 'broom', label: 'ไม้กวาด' },
-      { id: 'basket', label: 'ตะกร้า' },
+      { id: 'basket', label: 'ตะกร้าผ้า' },
       { id: 'sponge', label: 'ฟองน้ำล้างจาน' },
+      { id: 'bucket', label: 'ถังน้ำถูบ้าน' },
+      { id: 'bubbles', label: 'ฟองสบู่ ทำความสะอาด' },
       { id: 'recycling_symbol', label: 'รีไซเคิล' },
       { id: 'telephone_receiver', label: 'โทรศัพท์' },
       { id: 'people_hugging', label: 'กอดกัน' },
       { id: 'handshake', label: 'จับมือ' },
       { id: 'wrapped_gift', label: 'ของขวัญ' },
       { id: 'shopping_cart', label: 'ตะกร้าจ่ายตลาด' },
+      { id: 'automobile', label: 'รถยนต์' },
       { id: 'love_letter', label: 'จดหมายรัก' },
+    ],
+  },
+  {
+    title: 'สัตว์เลี้ยง',
+    icons: [
+      { id: 'dog', label: 'หมา' },
+      { id: 'cat', label: 'แมว' },
+      { id: 'paw_prints', label: 'รอยเท้าสัตว์เลี้ยง' },
+      { id: 'tropical_fish', label: 'ปลา' },
+      { id: 'bird', label: 'นก' },
+      { id: 'rabbit', label: 'กระต่าย' },
     ],
   },
   {
@@ -204,6 +215,9 @@ export const DEFAULT_HABIT_ICON = 'puzzle_piece';
 const RETIRED: Record<string, string> = {
   hot_beverage: 'teacup_without_handle', // กาแฟ (หมอนัทให้เอาออก 2026-12-24)
   glass_of_milk: 'cup_with_straw', // นม (หมอนัทให้เอาออก 2026-12-24)
+  banana: 'red_apple', // ผลไม้ 3 แบบ (หมอนัทให้เอาออก 2026-12-24)
+  mango: 'red_apple',
+  watermelon: 'red_apple',
 };
 
 /** id ที่ยังใช้ได้: id เดิม หรือตัวแทนของไอคอนที่เอาออกไปแล้ว */
@@ -218,6 +232,13 @@ export const habitIconLabel = (id: string) => BY_ID.get(id)?.label ?? '';
 
 /** คำในชื่อนิสัย → ไอคอน (เช็กตามลำดับ คำที่เจาะจงกว่าอยู่ก่อน) */
 const GUESS: [RegExp, string][] = [
+  // สัตว์เลี้ยงก่อน (พาหมาเดิน = หมา ไม่ใช่เดิน); หมา(?!ย|ก) กันคำว่า เป้าหมาย/หมาก
+  [/หมา(?!ย|ก)|สุนัข|\bdogs?\b|puppy/i, 'dog'],
+  [/แมว|\bcats?\b|kitten/i, 'cat'],
+  [/เลี้ยงปลา|ตู้ปลา|ให้อาหารปลา|aquarium|fish ?tank/i, 'tropical_fish'],
+  [/เลี้ยงนก|ให้อาหารนก|ดูนก|นกแก้ว|\bbirds?\b/i, 'bird'],
+  [/กระต่าย|rabbit|bunny/i, 'rabbit'],
+  [/สัตว์เลี้ยง|ให้อาหารสัตว์|\bpets?\b/i, 'paw_prints'],
   [/ยกน้ำหนัก|ยกเวท|ดัมเบล|ออกกำลัง|วิดพื้น|สควอท|แพลงก์|เวทเทรนนิ่ง|workout|exercise|gym/i, 'person_lifting_weights'],
   [/น้ำหนัก/, 'flexed_biceps'],
   [/ไดอารี่|ไดอารี|บันทึก|จด|เขียน|journal|diary|write/i, 'notebook'],
@@ -255,6 +276,12 @@ const GUESS: [RegExp, string][] = [
   [/ร้องเพลง|คาราโอเกะ|sing/i, 'microphone'],
   [/จุดเทียน|candle/i, 'candle'],
   [/ปั่น|จักรยาน|bike|cycl/i, 'bicycle'],
+  [/ขับรถ|รถยนต์|ล้างรถ|เข้าอู่|เติมน้ำมัน|^รถ|\sรถ|\bcar\b|\bdriv/i, 'automobile'],
+  [/ซักผ้า|ตากผ้า|พับผ้า|รีดผ้า|laundry/i, 'basket'],
+  [/ล้างจาน|dish/i, 'sponge'],
+  [/ถูบ้าน|ถูพื้น|mop/i, 'bucket'],
+  [/กวาด|เก็บห้อง|จัดห้อง|sweep/i, 'broom'],
+  [/ทำความสะอาด|clean/i, 'bubbles'],
   [/มือถือ|โทรศัพท์|หน้าจอ|โซเชียล|phone|screen/i, 'no_mobile_phones'],
   [/ตื่น|รับแดด|wake/i, 'sunrise'],
   [/นอน|หลับ|sleep|bed/i, 'bed'],
@@ -270,10 +297,7 @@ const GUESS: [RegExp, string][] = [
   [/ไข่|egg/i, 'egg'],
   [/อะโวคาโด|avocado/i, 'avocado'],
   [/แกง|ซุป|soup/i, 'pot_of_food'],
-  [/กล้วย|banana/i, 'banana'],
-  [/มะม่วง|mango/i, 'mango'],
-  [/แตงโม|watermelon/i, 'watermelon'],
-  [/ผลไม้|fruit/i, 'red_apple'],
+  [/ผลไม้|กล้วย|มะม่วง|แตงโม|fruit|banana|mango|watermelon/i, 'red_apple'],
   [/ห่อข้าว|กล่องข้าว|bento/i, 'bento_box'],
   [/กิน|ทาน|มื้อ|อาหาร|ข้าว|eat|meal/i, 'steaming_bowl'],
   [/น้ำ/, 'droplet'],
@@ -288,7 +312,6 @@ const GUESS: [RegExp, string][] = [
   [/ออม|เงิน|money|sav(e|ing)/i, 'money_bag'],
   [/จ่ายตลาด|ซื้อของ|grocer/i, 'shopping_cart'],
   [/ทะเล|ชายหาด|beach/i, 'beach_with_umbrella'],
-  [/ทำความสะอาด|กวาด|เก็บห้อง|ล้างจาน|ซักผ้า|clean/i, 'broom'],
   [/กีตาร์|guitar/i, 'guitar'],
   [/พอดแคสต์|ฟังเพลง|podcast/i, 'headphone'],
   [/เพลง|ดนตรี|เปียโน|music/i, 'musical_note'],
