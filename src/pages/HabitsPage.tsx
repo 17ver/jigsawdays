@@ -8,6 +8,8 @@ import { useProForLimits } from '../sync/usePro';
 import type { Habit } from '../lib/types';
 import { useToday } from '../useToday';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { HabitIcon } from '../components/HabitIcon';
+import { guessHabitIcon, HABIT_ICON_GROUPS, isHabitIcon } from '../lib/habitIcons';
 
 /** ตัวอย่างให้แตะเลือก แทนการคิดเอง */
 const CUE_SUGGESTIONS = ['หลังตื่นนอน', 'หลังแปรงฟัน', 'หลังกินข้าวเช้า', 'หลังกินข้าวเที่ยง', 'ในเวลางาน', 'หลังเลิกงาน', 'ก่อนนอน'];
@@ -44,6 +46,8 @@ interface Draft {
   startDate: string;
   /** null = ทุกวัน, 1–6 = ครั้งต่อสัปดาห์ */
   weeklyTarget: number | null;
+  /** null = ยังไม่ได้เลือก ใช้ไอคอนที่เดาจากชื่อ */
+  icon: string | null;
 }
 
 const DEFAULT_WEEKLY_TARGET = 3;
@@ -56,6 +60,7 @@ const emptyDraft = (today: string, weekly = false): Draft => ({
   bundle: '',
   startDate: today,
   weeklyTarget: weekly ? DEFAULT_WEEKLY_TARGET : null,
+  icon: null,
 });
 
 const toDraft = (h: Habit): Draft => ({
@@ -66,7 +71,53 @@ const toDraft = (h: Habit): Draft => ({
   bundle: h.bundle ?? '',
   startDate: h.startDate,
   weeklyTarget: isWeekly(h) ? h.weeklyTarget! : null,
+  icon: isHabitIcon(h.icon) ? h.icon : null,
 });
+
+/** ตัวเลือกไอคอน: ปุ่มไอคอนข้างช่องชื่อ แตะแล้วเปิดตาราง */
+function IconPicker({
+  value,
+  name,
+  open,
+  onPick,
+}: {
+  value: string | null;
+  name: string;
+  open: boolean;
+  onPick: (id: string | null) => void;
+}) {
+  if (!open) return null;
+  const current = value ?? guessHabitIcon(name);
+  return (
+    <div className="icon-picker" role="group" aria-label="เลือกไอคอน">
+      {HABIT_ICON_GROUPS.map((g) => (
+        <div key={g.title} className="icon-picker-group">
+          <span className="icon-picker-title">{g.title}</span>
+          <div className="icon-picker-grid">
+            {g.icons.map((i) => (
+              <button
+                key={i.id}
+                type="button"
+                className="icon-choice"
+                aria-pressed={current === i.id}
+                aria-label={i.label}
+                title={i.label}
+                onClick={() => onPick(i.id)}
+              >
+                <HabitIcon id={i.id} size={32} />
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      {value !== null && (
+        <button type="button" className="link-btn icon-picker-auto" onClick={() => onPick(null)}>
+          ให้แอปเลือกจากชื่อนิสัย
+        </button>
+      )}
+    </div>
+  );
+}
 
 function HabitIdentity() {
   const identity = useLiveQuery(() => db.meta.get(META.identity), []);
@@ -142,6 +193,7 @@ function HabitForm({
   const [d, setD] = useState(initial);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [iconOpen, setIconOpen] = useState(false);
   const set = (k: keyof Draft) => (e: { target: { value: string } }) => setD({ ...d, [k]: e.target.value });
   const ready = d.name.trim() && d.startDate;
 
@@ -161,10 +213,32 @@ function HabitForm({
   return (
     <form className="card habit-form" onSubmit={submit}>
       <h2 className="card-title">{title}</h2>
-      <label className="field">
-        <span className="field-label">ฉันจะ</span>
-        <input className="text-input" value={d.name} onChange={set('name')} placeholder={d.weeklyTarget !== null ? "เช่น ออกกำลังกาย 30 นาที" : "เช่น ดื่มน้ำ 1 แก้ว"} maxLength={60} required />
-      </label>
+      <div className="field">
+        <label className="field-label" htmlFor="habit-name">ฉันจะ</label>
+        <div className="name-row">
+          <button
+            type="button"
+            className="icon-pick-btn"
+            aria-expanded={iconOpen}
+            aria-label="เลือกไอคอน"
+            onClick={() => setIconOpen(!iconOpen)}
+          >
+            <HabitIcon id={d.icon ?? guessHabitIcon(d.name)} size={34} />
+            <span className="icon-pick-caret" aria-hidden="true">{iconOpen ? '▴' : '▾'}</span>
+          </button>
+          <input id="habit-name" className="text-input" value={d.name} onChange={set('name')} placeholder={d.weeklyTarget !== null ? "เช่น ออกกำลังกาย 30 นาที" : "เช่น ดื่มน้ำ 1 แก้ว"} maxLength={60} required />
+        </div>
+        <IconPicker
+          value={d.icon}
+          name={d.name}
+          open={iconOpen}
+          onPick={(icon) => {
+            setD({ ...d, icon });
+            setIconOpen(false);
+          }}
+        />
+        {!iconOpen && <span className="field-hint">แตะไอคอนเพื่อเลือกรูปที่ชอบ</span>}
+      </div>
       {d.weeklyTarget !== null && (
         <fieldset className="field">
           <legend className="field-label">สัปดาห์ละกี่ครั้ง</legend>
@@ -256,6 +330,7 @@ function HabitCard({
         </span>
         <div className="habit-body">
           <div className="habit-name">
+            <HabitIcon habit={habit} size={26} className="habit-icon-inline" />
             ฉันจะ{habit.name}
             {isWeekly(habit) && <span className="freq-tag">สัปดาห์ละ {habit.weeklyTarget} ครั้ง</span>}
           </div>
@@ -393,6 +468,7 @@ function PackPicker({
                       disabled={has || blocked}
                       onChange={(e) => setPicked(picked.map((v, k) => (k === i ? e.target.checked : v)))}
                     />
+                    <HabitIcon habit={t} size={28} className="pack-habit-icon" />
                     <span>
                       <strong>{t.name}</strong>
                       <span className="pack-sub">
@@ -587,6 +663,7 @@ export function HabitsPage() {
       bundle: d.bundle.trim() || undefined,
       startDate: d.startDate,
       weeklyTarget: d.weeklyTarget ?? undefined,
+      icon: d.icon ?? undefined,
     }, undefined, limits);
     setEditing(null);
   };
