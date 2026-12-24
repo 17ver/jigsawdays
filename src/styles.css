@@ -3282,3 +3282,120 @@ body:has(.past-mode) {
 .recover-card .primary-btn {
   margin-top: 12px;
 }
+
+/* ไอคอนนิสัย (Fluent Emoji Flat, หมอนัทขอ 2026-12-24) */
+.habit-icon {
+  flex-shrink: 0;
+  display: inline-block;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.habit-icon-inline {
+  vertical-align: -0.2em;
+  margin-right: 6px;
+}
+
+.habit-row-icon {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
+.pack-habit-icon {
+  margin-top: 2px;
+}
+
+.name-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.icon-pick-btn {
+  flex-shrink: 0;
+  min-width: 64px;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 2px solid var(--teal);
+  background: #f1fafa;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 6px;
+}
+
+.icon-pick-btn[aria-expanded='true'] {
+  border-color: var(--water);
+  background: #e3f3f4;
+}
+
+.icon-pick-caret {
+  font-size: 12px;
+  color: #22545e;
+}
+
+.icon-picker {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  max-height: 340px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.icon-picker-group + .icon-picker-group {
+  margin-top: 10px;
+}
+
+.icon-picker-title {
+  display: block;
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 600;
+  color: #22545e;
+  margin-bottom: 4px;
+}
+
+.icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 4px;
+}
+
+.icon-choice {
+  min-width: 44px;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.icon-choice[aria-pressed='true'] {
+  border-color: var(--water);
+  background: #e3f3f4;
+}
+
+.icon-picker-auto {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+@media (hover: hover) {
+  .icon-choice:hover {
+    background: #f1fafa;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon-choice:active {
+    transform: scale(0.92);
+  }
+}

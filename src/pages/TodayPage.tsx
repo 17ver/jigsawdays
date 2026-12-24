@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { db, META, pressHabit } from '../db/db';
 import { Jigsaw } from '../components/Jigsaw';
+import { HabitIcon } from '../components/HabitIcon';
 import { tapHaptic } from '../lib/haptics';
 import { addDays, formatShortThaiDate, formatThaiDate, weekStartOf } from '../lib/dates';
 
@@ -117,7 +118,10 @@ function WeekBoard({ habits, index, today }: { habits: Habit[]; index: Map<strin
           return (
             <li key={h.id} className="week-board-row">
               <div className="week-board-name">
-                <strong>{h.name}</strong>
+                <strong>
+                  <HabitIcon habit={h} size={22} className="habit-icon-inline" />
+                  {h.name}
+                </strong>
                 <span className={progress.met ? 'week-met' : 'week-count'}>
                   {progress.met
                     ? `ครบเป้า ได้ชิ้นทอง${progress.done > progress.target ? ` (+${progress.done - progress.target})` : ''}`
@@ -192,6 +196,7 @@ function HabitRow({
           <span className="short-mark" aria-hidden="true">2′</span>
         ) : null}
       </button>
+      <HabitIcon habit={habit} size={36} className="habit-row-icon" />
       <div className="habit-body">
         <div className="habit-name">{habit.name}</div>
         {habit.cue && <div className="habit-cue">{habit.cue}</div>}

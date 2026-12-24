@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../db/db';
+import { HabitIcon } from '../components/HabitIcon';
 import { addDays, formatThaiDate, THAI_WEEKDAY_SHORT, weekStartOf, type ISODate } from '../lib/dates';
 import { weeklyReview } from '../lib/weeklyReview';
 import { useToday } from '../useToday';
@@ -98,7 +99,10 @@ export function ReviewPage() {
                   {review.rows.map(({ habit, weekly, cells }) => (
                     <tr key={habit.id}>
                       <th scope="row">
-                        {habit.name}
+                        <span className="review-habit-name">
+                          <HabitIcon habit={habit} size={18} />
+                          <span>{habit.name}</span>
+                        </span>
                         {weekly && <small className="review-goal">{weekly.done} / {weekly.target} ครั้ง{weekly.met && ' · ครบเป้า'}</small>}
                       </th>
                       {cells.map(({ date, status, kind }) => {

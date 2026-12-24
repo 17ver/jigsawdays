@@ -72,6 +72,7 @@ export function parseBackup(text: string): BackupFile {
       ...(isStr(h.place) ? { place: h.place } : {}),
       ...(isStr(h.bundle) ? { bundle: h.bundle } : {}),
       ...(h.autoFromDiary === true ? { autoFromDiary: true } : {}),
+      ...(isStr(h.icon) && h.icon.length <= 40 ? { icon: h.icon } : {}),
       ...(typeof h.weeklyTarget === 'number' && Number.isInteger(h.weeklyTarget) && h.weeklyTarget >= 1 && h.weeklyTarget <= 6
         ? { weeklyTarget: h.weeklyTarget }
         : {}),

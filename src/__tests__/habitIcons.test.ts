@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_HABIT_ICON, guessHabitIcon, HABIT_ICONS, habitIconOf, isHabitIcon } from '../lib/habitIcons';
+import { sampleHabits } from '../db/db';
+import { HABIT_PACKS } from '../lib/templates';
+import { parseBackup } from '../lib/backup';
+import { habitsAreSamples } from '../sync/engine';
+
+describe('ไอคอนนิสัย', () => {
+  it('ทุก id มีไฟล์ SVG และไม่ซ้ำ', () => {
+    const ids = HABIT_ICONS.map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const files = Object.keys(import.meta.glob('../assets/habit-icons/*.svg')).map((p) => p.replace(/^.*\/(.+)\.svg$/, '$1'));
+    expect(files.sort()).toEqual([...ids].sort());
+  });
+
+  it('เดาไอคอนจากชื่อนิสัยตั้งต้น', () => {
+    const icons = sampleHabits('2026-12-24').map((h) => habitIconOf(h));
+    expect(icons).toEqual(['droplet', 'person_cartwheeling', 'notebook', 'person_walking', 'books']);
+  });
+
+  it('เดาจากคำที่เจาะจงก่อน', () => {
+    expect(guessHabitIcon('วางมือถือก่อนนอน 30 นาที')).toBe('no_mobile_phones');
+    expect(guessHabitIcon('เข้านอนก่อนห้าทุ่ม')).toBe('bed');
+    expect(guessHabitIcon('หลังกินข้าว เดิน 10 นาที')).toBe('person_walking');
+    expect(guessHabitIcon('งดน้ำหวาน น้ำอัดลม')).toBe('cup_with_straw');
+    expect(guessHabitIcon('ดื่มน้ำหลังตื่นนอน')).toBe('droplet');
+    expect(guessHabitIcon('รับแดดเช้า 10 นาที')).toBe('sunrise');
+    expect(guessHabitIcon('อะไรก็ไม่รู้')).toBe(DEFAULT_HABIT_ICON);
+  });
+
+  it('ชุดนิสัยแนะนำได้ไอคอนที่มีจริงทุกข้อ', () => {
+    for (const p of HABIT_PACKS) for (const t of p.habits) expect(isHabitIcon(guessHabitIcon(t.name))).toBe(true);
+  });
+
+  it('ใช้ไอคอนที่เลือกไว้ก่อน ถ้า id ไม่รู้จักให้เดาจากชื่อแทน', () => {
+    expect(habitIconOf({ name: 'ดื่มน้ำ', icon: 'star' })).toBe('star');
+    expect(habitIconOf({ name: 'ดื่มน้ำ', icon: 'unicorn' })).toBe('droplet');
+  });
+
+  it('ชื่อนิสัยไทยที่ใช้จริง และคำที่อาจจับผิด', () => {
+    const cases: [string, string][] = [
+      ['', DEFAULT_HABIT_ICON],
+      ['   ', DEFAULT_HABIT_ICON],
+      ['ลดน้ำหนัก 2 กิโล', 'flexed_biceps'],
+      ['ชั่งน้ำหนักตอนเช้า', 'flexed_biceps'],
+      ['ยกน้ำหนัก 20 นาที', 'person_lifting_weights'],
+      ['กินยาตามเวลา', 'pill'],
+      ['ทานข้าวเช้า', 'steaming_bowl'],
+      ['ลดหวาน', 'cup_with_straw'],
+      ['ดื่มชาเขียว', 'teacup_without_handle'],
+      ['เดินชายหาด', 'person_walking'],
+      ['ไหว้พระก่อนนอน', 'person_in_lotus_position'],
+      ['ทาครีมกันแดด', 'sparkles'],
+      ['โทรหาแม่', 'telephone_receiver'],
+      ['ฝึกภาษาอังกฤษ 15 นาที', 'light_bulb'],
+      ['ซักผ้า', 'broom'],
+      ['Drink water', 'droplet'],
+      ['Morning run', 'person_running'],
+      ['meditation', 'person_in_lotus_position'],
+    ];
+    for (const [name, icon] of cases) expect(guessHabitIcon(name), name).toBe(icon);
+  });
+
+  it('ไฟล์สำรองเก็บไอคอนไว้ ถ้าไม่มีก็ยังกู้คืนได้', () => {
+    const file = (h: object) =>
+      JSON.stringify({ app: 'jigsawdays', version: 1, exportedAt: '', data: { identity: null, habits: [h], logs: [], diaries: [], weeklyReflections: [] } });
+    const base = { id: 'a', name: 'ดื่มน้ำ', startDate: '2026-12-01' };
+    expect(parseBackup(file({ ...base, icon: 'star' })).data.habits[0].icon).toBe('star');
+    expect(parseBackup(file(base)).data.habits[0].icon).toBeUndefined();
+    expect(parseBackup(file({ ...base, icon: 42 })).data.habits[0].icon).toBeUndefined();
+  });
+
+  it('เลือกไอคอนให้นิสัยตั้งต้น = ใช้งานแล้ว (ล็อกอินต้องถามก่อนแทนที่)', () => {
+    const habits = sampleHabits('2026-12-24');
+    expect(habitsAreSamples(habits)).toBe(true);
+    expect(habitsAreSamples(habits.map((h, i) => (i === 0 ? { ...h, icon: 'star' } : h)))).toBe(false);
+  });
+});

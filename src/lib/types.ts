@@ -22,6 +22,8 @@ export interface Habit {
    * ไม่มีค่า = นิสัยทุกวัน (เดิม)
    */
   weeklyTarget?: number;
+  /** id ไอคอนที่เลือกเอง (src/lib/habitIcons.ts) ไม่มีค่า = เดาจากชื่อตอนแสดงผล */
+  icon?: string;
 }
 
 export interface HabitLog {
