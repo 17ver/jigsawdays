@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../db/db';
 import { HabitIcon } from '../components/HabitIcon';
+import { FeatherMark } from '../components/FeatherMark';
 import { addDays, formatThaiDate, formatThaiDateYear, THAI_WEEKDAY_SHORT, weekStartOf, type ISODate } from '../lib/dates';
 import { journeyStart } from '../lib/journey';
 import { weeklyReview } from '../lib/weeklyReview';
@@ -120,10 +121,11 @@ export function ReviewPage() {
                       </th>
                       {cells.map(({ date, status, kind }) => {
                         const [mark, description] = STATUS[status];
-                        const hint = status === 'done' ? (kind === 'short' ? 'ทำแบบสั้นแล้ว' : 'ทำแบบเต็มแล้ว') : description;
+                        const light = status === 'done' && kind === 'short';
+                        const hint = status === 'done' ? (light ? 'ทำแบบเบา ๆ แล้ว' : 'ทำแบบเต็มแล้ว') : description;
                         return (
                           <td key={date} aria-label={hint}>
-                            <span className={`review-mark review-mark-${status}`} aria-hidden="true">{mark}</span>
+                            <span className={`review-mark review-mark-${status}${light ? ' review-mark-light' : ''}`} aria-hidden="true">{light ? <FeatherMark size={15} /> : mark}</span>
                           </td>
                         );
                       })}
@@ -132,7 +134,8 @@ export function ReviewPage() {
                 </tbody>
               </table>
               <ul className="review-key" aria-label="ความหมายของสัญลักษณ์">
-                <li><span className="review-mark review-mark-done" aria-hidden="true">✓</span> ทำแล้ว</li>
+                <li><span className="review-mark review-mark-done" aria-hidden="true">✓</span> ทำแบบเต็ม</li>
+                <li><span className="review-mark review-mark-done review-mark-light" aria-hidden="true"><FeatherMark size={15} /></span> ทำแบบเบา ๆ</li>
                 <li><span className="review-mark" aria-hidden="true">○</span> ยังไม่ได้ทำ</li>
                 <li><span className="review-mark" aria-hidden="true">–</span> วันพัก</li>
               </ul>

@@ -8,6 +8,7 @@
   --red: #db3e33;
   --red-text: #b3302a; /* เข้มขึ้นให้ผ่าน AA บนพื้นขาว */
   --water: #347886;
+  --light-done: #dcf0f1;
   --bg: #eaf6f6;
   --ink: #26261a;
   --muted: #555445;
@@ -288,6 +289,14 @@ button:disabled {
 
 .short-mark {
   display: block;
+}
+
+/* ทำแบบเบา ๆ = พื้นอ่อนกว่าทำแบบเต็ม ขนนกสีน้ำ (หมอนัท 2026-12-24) */
+.check-btn.checked.light {
+  --feather-bg: var(--light-done);
+  background: var(--light-done);
+  border-color: var(--teal);
+  color: var(--water);
 }
 
 .habit-body {
