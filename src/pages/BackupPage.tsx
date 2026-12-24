@@ -8,6 +8,7 @@ import { cloudEnabled } from '../config';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ContactFooter } from '../components/ContactFooter';
 import { InstallCard } from '../components/InstallCard';
+import { SoundCard } from '../components/SoundCard';
 
 const AccountCard = lazy(() => import('../components/AccountCard').then((m) => ({ default: m.AccountCard })));
 
@@ -199,6 +200,8 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
           <AccountCard />
         </Suspense>
       )}
+
+      <SoundCard />
 
       <InstallCard />
 
