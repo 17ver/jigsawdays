@@ -6,6 +6,8 @@
 // ข้อความที่พิมพ์ค้างไว้ (ไดอารี่ ฟอร์มนิสัย) อยู่แค่บนหน้าจอ → หน้านั้นแจ้งผ่าน useUnsavedWork
 import { useEffect } from 'react';
 import { registerSW } from 'virtual:pwa-register';
+import { reloadLatestApp } from './reloadApp';
+import { activateAndReload } from './swUpdate';
 
 /** พับแอปไปนานเท่านี้แล้วกลับมา = อัปเดตให้เลย */
 const IDLE_MS = 10 * 60_000;
@@ -14,6 +16,7 @@ const CHECK_EVERY_MS = 60 * 60_000;
 let ready = false;
 const subs = new Set<() => void>();
 let update: ((reload?: boolean) => Promise<void>) | null = null;
+let applying = false;
 /** หน้าที่มีข้อความพิมพ์ค้างไว้ ยังไม่ได้บันทึก (อัปเดตตอนนี้ข้อความจะหาย) */
 const unsaved = new Set<symbol>();
 
@@ -30,8 +33,21 @@ export const appUpdate = {
       subs.delete(fn);
     };
   },
+  /** ให้รุ่นใหม่เข้าทำงานแล้วโหลดหน้าใหม่เสมอ ไม่ค้าง (ดู swUpdate.ts) */
   apply() {
-    void update?.(true);
+    if (applying || !('serviceWorker' in navigator)) return;
+    applying = true;
+    const sw = navigator.serviceWorker;
+    void activateAndReload({
+      getRegistration: () => sw.getRegistration(),
+      onControllerChange(fn) {
+        sw.addEventListener('controllerchange', fn);
+        return () => sw.removeEventListener('controllerchange', fn);
+      },
+      reload: () => window.location.reload(),
+      hardReload: () => void reloadLatestApp(),
+      online: () => navigator.onLine,
+    });
   },
 };
 
