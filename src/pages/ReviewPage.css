@@ -180,3 +180,14 @@
   color: var(--muted);
   font-size: 14px;
 }
+
+/* ไอคอนนิสัยหน้าชื่อ: บรรทัดที่สองของชื่อยาว ๆ เริ่มตรงกับตัวอักษร ไม่ไปอยู่ใต้ไอคอน */
+.review-habit-name {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.review-habit-name .habit-icon {
+  margin-top: 2px;
+}

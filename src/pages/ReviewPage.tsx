@@ -99,8 +99,10 @@ export function ReviewPage() {
                   {review.rows.map(({ habit, weekly, cells }) => (
                     <tr key={habit.id}>
                       <th scope="row">
-                        <HabitIcon habit={habit} size={18} className="habit-icon-inline" />
-                        {habit.name}
+                        <span className="review-habit-name">
+                          <HabitIcon habit={habit} size={18} />
+                          <span>{habit.name}</span>
+                        </span>
                         {weekly && <small className="review-goal">{weekly.done} / {weekly.target} ครั้ง{weekly.met && ' · ครบเป้า'}</small>}
                       </th>
                       {cells.map(({ date, status, kind }) => {

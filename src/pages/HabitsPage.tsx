@@ -9,7 +9,7 @@ import type { Habit } from '../lib/types';
 import { useToday } from '../useToday';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { HabitIcon } from '../components/HabitIcon';
-import { guessHabitIcon, HABIT_ICON_GROUPS, isHabitIcon } from '../lib/habitIcons';
+import { guessHabitIcon, HABIT_ICON_GROUPS, habitIconLabel, isHabitIcon } from '../lib/habitIcons';
 
 /** ตัวอย่างให้แตะเลือก แทนการคิดเอง */
 const CUE_SUGGESTIONS = ['หลังตื่นนอน', 'หลังแปรงฟัน', 'หลังกินข้าวเช้า', 'หลังกินข้าวเที่ยง', 'ในเวลางาน', 'หลังเลิกงาน', 'ก่อนนอน'];
@@ -220,7 +220,7 @@ function HabitForm({
             type="button"
             className="icon-pick-btn"
             aria-expanded={iconOpen}
-            aria-label="เลือกไอคอน"
+            aria-label={`เลือกไอคอน ตอนนี้เป็นรูป${habitIconLabel(d.icon ?? guessHabitIcon(d.name))}`}
             onClick={() => setIconOpen(!iconOpen)}
           >
             <HabitIcon id={d.icon ?? guessHabitIcon(d.name)} size={34} />

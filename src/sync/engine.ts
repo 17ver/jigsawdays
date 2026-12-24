@@ -147,6 +147,8 @@ function habitSignature(h: Habit) {
     (h.bundle ?? '').trim(),
     h.weeklyTarget ?? 0,
     !!h.autoFromDiary,
+    // เลือกไอคอนเอง = แก้นิสัยแล้ว (ล็อกอินต้องถามก่อนแทนที่ด้วยข้อมูลคลาวด์)
+    h.icon ?? '',
   ]);
 }
 
