@@ -51,6 +51,8 @@ export function ReviewPage() {
       ? history.habits.filter((h) => !isPaused(h) || weekData.logs.some((l) => l.habitId === h.id))
       : [];
   const review = history && weekData?.week === week && weeklyReview(weekHabits, weekData.logs, week, today);
+  const dailyRows = review ? review.rows.filter((r) => !r.weekly) : [];
+  const weeklyRows = review ? review.rows.filter((r) => r.weekly) : [];
   const label = RANGE_FORMAT.formatRange(new Date(week + 'T00:00:00Z'), new Date(end + 'T00:00:00Z'));
 
   return (
@@ -99,54 +101,9 @@ export function ReviewPage() {
             </section>
           )}
 
-          {review.rows.length > 0 && (
-            <section className="card review-grid" aria-labelledby="review-grid-heading">
-              <h2 className="review-title" id="review-grid-heading">นิสัยในสัปดาห์นี้</h2>
-              <table aria-labelledby="review-grid-heading">
-                <colgroup><col />{review.days.map((date) => <col className="review-day-column" key={date} />)}</colgroup>
-                <thead>
-                  <tr>
-                    <th scope="col">นิสัย</th>
-                    {review.days.map((date, i) => (
-                      <th key={date} scope="col" className={date === today ? 'review-today' : undefined} aria-label={formatThaiDate(date)}>
-                        <span>{THAI_WEEKDAY_SHORT[i]}</span>
-                        <time dateTime={date}>{Number(date.slice(-2))}</time>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {review.rows.map(({ habit, weekly, cells }) => (
-                    <tr key={habit.id}>
-                      <th scope="row">
-                        <span className="review-habit-name">
-                          <HabitIcon habit={habit} size={18} />
-                          <span>{habit.name}</span>
-                        </span>
-                        {weekly && <small className="review-goal">{weekly.done} / {weekly.target} ครั้ง{weekly.met && ' · ครบเป้า'}</small>}
-                      </th>
-                      {cells.map(({ date, status, kind }) => {
-                        const [mark, description] = STATUS[status];
-                        const light = status === 'done' && kind === 'short';
-                        const hint = status === 'done' ? (light ? 'ทำแบบเบา ๆ แล้ว' : 'ทำแบบเต็มแล้ว') : description;
-                        return (
-                          <td key={date} aria-label={hint}>
-                            <span className={`review-mark review-mark-${status}${light ? ' review-mark-light' : ''}`} aria-hidden="true">{light ? <FeatherMark size={15} /> : mark}</span>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <ul className="review-key" aria-label="ความหมายของสัญลักษณ์">
-                <li><span className="review-mark review-mark-done" aria-hidden="true">✓</span> ทำแบบเต็ม</li>
-                <li><span className="review-mark review-mark-done review-mark-light" aria-hidden="true"><FeatherMark size={15} /></span> ทำแบบเบา ๆ</li>
-                <li><span className="review-mark" aria-hidden="true">○</span> ยังไม่ได้ทำ</li>
-                <li><span className="review-mark" aria-hidden="true">–</span> วันพัก</li>
-              </ul>
-              {review.rows.some(({ weekly }) => weekly) && <p>นิสัยรายสัปดาห์นับชิ้นได้ถึงเป้าที่ตั้งไว้</p>}
-            </section>
+          {dailyRows.length > 0 && (
+            <ReviewTable id="review-grid-heading" title={weeklyRows.length > 0 ? 'นิสัยทุกวันในสัปดาห์นี้' : 'นิสัยในสัปดาห์นี้'}
+              days={review.days} rows={dailyRows} today={today} marks={['full', 'light', 'open']} />
           )}
 
           <section className="review-encouragement" aria-labelledby="review-encouragement-heading">
@@ -155,8 +112,72 @@ export function ReviewPage() {
               ? 'วันที่พลาดไม่ได้ลบชิ้นที่ต่อมาแล้ว ครั้งต่อไปเริ่มจากแบบสั้น ๆ ได้'
               : 'เริ่มใหม่ได้เสมอ แค่ก้าวเล็ก ๆ ก็นับแล้ว'}</p>
           </section>
+
+          {/* หมอนัท 2026-12-24: ข้อมูลนิสัยรายสัปดาห์อยู่ล่างสุดของหน้า */}
+          {weeklyRows.length > 0 && (
+            <ReviewTable id="review-weekly-heading" title="นิสัยรายสัปดาห์" days={review.days} rows={weeklyRows} today={today}
+              marks={dailyRows.length === 0 ? ['full', 'light', 'open', 'rest'] : ['rest']} note="นิสัยรายสัปดาห์นับชิ้นได้ถึงเป้าที่ตั้งไว้" />
+          )}
         </>
       )}
     </>
+  );
+}
+
+type Review = ReturnType<typeof weeklyReview>;
+
+type KeyMark = 'full' | 'light' | 'open' | 'rest';
+
+function ReviewTable({ id, title, days, rows, today, marks, note }: {
+  id: string; title: string; days: Review['days']; rows: Review['rows']; today: string; marks: KeyMark[]; note?: string;
+}) {
+  return (
+    <section className="card review-grid" aria-labelledby={id}>
+      <h2 className="review-title" id={id}>{title}</h2>
+      <table aria-labelledby={id}>
+        <colgroup><col />{days.map((date) => <col className="review-day-column" key={date} />)}</colgroup>
+        <thead>
+          <tr>
+            <th scope="col">นิสัย</th>
+            {days.map((date, i) => (
+              <th key={date} scope="col" className={date === today ? 'review-today' : undefined} aria-label={formatThaiDate(date)}>
+                <span>{THAI_WEEKDAY_SHORT[i]}</span>
+                <time dateTime={date}>{Number(date.slice(-2))}</time>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ habit, weekly, cells }) => (
+            <tr key={habit.id}>
+              <th scope="row">
+                <span className="review-habit-name">
+                  <HabitIcon habit={habit} size={18} />
+                  <span>{habit.name}</span>
+                </span>
+                {weekly && <small className="review-goal">{weekly.done} / {weekly.target} ครั้ง{weekly.met && ' · ครบเป้า'}</small>}
+              </th>
+              {cells.map(({ date, status, kind }) => {
+                const [mark, description] = STATUS[status];
+                const light = status === 'done' && kind === 'short';
+                const hint = status === 'done' ? (light ? 'ทำแบบเบา ๆ แล้ว' : 'ทำแบบเต็มแล้ว') : description;
+                return (
+                  <td key={date} aria-label={hint}>
+                    <span className={`review-mark review-mark-${status}${light ? ' review-mark-light' : ''}`} aria-hidden="true">{light ? <FeatherMark size={15} /> : mark}</span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ul className="review-key" aria-label="ความหมายของสัญลักษณ์">
+        {marks.includes('full') && <li><span className="review-mark review-mark-done" aria-hidden="true">✓</span> ทำแบบเต็ม</li>}
+        {marks.includes('light') && <li><span className="review-mark review-mark-done review-mark-light" aria-hidden="true"><FeatherMark size={15} /></span> ทำแบบเบา ๆ</li>}
+        {marks.includes('open') && <li><span className="review-mark" aria-hidden="true">○</span> ยังไม่ได้ทำ</li>}
+        {marks.includes('rest') && <li><span className="review-mark" aria-hidden="true">–</span> วันพัก (วันที่ผ่านไปแล้วไม่ได้ทำ ไม่นับว่าพลาด)</li>}
+      </ul>
+      {note && <p>{note}</p>}
+    </section>
   );
 }
