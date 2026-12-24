@@ -196,7 +196,7 @@ function HabitRow({
           <span className="short-mark" aria-hidden="true">2′</span>
         ) : null}
       </button>
-      <HabitIcon habit={habit} size={36} className="habit-row-icon" />
+      <HabitIcon habit={habit} size={30} className="habit-row-icon" />
       <div className="habit-body">
         <div className="habit-name">{habit.name}</div>
         {habit.cue && <div className="habit-cue">{habit.cue}</div>}
