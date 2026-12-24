@@ -38,6 +38,7 @@ describe('ไอคอนนิสัย', () => {
     // ไอคอนที่เอาออกไปแล้ว ใช้ไอคอนใกล้เคียงแทน
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'hot_beverage' })).toBe('teacup_without_handle');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'mango' })).toBe('red_apple');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'prayer_beads' })).toBe('folded_hands');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'glass_of_milk' })).toBe('cup_with_straw');
   });
 
@@ -63,6 +64,8 @@ describe('ไอคอนนิสัย', () => {
       ['เปลี่ยนเป็นข้าวกล้อง', 'sheaf_of_rice'],
       ['นวดคอบ่าไหล่', 'person_getting_massage'],
       ['สวดมนต์ก่อนนอน', 'folded_hands'],
+      ['ไปวัดทำบุญ', 'hindu_temple'],
+      ['ใส่บาตรตอนเช้า', 'hindu_temple'],
       ['เลิกบุหรี่', 'no_smoking'],
       ['เล่นแบดกับเพื่อน', 'badminton'],
       ['กินกล้วยหลังออกกำลัง', 'person_lifting_weights'],

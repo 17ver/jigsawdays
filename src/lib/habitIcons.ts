@@ -73,7 +73,7 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       { id: 'red_heart', label: 'หัวใจ' },
       { id: 'hugging_face', label: 'กอด' },
       { id: 'folded_hands', label: 'พนมมือ' },
-      { id: 'prayer_beads', label: 'ลูกประคำ' },
+      { id: 'hindu_temple', label: 'วัด' },
       { id: 'sparkles', label: 'ประกายวิบวับ' },
       { id: 'candle', label: 'เทียน' },
       { id: 'rainbow', label: 'สายรุ้ง' },
@@ -218,6 +218,7 @@ const RETIRED: Record<string, string> = {
   banana: 'red_apple', // ผลไม้ 3 แบบ (หมอนัทให้เอาออก 2026-12-24)
   mango: 'red_apple',
   watermelon: 'red_apple',
+  prayer_beads: 'folded_hands', // ลูกประคำ (หมอนัทให้เปลี่ยน 2026-12-24)
 };
 
 /** id ที่ยังใช้ได้: id เดิม หรือตัวแทนของไอคอนที่เอาออกไปแล้ว */
@@ -267,7 +268,8 @@ const GUESS: [RegExp, string][] = [
   [/ปิงปอง|เทเบิลเทนนิส|ping ?pong/i, 'ping_pong'],
   [/นวด|massage/i, 'person_getting_massage'],
   [/โยคะ|สมาธิ|ภาวนา|ธรรม|yoga|meditat/i, 'person_in_lotus_position'],
-  [/สวดมนต์|ไหว้พระ|ใส่บาตร|ทำบุญ|pray/i, 'folded_hands'],
+  [/ไปวัด|เข้าวัด|ใส่บาตร|ทำบุญ|temple/i, 'hindu_temple'],
+  [/สวดมนต์|ไหว้พระ|pray/i, 'folded_hands'],
   [/หายใจ|breath/i, 'wind_face'],
   [/สายตา|พักตา|หยอดตา|ล้างตา|eye/i, 'eyes'],
   [/ขับถ่าย|เข้าห้องน้ำ|ท้องผูก|ชักโครก|toilet/i, 'toilet'],
