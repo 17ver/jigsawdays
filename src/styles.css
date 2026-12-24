@@ -2835,8 +2835,9 @@ body:has(.past-mode) {
 }
 
 /* ได้รับสลิปแล้ว กำลังตรวจ (ธนาคารให้รอ ระบบหลังบ้านตรวจซ้ำเอง) */
+/* ได้รับสลิปแล้ว กำลังตรวจสอบ: ตัวอักษรเท่าเนื้อความปกติ อ่านสบาย (หมอนัทขอ 2026-12-24) */
 .slip-wait {
-  padding: 12px 14px;
+  padding: 14px 16px;
   border-radius: 12px;
   background: #e2f1f2;
   color: var(--ink);
@@ -2844,12 +2845,13 @@ body:has(.past-mode) {
 .slip-wait strong {
   display: block;
   font-family: var(--font-head);
-  font-size: 16px;
+  font-size: 18px;
   color: var(--water);
 }
 .slip-wait p {
-  margin: 4px 0 0;
-  font-size: 14px;
+  margin: 6px 0 0;
+  font-size: 16px;
+  line-height: 1.6;
 }
 
 /* ระบบตรวจสลิปขัดข้อง: ให้ส่งสลิปถึงทีมงานโดยตรง */
