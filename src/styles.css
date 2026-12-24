@@ -644,14 +644,20 @@ button:disabled {
 .brand-row .brand {
   margin: 0;
   min-width: 0;
+  flex: 1 1 auto;
+  /* ที่ไม่พอ (จอแคบ หรือตั้งตัวอักษรใหญ่) "by Sappaya" ลงไปอยู่ใต้โลโก้ ไม่ชนปุ่ม (หมอนัท 2026-12-24) */
+  flex-wrap: wrap;
+  row-gap: 2px;
 }
 .sync-btn {
   flex-shrink: 0;
 }
-@media (max-width: 380px) {
+@media (max-width: 400px) {
   .brand img {
     height: 26px;
   }
+}
+@media (max-width: 360px) {
   .sync-btn svg {
     display: none;
   }
