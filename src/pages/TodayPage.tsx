@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { db, META, pressHabit } from '../db/db';
 import { Jigsaw } from '../components/Jigsaw';
 import { HabitIcon } from '../components/HabitIcon';
@@ -564,6 +564,54 @@ type Celebration = {
 };
 
 /** การ์ดฉลองกลางจอ: ชิ้นสุดท้ายเด้งลงช่อง + พลุ แล้วขึ้นประโยคตัวตน */
+const CONFETTI_COLORS = ['#7ACDD1', '#F0B323', '#DB3E33', '#347886', '#8B572A', '#666333'];
+const CONFETTI_GOLD = ['#F0B323', '#F7D06B', '#E09E0E', '#FFF1C2'];
+
+/** ชิ้นจิ๊กซอว์เล็ก ๆ หลากสีพุ่งออกจากกลางจอตอนครบภาพ (ไม่ขึ้นถ้าตั้งลดการเคลื่อนไหว — ซ่อนด้วย CSS) */
+function Confetti({ gold }: { gold: boolean }) {
+  const colors = gold ? CONFETTI_GOLD : CONFETTI_COLORS;
+  const pieces = Array.from({ length: 36 }, (_, i) => {
+    // สุ่มแบบคงที่ตามลำดับ ไม่ต้องใช้ Math.random ตอน render
+    const r = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
+    const angle = (i / 36) * Math.PI * 2 + r(1) * 0.4;
+    const dist = 170 + r(2) * 190;
+    return {
+      x: Math.cos(angle) * dist,
+      y: Math.sin(angle) * dist - 60,
+      rot: (r(3) - 0.5) * 540,
+      delay: r(4) * 0.15,
+      size: 12 + Math.round(r(5) * 10),
+      color: colors[i % colors.length],
+    };
+  });
+  return (
+    <div className="confetti" aria-hidden="true">
+      {pieces.map((p, i) => (
+        <svg
+          key={i}
+          className="confetti-piece"
+          viewBox="0 0 20 20"
+          width={p.size}
+          height={p.size}
+          style={
+            {
+              '--x': `${p.x}px`,
+              '--y': `${p.y}px`,
+              '--r': `${p.rot}deg`,
+              animationDelay: `${p.delay}s`,
+            } as CSSProperties
+          }
+        >
+          <path
+            d="M3 6h4a3 3 0 1 1 6 0h4v4a3 3 0 1 1 0 6v1H3v-4a3 3 0 1 0 0-6z"
+            fill={p.color}
+          />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
 function CelebrateCard({ c, onClose }: { c: Celebration; onClose: () => void }) {
   const [slots, setSlots] = useState(c.from);
   useEffect(() => {
@@ -572,6 +620,7 @@ function CelebrateCard({ c, onClose }: { c: Celebration; onClose: () => void }) 
   }, [c]);
   return (
     <div className="celebrate-backdrop" onClick={onClose}>
+      <Confetti gold={!!c.gold} />
       <div className={`celebrate-card${c.gold ? ' gold' : ''}`} role="status" aria-live="polite">
         <button type="button" className="celebrate-close" aria-label="ปิดหน้าต่างนี้" onClick={onClose}>
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">

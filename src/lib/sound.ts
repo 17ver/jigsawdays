@@ -55,10 +55,10 @@ function audio(): AudioContext | null {
 }
 
 /** โน้ตสั้น ๆ เสียงใส นุ่ม (sine + ลดเสียงลงเร็ว) */
-function note(ac: AudioContext, freq: number, start: number, dur: number, peak: number) {
+function note(ac: AudioContext, freq: number, start: number, dur: number, peak: number, type: OscillatorType = 'sine') {
   const osc = ac.createOscillator();
   const gain = ac.createGain();
-  osc.type = 'sine';
+  osc.type = type;
   osc.frequency.setValueAtTime(freq, start);
   gain.gain.setValueAtTime(0.0001, start);
   gain.gain.exponentialRampToValueAtTime(peak, start + 0.012);
@@ -82,16 +82,27 @@ export function playPiece() {
   }
 }
 
-/** ครบภาพ / ได้ชิ้นทอง: คอร์ดขึ้นสามโน้ต ยังเบาอยู่ */
+/**
+ * ครบภาพ / ได้ชิ้นทอง: แฟนแฟร์สั้น ๆ ~1.3 วิ (หมอนัทขอให้ฉลองขึ้น 2026-12-24)
+ * ไล่โน้ตขึ้น โด-มี-ซอล แล้วค้างคอร์ดสว่าง + ประกายเสียงสูงเบา ๆ ยังเบาเท่าเดิม
+ */
 export function playComplete() {
   if (!soundOn()) return;
   try {
     const ac = audio();
     if (!ac) return;
     const t = ac.currentTime + 0.005;
-    note(ac, 659.25, t, 0.3, 0.05);
-    note(ac, 880, t + 0.09, 0.3, 0.05);
-    note(ac, 1318.5, t + 0.18, 0.45, 0.045);
+    note(ac, 523.25, t, 0.16, 0.05, 'triangle');
+    note(ac, 659.25, t + 0.11, 0.16, 0.05, 'triangle');
+    note(ac, 783.99, t + 0.22, 0.18, 0.05, 'triangle');
+    // คอร์ดค้าง
+    note(ac, 783.99, t + 0.36, 0.95, 0.028, 'triangle');
+    note(ac, 1046.5, t + 0.36, 1.0, 0.04);
+    note(ac, 1318.5, t + 0.36, 0.95, 0.028);
+    // ประกาย
+    note(ac, 2093, t + 0.52, 0.18, 0.016);
+    note(ac, 2637, t + 0.64, 0.2, 0.013);
+    note(ac, 3136, t + 0.76, 0.25, 0.01);
   } catch {
     /* เล่นเสียงไม่ได้ ไม่เป็นไร */
   }
