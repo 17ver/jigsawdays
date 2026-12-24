@@ -83,12 +83,12 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
     title: 'อ่านและเรียนรู้',
     icons: [
       { id: 'books', label: 'หนังสือ' },
-      { id: 'open_book', label: 'หนังสือเปิด' },
+      { id: 'glasses', label: 'แว่นอ่านหนังสือ' },
       { id: 'notebook', label: 'สมุดบันทึก' },
-      { id: 'memo', label: 'กระดาษจด' },
-      { id: 'pencil', label: 'ดินสอ' },
+      { id: 'input_latin_letters', label: 'ฝึกภาษา ABC' },
+      { id: 'abacus', label: 'คิดเลข' },
       { id: 'writing_hand', label: 'มือเขียน' },
-      { id: 'spiral_notepad', label: 'สมุดโน้ต' },
+      { id: 'microscope', label: 'วิทยาศาสตร์' },
       { id: 'newspaper', label: 'หนังสือพิมพ์' },
       { id: 'graduation_cap', label: 'หมวกรับปริญญา' },
       { id: 'globe_showing_asia_australia', label: 'ลูกโลก' },
@@ -156,7 +156,7 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       { id: 'bubbles', label: 'ฟองสบู่ ทำความสะอาด' },
       { id: 'recycling_symbol', label: 'รีไซเคิล' },
       { id: 'telephone_receiver', label: 'โทรศัพท์' },
-      { id: 'people_hugging', label: 'กอดกัน' },
+      { id: 'heart_hands', label: 'มือรูปหัวใจ' },
       { id: 'handshake', label: 'จับมือ' },
       { id: 'wrapped_gift', label: 'ของขวัญ' },
       { id: 'shopping_cart', label: 'ตะกร้าจ่ายตลาด' },
@@ -219,6 +219,11 @@ const RETIRED: Record<string, string> = {
   mango: 'red_apple',
   watermelon: 'red_apple',
   prayer_beads: 'folded_hands', // ลูกประคำ (หมอนัทให้เปลี่ยน 2026-12-24)
+  people_hugging: 'hugging_face', // กอดกัน ดูไม่ชัด (หมอนัท 2026-12-24)
+  open_book: 'books', // หมวดอ่านและเรียนรู้ดูซ้ำกัน (หมอนัท 2026-12-24)
+  memo: 'notebook',
+  spiral_notepad: 'notebook',
+  pencil: 'writing_hand',
 };
 
 /** id ที่ยังใช้ได้: id เดิม หรือตัวแทนของไอคอนที่เอาออกไปแล้ว */
@@ -305,7 +310,8 @@ const GUESS: [RegExp, string][] = [
   [/น้ำ/, 'droplet'],
   [/ผิว|ครีม|โลชั่น|สกินแคร์|skin/i, 'lotion_bottle'],
   [/ยิ้ม|smile/i, 'smiling_face_with_smiling_eyes'],
-  [/กอด|hug/i, 'people_hugging'],
+  [/กอด|hug/i, 'hugging_face'],
+  [/รักกัน|บอกรัก|ใส่ใจคนรอบข้าง/i, 'heart_hands'],
   [/ครอบครัว|พ่อแม่|ลูก|family/i, 'house_with_garden'],
   [/ของขวัญ|gift/i, 'wrapped_gift'],
   [/ขยะ|รีไซเคิล|recycl/i, 'recycling_symbol'],
@@ -323,7 +329,10 @@ const GUESS: [RegExp, string][] = [
   [/ทำสวน|garden/i, 'seedling'],
   [/วาด|ระบาย|ศิลปะ|draw|paint/i, 'artist_palette'],
   [/โทรหา|คุยกับ|call/i, 'telephone_receiver'],
-  [/ภาษา|language/i, 'globe_showing_asia_australia'],
+  [/ภาษา|ศัพท์|language|english|vocab/i, 'input_latin_letters'],
+  [/คิดเลข|คณิต|บัญชีรายรับ|math/i, 'abacus'],
+  [/วิทยาศาสตร์|science/i, 'microscope'],
+  [/เที่ยว|travel/i, 'globe_showing_asia_australia'],
   [/เรียน|ไอเดีย|learn|study/i, 'graduation_cap'],
   [/เป้าหมาย|goal/i, 'direct_hit'],
 ];
