@@ -3466,3 +3466,51 @@ body:has(.past-mode) {
     transition: left 0.15s, right 0.15s;
   }
 }
+
+/* ครบภาพ: ชิ้นจิ๊กซอว์เล็ก ๆ พุ่งออกจากกลางจอ (หมอนัทขอให้ฉลองขึ้น 2026-12-24) */
+.confetti {
+  position: fixed;
+  left: 50%;
+  top: 45%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* การ์ดอยู่หน้าชิ้นที่พุ่ง จะได้อ่านข้อความได้ */
+.celebrate-backdrop .celebrate-card {
+  z-index: 1;
+}
+
+.confetti-piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  animation: confetti-pop 1.6s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes confetti-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1) rotate(var(--r));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y) + 70px)) scale(0.9) rotate(var(--r));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+}
