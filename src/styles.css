@@ -215,6 +215,7 @@ button:disabled {
 }
 
 .banner {
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -302,6 +303,8 @@ button:disabled {
 .habit-body {
   flex: 1;
   min-width: 0;
+  /* ข้อความยาว ๆ ที่ไม่มีช่องว่าง (เช่น ลิงก์) ต้องตัดบรรทัด ไม่ดันจอให้เลื่อนข้าง */
+  overflow-wrap: anywhere;
 }
 
 .habit-name {
@@ -324,6 +327,8 @@ button:disabled {
 }
 
 .mini-btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   min-height: 44px;
   border-radius: 12px;
   border: 1.5px solid var(--teal);
@@ -333,6 +338,15 @@ button:disabled {
   text-align: left;
   font-weight: 500;
   font-size: 14px;
+}
+
+/* "หากไม่ไหว: …" ยาวมาก (เช่น มาจากไฟล์สำรอง) แสดงไม่เกิน 3 บรรทัด */
+.mini-btn-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 
 .mini-btn.on {
@@ -3308,6 +3322,21 @@ body:has(.past-mode) {
 .habit-row-icon {
   align-self: flex-start;
   margin-top: 9px;
+}
+
+/* นิสัยรายสัปดาห์: ไอคอนอยู่มุมขวาบนของการ์ด (หมอนัทขอ 2026-12-24) */
+.habit-row.is-weekly {
+  position: relative;
+}
+.habit-row.is-weekly .habit-row-icon {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  margin: 0;
+}
+.habit-row.is-weekly .habit-name,
+.habit-row.is-weekly .habit-cue {
+  padding-right: 36px;
 }
 
 .pack-habit-icon {
