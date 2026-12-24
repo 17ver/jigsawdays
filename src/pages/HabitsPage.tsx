@@ -325,6 +325,13 @@ function HabitCard({
   limits: HabitLimits;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmPause, setConfirmPause] = useState(false);
+  const weekly = isWeekly(habit);
+  const max = weekly ? limits.weekly : limits.daily;
+  const appMax = weekly ? MAX_WEEKLY_HABITS : MAX_HABITS;
+  // พักแล้วยังเกิน/เต็มเพดานของแพ็กเกจ = กลับมาใช้ทันทีไม่ได้ → เตือนก่อน (หมอนัท 2026-12-24)
+  const pauseLocks = count - 1 >= max;
+  const pause = () => void setHabitPaused(habit.id, true, undefined, limits);
   return (
     <li className="card habit-card">
       <div className="habit-card-main">
@@ -368,7 +375,7 @@ function HabitCard({
               type="button"
               className="link-btn"
               aria-label={`พัก ${habit.name} ไว้ก่อน`}
-              onClick={() => void setHabitPaused(habit.id, true, undefined, limits)}
+              onClick={() => (pauseLocks ? setConfirmPause(true) : pause())}
             >
               พักไว้
             </button>
@@ -388,6 +395,21 @@ function HabitCard({
         }}
       >
         <p className="warn">บันทึกการทำทั้งหมดของนิสัยนี้จะหายไปด้วย กู้คืนไม่ได้</p>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={confirmPause}
+        title={`พัก “${habit.name}” ไว้ก่อน?`}
+        confirmLabel="พักไว้"
+        onCancel={() => setConfirmPause(false)}
+        onConfirm={() => {
+          setConfirmPause(false);
+          pause();
+        }}
+      >
+        <p>
+          ถ้าพักตอนนี้ จะกลับมาใช้ข้อนี้ได้เมื่อนิสัย{weekly ? 'รายสัปดาห์' : 'ทุกวัน'}เหลือไม่ถึง {max} ข้อ
+          {max < appMax ? ' หรือต่ออายุ Pro' : ''} ประวัติการติ๊กยังอยู่ ไม่หาย
+        </p>
       </ConfirmDialog>
     </li>
   );
