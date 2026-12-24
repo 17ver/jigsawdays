@@ -495,18 +495,6 @@ button:disabled {
   color: #fff;
 }
 
-.confirm {
-  margin-top: 14px;
-  padding: 14px;
-  border-radius: 14px;
-  background: #fff6f5;
-  border: 1.5px solid #f2c4c0;
-}
-
-.confirm p {
-  margin: 6px 0;
-}
-
 .warn {
   color: var(--red-text);
   font-weight: 600;
@@ -576,8 +564,7 @@ button:disabled {
   margin-bottom: 6px;
 }
 
-.code-row,
-.sync-row {
+.code-row {
   display: flex;
   gap: 10px;
   align-items: center;
@@ -766,11 +753,6 @@ button:disabled {
   cursor: pointer;
 }
 
-.add-habit-btn {
-  margin-bottom: 14px;
-}
-
-.add-habit-btn:disabled,
 .primary-btn:disabled {
   opacity: 0.55;
 }
@@ -837,16 +819,6 @@ button:disabled {
   padding: 0 6px;
 }
 
-.habits-jigsaw {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px;
-  border-radius: 14px;
-  background: var(--olive);
-}
-
 /* ---------- นิสัยรายสัปดาห์ + ชิ้นทอง ---------- */
 .head-right:has(.gold-count) {
   flex-direction: column;
@@ -876,49 +848,6 @@ button:disabled {
 .banner-gold {
   background: linear-gradient(135deg, #fde6a3, #fdf0cc);
   border-left-color: var(--brown);
-}
-
-.week-meter {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 4px 0 2px;
-}
-
-.week-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  border: 1.5px dashed #9fb8b8;
-  background: #fff;
-}
-
-.week-dot.on {
-  border: 1.5px solid var(--water);
-  background: var(--teal);
-}
-
-.week-meter.met .week-dot.on {
-  background: var(--gold);
-  border-color: var(--brown);
-}
-
-.week-dot.extra.on {
-  background: #fdf0cc;
-  border-style: solid;
-  border-color: var(--gold);
-}
-
-.week-meter-text {
-  margin-left: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--water);
-}
-
-.week-meter.met .week-meter-text {
-  color: #7a4a20;
 }
 
 .chip-rest {
@@ -1160,14 +1089,6 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 
 .week-board-row svg {
   flex-shrink: 0;
-}
-
-.section-hint {
-  font-family: var(--font-body);
-  font-weight: 400;
-  font-size: 13px;
-  color: var(--muted);
-  margin-left: 6px;
 }
 
 /* ---------- แถบภาพวันนี้ค้างด้านบนตอนเลื่อนลง ---------- */
@@ -1927,21 +1848,6 @@ body:has(.past-mode) {
   vertical-align: middle;
 }
 
-.offer-steps {
-  margin: 0 0 14px;
-  padding: 12px 14px 12px 34px;
-  border-radius: 14px;
-  background: #f4f8f8;
-  font-size: 14px;
-  line-height: 1.7;
-}
-
-.offer-join-title {
-  margin: 18px 0 8px;
-  font-size: 17px;
-  color: var(--olive);
-}
-
 .offer-free {
   margin: 10px 0 0;
   font-size: 13px;
@@ -2015,28 +1921,6 @@ body:has(.past-mode) {
 .line-oa-btn {
   background: #067a3c; /* เขียว LINE แบบเข้ม ให้ตัวขาวผ่าน AA */
   color: #fff;
-}
-
-.level2-left {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 14px;
-  margin-bottom: 10px;
-  border-radius: 14px;
-  background: #e3f1f2;
-  color: #1f4e57;
-  font-size: 14px;
-}
-
-.level2-left strong {
-  font-family: var(--font-head);
-  font-size: 17px;
-}
-
-.level2-left.soon-end {
-  background: #fdf0cc;
-  color: #6b4b00;
 }
 
 /* ชุดนิสัยแนะนำ (ฟรี ไม่ต้องสมัคร Pro) */
@@ -2473,32 +2357,6 @@ body:has(.past-mode) {
 .pro-card .facts-line strong {
   color: #fff;
 }
-.pro-card .level2-left {
-  padding: 0;
-  margin: 4px 0 14px;
-  background: none;
-  color: #e6f4f5;
-}
-.pro-card .level2-left strong {
-  color: #fff;
-}
-.pro-card .level2-left.soon-end {
-  background: none;
-  color: #fff4d6;
-}
-.pro-card .level2-left.soon-end strong {
-  color: var(--gold);
-}
-.pro-card .sync-row .chip {
-  padding: 0;
-  background: none;
-  border: none;
-  font-size: 14px;
-  color: #e6f4f5;
-}
-.pro-card .sync-row .chip-skipped {
-  color: #ffb3ab;
-}
 .pro-card .primary-btn.sync-now {
   background: #f8f4f0;
   color: var(--olive-dark);
@@ -2664,13 +2522,9 @@ body:has(.past-mode) {
   font-size: 14px;
   font-weight: 500;
 }
-.pro-card .account-actions .confirm {
-  flex-basis: 100%;
-}
 
 /* กล่องที่ยังเป็นพื้นอ่อนในการ์ดเข้ม: ตัวอักษรเข้มเหมือนเดิม */
-.pro-card .renew-box,
-.pro-card .confirm {
+.pro-card .renew-box {
   color: var(--ink, #26261a);
 }
 .pro-card .pro-mark {
@@ -2918,7 +2772,6 @@ body:has(.past-mode) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-
 
 /* หน้าต่างถามก่อนรวมข้อมูลตอนล็อกอินกลับ */
 .merge-dialog .merge-icon {

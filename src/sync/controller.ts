@@ -448,10 +448,6 @@ export async function deleteCloudData() {
   }
 }
 
-export async function pendingCount() {
-  return db.outbox.count();
-}
-
 export interface PassCodeRow {
   code: string;
   note: string | null;

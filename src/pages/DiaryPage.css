@@ -212,27 +212,6 @@
   padding-left: 10px;
 }
 
-.diary-date-control,
-.diary-past {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-family: var(--font-head);
-  color: var(--olive-dark);
-}
-
-.diary-date-control input {
-  flex: 0 1 auto;
-  min-height: 44px;
-  max-width: 100%;
-}
-
-.diary-past {
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
 /* เลือกวันที่: ปุ่มแสดงวันที่ภาษาไทย ช่อง date จริงโปร่งใสทับ */
 .diary-date-label {
   display: block;
