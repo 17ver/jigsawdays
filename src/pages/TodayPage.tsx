@@ -194,7 +194,12 @@ function HabitRow({
             <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         ) : isShort ? (
-          <span className="short-mark" aria-hidden="true">2′</span>
+          // ทำแบบสั้น = ขนนก (ทำแบบเบา ๆ ก็นับ; หมอนัทเลือก 2026-12-24 แทนเลข 2′)
+          <svg className="short-mark" viewBox="0 0 24 24" width="28" height="28" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20 4c-6.8-.2-11.6 4.4-12 11.6 7.2-.4 11.8-5.2 12-11.6z" fill="currentColor" />
+            <path d="M4 20L16.5 7.5M10.5 13.5h3.3M12.5 11.2h3.1" stroke="var(--water)" strokeWidth="1.4" />
+            <path d="M4 20L9 15" stroke="currentColor" strokeWidth="2.2" />
+          </svg>
         ) : null}
       </button>
       <HabitIcon habit={habit} size={30} className="habit-row-icon" />
