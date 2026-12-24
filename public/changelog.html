@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>มีอะไรใหม่ในแอป — Jigsawdays by Sappaya</title>
+<meta name="description" content="บันทึกการอัปเดต Jigsawdays ว่าแต่ละรุ่นมีอะไรใหม่และแก้อะไรไปบ้าง" />
+<link rel="icon" type="image/png" href="./favicon.png" />
+<style>
+  body { margin: 0; background: #EAF6F6; color: #26261a; font-family: 'Maitree', Georgia, serif; line-height: 1.7; }
+  main { max-width: 680px; margin: 0 auto; padding: 24px 18px calc(60px + env(safe-area-inset-bottom)); }
+  .card { background: #fff; border-radius: 18px; padding: 20px 22px; margin-bottom: 16px; }
+  h1, h2, summary { font-family: 'Anuphan', system-ui, sans-serif; line-height: 1.35; }
+  h1, h2 { color: #666333; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 0 0 6px; }
+  a { color: #347886; }
+  .muted { color: #555445; font-size: 14px; margin: 0; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; font-family: 'Anuphan', system-ui, sans-serif; font-weight: 600; text-decoration: none; }
+  details { border-top: 1px solid #e3e6e0; }
+  details:first-of-type { border-top: 0; }
+  summary { list-style: none; cursor: pointer; position: relative; min-height: 44px; display: flex; align-items: center; padding: 10px 34px 10px 0; font-weight: 600; font-size: 16px; color: #26261a; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ''; position: absolute; right: 8px; top: 50%; width: 9px; height: 9px; margin-top: -7px; border-right: 2.5px solid #666333; border-bottom: 2.5px solid #666333; transform: rotate(45deg); transition: transform .15s; }
+  details[open] > summary::after { transform: rotate(-135deg); margin-top: -2px; }
+  details > div { padding: 0 0 14px; }
+  details p { margin: 0 0 8px; }
+  details ul, details ol { margin: 0 0 8px; padding-left: 22px; }
+  .contact a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { summary::after { transition: none; } }
+  .day { margin: 0; padding: 14px 0; border-top: 1px solid #e3e6e0; }
+  .day:first-of-type { border-top: 0; padding-top: 4px; }
+  .day h2 { font-size: 17px; margin: 0 0 6px; }
+  .day h2 small { font-weight: 500; color: #555445; font-size: 14px; }
+  .day ul { margin: 0; padding-left: 22px; }
+  .day li { margin: 0 0 4px; }
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./faq.html">‹ กลับไปหน้าคำถามที่พบบ่อย</a>
+
+<div class="card">
+<h1>มีอะไรใหม่ในแอป</h1>
+<p class="muted">Jigsawdays · อัปเดตล่าสุดอยู่บนสุด · แอปอัปเดตเองตอนกลับมาเปิดหลังพักไว้สักพัก ถ้าอยากได้รุ่นล่าสุดทันที ไปที่หน้า Sync &amp; Share แล้วกด “โหลดแอปรุ่นล่าสุด” ที่ล่างสุด</p>
+</div>
+
+<!--
+  วิธีเพิ่มรายการ: PR ไหนที่ผู้ใช้เห็นความเปลี่ยนแปลง ให้เพิ่มบรรทัด <li> ใต้วันที่ deploy (บนสุด)
+  ถ้ายังไม่มีวันนั้น ให้เพิ่ม <section class="day"> ใหม่ไว้บนสุด
+  เขียนภาษาไทยง่าย ๆ ว่าผู้ใช้ได้อะไร ไม่ต้องใส่เรื่องหลังบ้าน (แอดมิน, ฐานข้อมูล, ความปลอดภัยภายใน)
+-->
+<div class="card">
+<section class="day">
+<h2>24 ธ.ค. 2569</h2>
+<ul>
+<li>นิสัยมีไอคอนแล้ว แตะปุ่มไอคอนข้างช่อง “ฉันจะ” เพื่อเลือกได้ 49 แบบ นิสัยที่ตั้งไว้ก่อนหน้านี้ แอปเลือกไอคอนให้จากชื่อนิสัย</li>
+<li>ตอนล็อกอินแล้วแอปถามว่าจะใช้ข้อมูลไหน ปุ่ม “ใช้ข้อมูลบนคลาวด์ (แนะนำ)” เห็นชัดขึ้น</li>
+<li>เพิ่มหน้า “มีอะไรใหม่ในแอป” หน้านี้ เปิดได้จากหน้าคำถามที่พบบ่อย</li>
+</ul>
+</section>
+<section class="day">
+<h2>23 ธ.ค. 2569</h2>
+<ul>
+<li>ข้อความ “ฉันกำลังเป็นคนที่…” ในหน้านิสัย ตัวใหญ่ขึ้น อ่านง่ายขึ้น</li>
+<li>ปุ่มเพิ่มนิสัยข้อ 8–10 เขียนว่า “(ถ้ายังไหว)” เริ่มน้อย ๆ ก็พอ</li>
+<li>ช่อง “เริ่มนับตั้งแต่วันที่” ย้ายขึ้นมาให้เห็นเลย ไม่ต้องกางหาใน “เพิ่มเติม”</li>
+<li>ช่องทางติดต่อเขียนเป็น “LINE OA : @sappaya”</li>
+</ul>
+</section>
+<section class="day">
+<h2>21 ธ.ค. 2569</h2>
+<ul>
+<li>กดลบข้อมูลบนคลาวด์แล้ว ข้อมูลจะไม่ถูกส่งกลับขึ้นไปใหม่ และเครื่องอื่นที่ล็อกอินไว้จะล้างข้อมูลเองเมื่อเปิดแอปครั้งถัดไป</li>
+</ul>
+</section>
+<section class="day">
+<h2>17 ธ.ค. 2569</h2>
+<ul>
+<li>เพิ่มหน้าคำถามที่พบบ่อย (FAQ) เปิดได้จากหน้า Sync &amp; Share</li>
+<li>มีวิธีติดตั้งแอปไว้บนหน้าจอ iPhone, Android และคอม ในหน้า Sync &amp; Share</li>
+<li>จำนวนนิสัย: แบบฟรี ทุกวัน 5 ข้อ รายสัปดาห์ 2 ข้อ ส่วน Pro ทุกวัน 10 ข้อ รายสัปดาห์ 5 ข้อ ภาพจิ๊กซอว์ใหญ่สุด 10 ชิ้น</li>
+<li>เพิ่มชุดนิสัยแนะนำ “ชุดดูแลการย่อย”</li>
+<li>ล็อกอินแล้ว แอปถามก่อนทุกครั้ง ถ้าจะแทนที่นิสัยที่ตั้งไว้ในเครื่อง</li>
+<li>เพิ่มปุ่มลบข้อมูลทั้งหมดในเครื่อง (ไม่บังคับ)</li>
+<li>สมัคร Pro: ล็อกอินด้วย LINE ก่อน แล้วค่อยโอน รหัส Pro เป็นตัวพิมพ์เล็กกับตัวเลข กรอกง่ายขึ้น และบอกผลของรหัสก่อนกดใช้</li>
+<li>แก้ปัญหาจอว่างหลังอัปเดตแอป</li>
+</ul>
+</section>
+<section class="day">
+<h2>16 ธ.ค. 2569</h2>
+<ul>
+<li>สมัครหรือต่ออายุ Pro ได้เองด้วยการอัปโหลดสลิป Pro เปิดทันที ถ้าธนาคารให้รอ แอปตรวจซ้ำให้เอง ไม่ต้องส่งใหม่</li>
+<li>ไดอารี่ย้อนหลังเป็นโทนน้ำเงิน และวันที่เป็นภาษาไทย</li>
+<li>คนที่เริ่มใช้ใหม่ ได้นิสัยตัวอย่าง ทุกวัน 3 ข้อ และรายสัปดาห์ 2 ข้อ แก้หรือลบได้</li>
+<li>อัปเดตแอปแบบไม่ขัดจังหวะ แอปเปลี่ยนเป็นรุ่นใหม่ตอนกลับมาเปิดแอปหลังพักไว้สักพัก</li>
+<li>มีหน้าต่างยืนยันก่อนลบหรือล้างข้อมูล</li>
+</ul>
+</section>
+<section class="day">
+<h2>15 ธ.ค. 2569</h2>
+<ul>
+<li>ปุ่มเลือกวันเรียงใหม่: เมื่อวาน · วันนี้ (ตรงกลาง) · เลือกวัน บนคอมกดแล้วเปิดปฏิทิน</li>
+<li>สมาชิก Pro มีปุ่มเข้าสู่ระบบด้วย LINE เล็ก ๆ ในหน้าวันนี้</li>
+<li>ใช้ Pro อยู่ แอปไม่เตือนให้สำรองไฟล์ เพราะข้อมูลซิงก์ขึ้นคลาวด์แล้ว</li>
+</ul>
+</section>
+<section class="day">
+<h2>14 ธ.ค. 2569</h2>
+<ul>
+<li>ปุ่มต่าง ๆ ตอบสนองตอนกด รู้ว่ากดติดแล้ว</li>
+<li>Pro หมดอายุเกิน 1 เดือน ข้อมูลบนคลาวด์ถูกลบอัตโนมัติ ข้อมูลในเครื่องยังอยู่ครบ ต่ออายุเมื่อไหร่แอปส่งขึ้นคลาวด์ใหม่ให้</li>
+</ul>
+</section>
+<section class="day">
+<h2>11–12 ธ.ค. 2569</h2>
+<ul>
+<li>เพิ่มหน้าไดอารี่ เลือกอารมณ์ด้วยจิ๊กซอว์สี เขียนวันนี้ในหนึ่งบรรทัด และถาม “อุปสรรคคืออะไร?”</li>
+<li>เพิ่มหน้าทบทวนรายสัปดาห์</li>
+<li>ข้อความตัวตนเปลี่ยนเป็น “ฉันกำลังเป็นคนที่…”</li>
+<li>หน้า Sync &amp; Share: สำรองไฟล์และกู้คืนอยู่ในกล่องเดียว</li>
+</ul>
+</section>
+<section class="day">
+<h2>10 ธ.ค. 2569 <small>· เปิดตัว Jigsawdays</small></h2>
+<ul>
+<li>ติ๊กนิสัยแล้วได้จิ๊กซอว์ทีละชิ้น ครบภาพของวันมีพลุ</li>
+<li>นิสัยรายสัปดาห์ ทำครบเป้าได้ชิ้นทอง</li>
+<li>ติ๊กย้อนหลังได้ สำหรับนิสัยที่ทำตอนดึกหรือลืมติ๊ก</li>
+<li>ทำแบบสั้น 2 นาที ก็นับ 1 ชิ้นเท่ากัน</li>
+<li>ชุดนิสัยแนะนำ ใช้ฟรี</li>
+<li>Jigsawdays Pro ซิงก์ข้อมูลข้ามเครื่องด้วยการล็อกอิน LINE</li>
+<li>แชร์ไฟล์สำรองและกู้คืน สำหรับย้ายเครื่อง</li>
+</ul>
+</section>
+</div>
+
+<div class="card contact">
+<h2>มีอะไรอยากให้ปรับ</h2>
+<p>บอกทีมงานได้เลย</p>
+<p>LINE: <a href="https://line.me/R/ti/p/@sappaya">@sappaya</a><br />
+อีเมล: <a href="mailto:sappaya.co@gmail.com">sappaya.co@gmail.com</a></p>
+</div>
+</main>
+</body>
+</html>
