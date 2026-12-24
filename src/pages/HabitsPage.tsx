@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRef, useState, type FormEvent } from 'react';
+import { useUnsavedWork } from '../lib/appUpdate';
 import { addTemplateHabits, db, deleteHabit, HabitLimitError, META, moveHabit, newId, pauseOverLimit, saveHabit, setHabitPaused, setIdentity } from '../db/db';
 import { KeepHabitsPicker } from '../components/KeepHabitsDialog';
 import { HABIT_PACKS, PACK_DISCLAIMER, type HabitPack } from '../lib/templates';
@@ -125,6 +126,7 @@ function HabitIdentity() {
   const current = typeof identity?.value === 'string' ? identity.value : '';
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
+  useUnsavedWork(editing);
 
   if (!editing) {
     return (
@@ -721,6 +723,7 @@ export function HabitsPage() {
   const today = useToday();
   const habits = useLiveQuery(() => db.habits.orderBy('order').toArray(), []);
   const [editing, setEditing] = useState<Editing>(null);
+  useUnsavedWork(editing !== null);
   // เป้ารายสัปดาห์เป็นทางเลือก: ซ่อนโซนไว้จนกว่าจะมีนิสัยรายสัปดาห์ หรือกดเปิดเอง
   const [showWeekly, setShowWeekly] = useState(false);
   const [showPacks, setShowPacks] = useState(false);

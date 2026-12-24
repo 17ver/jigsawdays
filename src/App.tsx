@@ -7,6 +7,7 @@ import { HabitsPage } from './pages/HabitsPage';
 import { DiaryPage } from './pages/DiaryPage';
 import { cloudEnabled } from './config';
 import { MergeDialog } from './components/MergeDialog';
+import { UpdateBanner } from './components/UpdateBanner';
 import { KeepHabitsAsk } from './components/KeepHabitsDialog';
 
 // หน้าแอดมิน: jigsawdays.com/#admin (ไม่มีลิงก์ในแอป)
@@ -45,6 +46,7 @@ export function App() {
     return (
       <div className="app">
         <BackupPage onBack={() => setShowBackup(false)} />
+        <UpdateBanner />
         <MergeDialog />
         <KeepHabitsAsk />
       </div>
@@ -59,6 +61,7 @@ export function App() {
         {tab === 'diary' && <DiaryPage />}
         {tab === 'review' && <ReviewPage />}
       </main>
+      <UpdateBanner />
       <MergeDialog />
       <KeepHabitsAsk />
       <BottomNav tab={tab} onChange={setTab} />
