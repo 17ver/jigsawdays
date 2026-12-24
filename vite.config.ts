@@ -40,7 +40,7 @@ export default defineConfig({
     VitePWA({
       // prompt: ไม่รีโหลดเองกลางการใช้งาน (หมอนัทเจอหน้าจอหายเองตอนอัปเดต 2026-12-16) ดู src/lib/appUpdate.ts
       registerType: 'prompt',
-      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'logo-horizontal.png'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Jigsawdays',
         short_name: 'Jigsawdays',
@@ -61,7 +61,8 @@ export default defineConfig({
         // ฟอนต์ถูก bundle เป็นไฟล์ woff2 ในแอป จึงถูก precache ไว้ใช้ offline
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // หน้า "มีอะไรใหม่ในแอป" โหลดเฉพาะตอนเปิดจาก FAQ ไม่ดาวน์โหลดล่วงหน้า (หมอนัท 2026-12-24: จะได้ไม่หนัก)
-        globIgnores: ['**/changelog.html'],
+        // logo-horizontal.png ใช้แค่ใน README ของ repo แอปไม่ได้ใช้แล้ว (หัวแอปใช้ logo-icon + logo-wordmark) จึงไม่ต้องโหลดเก็บไว้
+        globIgnores: ['**/changelog.html', '**/logo-horizontal.png'],
         // หน้าที่ไม่ได้ precache ต้องไม่ให้ service worker ส่งหน้าแอป (index.html) แทน — ไม่งั้นกดลิงก์แล้วเด้งเข้าหน้าแรก (หมอนัทเจอ 2026-12-24)
         navigateFallbackDenylist: [/changelog\.html$/],
       },
