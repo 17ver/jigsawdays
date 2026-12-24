@@ -3399,3 +3399,70 @@ body:has(.past-mode) {
     transform: scale(0.92);
   }
 }
+
+/* เปิด/ปิดเสียงตอนติ๊ก (หมอนัทขอ 2026-12-24) */
+.sound-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sound-card .card-title {
+  margin: 0;
+}
+
+.sound-hint {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: #4a4a3a;
+}
+
+.switch {
+  flex-shrink: 0;
+  position: relative;
+  width: 76px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 2px solid #8a8a7a;
+  background: #e9ebe6;
+  color: #3c3c30;
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 12px 0 0;
+}
+
+.switch[aria-checked='true'] {
+  background: var(--water);
+  border-color: var(--water);
+  color: #fff;
+  justify-content: flex-start;
+  padding: 0 0 0 12px;
+}
+
+.switch-knob {
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  width: 30px;
+  height: 30px;
+  margin-top: -15px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.switch[aria-checked='true'] .switch-knob {
+  left: auto;
+  right: 5px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .switch-knob {
+    transition: left 0.15s, right 0.15s;
+  }
+}

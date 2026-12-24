@@ -4,6 +4,7 @@ import { db, META, pressHabit } from '../db/db';
 import { Jigsaw } from '../components/Jigsaw';
 import { HabitIcon } from '../components/HabitIcon';
 import { tapHaptic } from '../lib/haptics';
+import { playComplete, playPiece } from '../lib/sound';
 import { addDays, formatShortThaiDate, formatThaiDate, weekStartOf } from '../lib/dates';
 
 const formatShortThai = (d: string) =>
@@ -286,6 +287,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       const p = weekProgress(h, index, ws, viewDate);
       const n = p.done + 1;
       if (!p.met && n >= p.target) {
+        playComplete();
         setReward(null);
         setCelebrate({
           id,
@@ -299,12 +301,14 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
           foot: 'คนที่ทำตามที่ตั้งใจได้จริง คือคุณ',
         });
       } else {
+        playPiece();
         setReward({ id, title: '+1 ชิ้น', sub: `${h.name} สัปดาห์นี้ ${Math.min(n, p.target)}/${p.target}` });
       }
       return;
     }
     const n = puzzle.done + 1;
     if (puzzle.total > 0 && n >= puzzle.total) {
+      playComplete();
       const who = isToday ? 'วันนี้คุณ' : isYesterday ? 'เมื่อวานคุณ' : 'วันนั้นคุณ';
       setReward(null);
       setCelebrate({
@@ -320,6 +324,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
         foot: 'ชิ้นเล็ก ๆ ทุกวัน ต่อเป็นตัวตนใหม่',
       });
     } else {
+      playPiece();
       setReward({ id, title: '+1 ชิ้น', sub: `ภาพ${dayWord} ${n}/${puzzle.total}` });
     }
   };
