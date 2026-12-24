@@ -2895,6 +2895,17 @@ body:has(.past-mode) {
 .merge-dialog-actions .link-btn {
   min-height: 44px;
 }
+/* ปุ่ม "ใช้ข้อมูลบนคลาวด์ (แนะนำ)" สีน้ำ ให้ดูน่ากดและต่างจากปุ่มรวมขอบมะกอก (หมอนัทขอ 2026-12-24) */
+.merge-dialog-actions .merge-cloud-btn {
+  background: var(--water);
+  box-shadow: 0 4px 12px rgba(52, 120, 134, 0.35);
+}
+.merge-dialog-actions .merge-cloud-btn:hover {
+  background: #2b6875;
+}
+.merge-dialog-actions .merge-cloud-btn small {
+  opacity: 1;
+}
 
 /* "โอนต่ออายุแล้ว? ส่งสลิปที่นี่" บนการ์ด Pro พื้นเข้ม: ตัวสว่าง + Anuphan (หมอนัทขอ 2026-12-16) */
 .pro-card .no-code summary {

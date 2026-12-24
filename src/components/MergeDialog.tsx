@@ -73,8 +73,8 @@ export function MergeDialog() {
             รายสัปดาห์ {MAX_WEEKLY_HABITS} ข้อ) จะเพิ่มข้อใหม่ไม่ได้ และภาพวันนี้ใช้แค่ {MAX_HABITS} ข้อแรก
           </p>
           <div className="merge-dialog-actions">
-            <button ref={cloudRef} type="button" className="primary-btn" onClick={() => choose('cloud')}>
-              ใช้ข้อมูลบนคลาวด์
+            <button ref={cloudRef} type="button" className="primary-btn merge-cloud-btn" onClick={() => choose('cloud')}>
+              ใช้ข้อมูลบนคลาวด์ (แนะนำ)
               <small>ข้อมูลในเครื่องนี้จะถูกแทนที่</small>
             </button>
             <button type="button" className="secondary-btn" onClick={() => choose('merge')}>
