@@ -219,6 +219,42 @@ export const MAX_HABITS = PRO_LIMITS.daily;
 /** นิสัยรายสัปดาห์สูงสุด — นับแยกจากนิสัยทุกวัน */
 export const MAX_WEEKLY_HABITS = PRO_LIMITS.weekly;
 
+/** นิสัยที่พักไว้ (ไม่อยู่ในหน้าวันนี้ ไม่นับเพดาน) */
+export function isPaused(h: Pick<Habit, 'paused'>): boolean {
+  return h.paused === true;
+}
+
+/** นิสัยที่ใช้อยู่ (ไม่รวมข้อที่พักไว้) */
+export function activeHabits<T extends Pick<Habit, 'paused'>>(habits: T[]): T[] {
+  return habits.filter((h) => !isPaused(h));
+}
+
+/** จำนวนที่เกินเพดานของนิสัยที่ใช้อยู่ แยกกลุ่ม (0 = ไม่เกิน) */
+export function habitsOverLimit(habits: Habit[], limits: HabitLimits): { daily: number; weekly: number } {
+  const active = activeHabits(habits);
+  const daily = active.filter((h) => !isWeekly(h)).length;
+  const weekly = active.length - daily;
+  return { daily: Math.max(0, daily - limits.daily), weekly: Math.max(0, weekly - limits.weekly) };
+}
+
+/**
+ * เลือกข้อที่ใช้ต่อเมื่อเกินเพดาน: keep = id ที่ผู้ใช้เลือก (ถ้าไม่มี ใช้ข้อแรก ๆ ตามลำดับ)
+ * คืน id ของนิสัยที่ใช้อยู่ที่ต้องพักไว้ เพื่อให้แต่ละกลุ่มไม่เกินเพดาน
+ */
+export function habitsToPause(habits: Habit[], limits: HabitLimits, keep?: ReadonlySet<string>): string[] {
+  const out: string[] = [];
+  const active = [...activeHabits(habits)].sort((a, b) => a.order - b.order);
+  for (const weekly of [false, true]) {
+    const group = active.filter((h) => isWeekly(h) === weekly);
+    const max = weekly ? limits.weekly : limits.daily;
+    if (group.length <= max) continue;
+    // ข้อที่ผู้ใช้เลือกมาก่อน แล้วตามลำดับเดิม
+    const ranked = keep ? [...group.filter((h) => keep.has(h.id)), ...group.filter((h) => !keep.has(h.id))] : group;
+    out.push(...ranked.slice(max).map((h) => h.id));
+  }
+  return out;
+}
+
 /** จำนวนสูงสุดของกลุ่มที่นิสัยนี้อยู่ */
 export function maxForGroup(habit: Pick<Habit, 'weeklyTarget'>, limits: HabitLimits = PRO_LIMITS): number {
   return isWeekly(habit) ? limits.weekly : limits.daily;

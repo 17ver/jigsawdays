@@ -827,6 +827,15 @@ button:disabled {
   margin-left: auto;
   padding: 0 8px;
 }
+/* "พักไว้" กับ "ลบ" อยู่ชิดขวาด้วยกัน ขึ้นบรรทัดใหม่พร้อมกัน */
+.habit-card-actions .card-links {
+  display: flex;
+  margin-left: auto;
+}
+.habit-card-actions .card-links .link-btn {
+  margin-left: 0;
+  padding: 0 6px;
+}
 
 .habits-jigsaw {
   display: inline-flex;
@@ -3573,4 +3582,123 @@ body:has(.past-mode) {
   .confetti {
     display: none;
   }
+}
+
+/* นิสัยเกินจำนวนที่ตั้งได้ → เลือกข้อที่ใช้ต่อ ข้อที่เหลือพักไว้ (หมอนัท 2026-12-24) */
+.over-limit p {
+  margin: 0 0 8px;
+}
+.over-limit .secondary-btn {
+  min-height: 44px;
+}
+.over-limit-note {
+  margin: -4px 0 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fff6dc;
+  color: #5a4306;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.keep-dialog {
+  width: min(400px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+}
+.keep-dialog .confirm-dialog-body {
+  text-align: left;
+}
+.keep-dialog h2 {
+  text-align: center;
+}
+.keep-group {
+  margin: 12px 0 0;
+  padding: 8px 10px 4px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.keep-group legend {
+  padding: 0 6px;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--water);
+}
+.keep-group-weekly legend {
+  color: #7a5806;
+}
+.keep-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.keep-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 4px;
+  border-radius: 10px;
+  font-size: 15px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.keep-item input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--water);
+}
+.keep-item.on {
+  background: var(--light-done);
+}
+.keep-item.full {
+  color: var(--muted);
+  cursor: default;
+}
+.keep-actions {
+  margin-top: 16px;
+}
+.keep-actions button,
+.keep-dialog .confirm-dialog-actions button {
+  width: 100%;
+  min-height: 48px;
+}
+.paused-zone {
+  margin-top: 16px;
+}
+.paused-zone h2 {
+  margin: 0 0 4px;
+  font-family: var(--font-head);
+  font-size: 17px;
+  color: var(--muted);
+}
+.paused-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.paused-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.paused-item .habit-icon {
+  opacity: 0.7;
+}
+.paused-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.paused-name small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.paused-item .secondary-btn {
+  min-height: 44px;
+  flex-shrink: 0;
 }

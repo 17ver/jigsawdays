@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { todayISO, type ISODate } from '../lib/dates';
-import { isWeekly, maxForGroup, PRO_LIMITS, toggle, type HabitLimits } from '../lib/rules';
+import { habitsToPause, isPaused, isWeekly, maxForGroup, PRO_LIMITS, toggle, type HabitLimits } from '../lib/rules';
 import type { Diary, Habit, HabitLog, WeeklyReflection } from '../lib/types';
 
 export interface Meta {
@@ -165,7 +165,7 @@ export async function saveDiary(diary: Diary, database: JigsawDB = db) {
     if (!diary.oneLine.trim()) return;
     const habits = await database.habits.toArray();
     for (const h of habits) {
-      if (!h.autoFromDiary || diary.date < h.startDate) continue;
+      if (!h.autoFromDiary || isPaused(h) || diary.date < h.startDate) continue;
       const existing = await database.logs.get([h.id, diary.date]);
       if (existing?.kind === 'full' || existing?.kind === 'short') continue;
       await database.logs.put({ habitId: h.id, date: diary.date, kind: 'full' });
@@ -211,10 +211,12 @@ export async function saveWeeklyTweak(weekStart: ISODate, chosenTweak?: string, 
 export async function saveHabit(habit: Habit, database: JigsawDB = db, limits: HabitLimits = PRO_LIMITS) {
   await database.transaction('rw', database.habits, database.outbox, async () => {
     const existing = await database.habits.get(habit.id);
-    const joinsGroup = !existing || isWeekly(existing) !== isWeekly(habit);
+    // ข้อที่พักไว้ไม่นับเพดาน (หมอนัท 2026-12-24) ตรวจเมื่อเข้ากลุ่มที่ใช้อยู่ใหม่ (เพิ่ม ย้ายกลุ่ม หรือกลับมาใช้)
+    const joinsGroup =
+      !isPaused(habit) && (!existing || isPaused(existing) || isWeekly(existing) !== isWeekly(habit));
     if (joinsGroup) {
       const all = await database.habits.toArray();
-      const same = all.filter((h) => h.id !== habit.id && isWeekly(h) === isWeekly(habit)).length;
+      const same = all.filter((h) => h.id !== habit.id && !isPaused(h) && isWeekly(h) === isWeekly(habit)).length;
       const max = maxForGroup(habit, limits);
       if (same >= max) {
         throw new HabitLimitError(`${isWeekly(habit) ? 'นิสัยรายสัปดาห์' : 'นิสัยทุกวัน'}ตั้งได้สูงสุด ${max} อย่าง`);
@@ -237,7 +239,7 @@ export async function addTemplateHabits(
 ): Promise<number> {
   return database.transaction('rw', database.habits, database.outbox, async () => {
     const all = await database.habits.toArray();
-    const daily = all.filter((h) => !isWeekly(h));
+    const daily = all.filter((h) => !isWeekly(h) && !isPaused(h));
     const names = new Set(all.map((h) => h.name.trim()));
     let room = maxForGroup({}, limits) - daily.length;
     let order = all.length ? Math.max(...all.map((h) => h.order)) + 1 : 0;
@@ -253,6 +255,43 @@ export async function addTemplateHabits(
       added++;
     }
     return added;
+  });
+}
+
+/**
+ * พักนิสัยไว้ / กลับมาใช้ (หมอนัท 2026-12-24) ประวัติการติ๊กไม่หาย
+ * กลับมาใช้ได้เมื่อกลุ่มนั้นยังไม่เต็ม (ตรวจใน saveHabit)
+ */
+export async function setHabitPaused(
+  habitId: string,
+  paused: boolean,
+  database: JigsawDB = db,
+  limits: HabitLimits = PRO_LIMITS,
+) {
+  const h = await database.habits.get(habitId);
+  if (!h || isPaused(h) === paused) return;
+  const next: Habit = { ...h };
+  if (paused) next.paused = true;
+  else delete next.paused;
+  await saveHabit(next, database, limits);
+}
+
+/**
+ * พักนิสัยส่วนที่เกินเพดาน ให้แต่ละกลุ่มไม่เกิน limits (ไม่ลบอะไร)
+ * keep = id ที่อยากใช้ต่อ (ไม่ใส่ = ข้อแรก ๆ ตามลำดับ) คืนจำนวนที่พักไว้
+ */
+export async function pauseOverLimit(
+  limits: HabitLimits,
+  keep?: ReadonlySet<string>,
+  database: JigsawDB = db,
+): Promise<number> {
+  return database.transaction('rw', database.habits, database.outbox, async () => {
+    const ids = habitsToPause(await database.habits.toArray(), limits, keep);
+    for (const id of ids) {
+      await database.habits.update(id, { paused: true });
+      await track(database, 'habits', id, 'put');
+    }
+    return ids.length;
   });
 }
 
@@ -300,6 +339,11 @@ export async function mergeDuplicateHabits(database: JigsawDB = db): Promise<num
         await database.habits.update(winner.id, { autoFromDiary: true });
         await track(database, 'habits', winner.id, 'put');
       }
+      // ข้อหนึ่งยังใช้อยู่ = ข้อที่เหลือก็ใช้อยู่
+      if (isPaused(winner) && !isPaused(loser)) {
+        await database.habits.update(winner.id, { paused: undefined });
+        await track(database, 'habits', winner.id, 'put');
+      }
       await database.habits.delete(loser.id);
       await track(database, 'habits', loser.id, 'delete');
       removed++;
@@ -316,7 +360,13 @@ export async function moveHabit(habitId: string, dir: -1 | 1, database: JigsawDB
     if (i < 0) return;
     // เลื่อนภายในกลุ่มเดียวกัน (ทุกวัน / รายสัปดาห์) เพราะหน้า นิสัย แสดงแยกกลุ่ม
     let j = i + dir;
-    while (j >= 0 && j < list.length && isWeekly(list[j]) !== isWeekly(list[i])) j += dir;
+    // ข้ามข้อที่พักไว้ด้วย (ไม่อยู่ในรายการเดียวกัน)
+    while (
+      j >= 0 &&
+      j < list.length &&
+      (isWeekly(list[j]) !== isWeekly(list[i]) || isPaused(list[j]) !== isPaused(list[i]))
+    )
+      j += dir;
     if (j < 0 || j >= list.length) return;
     [list[i], list[j]] = [list[j], list[i]];
     for (let k = 0; k < list.length; k++) {

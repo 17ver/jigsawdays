@@ -11,6 +11,8 @@ import { addDays, formatShortThaiDate, formatThaiDate, weekStartOf } from '../li
 const formatShortThai = (d: string) =>
   new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
 import {
+  activeHabits,
+  MAX_HABITS,
   dailyPuzzle,
   dayStatus,
   getLog,
@@ -267,7 +269,9 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
     const t = setTimeout(() => setCelebrate(null), 7000);
     return () => clearTimeout(t);
   }, [celebrate]);
-  const habits = useLiveQuery(() => db.habits.orderBy('order').toArray(), []);
+  // ข้อที่พักไว้ไม่อยู่ในหน้าวันนี้ (หมอนัท 2026-12-24)
+  const allHabits = useLiveQuery(() => db.habits.orderBy('order').toArray(), []);
+  const habits = allHabits && activeHabits(allHabits);
   const logs = useLiveQuery(() => db.logs.toArray(), []);
   const identity = useLiveQuery(() => db.meta.get(META.identity), []);
   const lastBackup = useLiveQuery(() => db.meta.get(META.lastBackupAt), []);
@@ -277,7 +281,8 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const index = indexLogs(logs);
   const puzzle = dailyPuzzle(habits, index, viewDate, today);
   const total = totalPieces(logs);
-  const gold = goldPieces(habits, logs, today);
+  // ชิ้นทองที่เคยได้ ยังนับแม้นิสัยนั้นพักไว้แล้ว
+  const gold = goldPieces(allHabits ?? habits, logs, today);
   const ws = weekStartOf(viewDate);
   const earliest = habits.reduce<ISODate | undefined>((m, h) => (!m || h.startDate < m ? h.startDate : m), undefined);
   const daily = habits.filter((h) => !isWeekly(h));
@@ -506,6 +511,12 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       {daily.length > 0 && (
         <>
           <h2 className="section-title tone-daily">นิสัยทุกวัน</h2>
+          {daily.length > MAX_HABITS && (
+            <p className="over-limit-note">
+              ภาพ{dayWord}นับได้ {MAX_HABITS} ข้อแรก อีก {daily.length - MAX_HABITS} ข้อติ๊กได้ตามปกติแต่ไม่อยู่ในภาพ
+              เลือกพักบางข้อได้ที่หน้า “นิสัย”
+            </p>
+          )}
           <ul className="habit-list tone-daily">
             {daily.map((h) => (
               <HabitRow

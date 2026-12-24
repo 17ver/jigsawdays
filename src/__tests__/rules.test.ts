@@ -295,3 +295,18 @@ describe('จำนวนนิสัย ฟรี vs Pro (หมอนัท 20
     expect(maxForGroup({ weeklyTarget: 3 }, PRO_LIMITS)).toBe(5);
   });
 });
+
+describe('habitsToPause', () => {
+  it('พักเฉพาะส่วนที่เกิน แยกกลุ่ม ข้อที่เลือกมาก่อน', async () => {
+    const { habitsToPause, habitsOverLimit } = await import('../lib/rules');
+    const mk = (id: string, order: number, weeklyTarget?: number) => ({
+      id, name: id, cue: '', miniVersion: '', startDate: '2026-12-10', order, ...(weeklyTarget ? { weeklyTarget } : {}),
+    });
+    const hs = [mk('d1', 0), mk('d2', 1), mk('d3', 2), mk('w1', 3, 2), mk('w2', 4, 2), { ...mk('d4', 5), paused: true }];
+    const lim = { daily: 2, weekly: 1 };
+    expect(habitsOverLimit(hs, lim)).toEqual({ daily: 1, weekly: 1 });
+    expect(habitsToPause(hs, lim)).toEqual(['d3', 'w2']);
+    expect(habitsToPause(hs, lim, new Set(['d3', 'w2']))).toEqual(['d2', 'w1']);
+    expect(habitsToPause(hs, { daily: 10, weekly: 5 })).toEqual([]);
+  });
+});

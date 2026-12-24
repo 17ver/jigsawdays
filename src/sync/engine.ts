@@ -6,6 +6,7 @@ import {
   logKey,
   mergeDuplicateHabits,
   META,
+  pauseOverLimit,
   SAMPLE_IDENTITY,
   sampleHabits,
   track,
@@ -14,6 +15,7 @@ import {
   type SyncTable,
 } from '../db/db';
 import type { Habit } from '../lib/types';
+import { activeHabits, habitsOverLimit, type HabitLimits } from '../lib/rules';
 
 export interface RemoteRow {
   tbl: SyncTable;
@@ -209,6 +211,11 @@ export interface LocalSummary {
  */
 export type MergeChoice = 'merge' | 'cloud' | 'cancel';
 export type AskMerge = (local: LocalSummary) => Promise<MergeChoice>;
+/**
+ * รวมแล้วนิสัยเกินเพดาน → ให้ผู้ใช้เลือกข้อที่ใช้ต่อ (หมอนัท 2026-12-24) คืน id ที่ใช้ต่อ
+ * ข้อที่ไม่ได้เลือกจะพักไว้ ไม่ลบ
+ */
+export type AskKeep = (habits: Habit[], limits: HabitLimits) => Promise<string[]>;
 
 async function summarizeLocal(database: JigsawDB): Promise<LocalSummary> {
   const logs = await database.logs.toArray();
@@ -232,6 +239,7 @@ export async function attachAccount(
   userId: string,
   database: JigsawDB = defaultDb,
   ask?: AskMerge,
+  keep?: { limits: HabitLimits; ask?: AskKeep },
 ): Promise<boolean> {
   const current = (await database.meta.get(META.syncUser))?.value;
   if (current === userId) {
@@ -275,6 +283,17 @@ export async function attachAccount(
   // รวมกับคลาวด์แล้ว นิสัยตัวอย่างชื่อเดียวกันจะซ้ำ → รวมให้เหลืออันเดียว
   if ((await mergeDuplicateHabits(database)) > 0) await push(remote, database);
   await database.meta.put({ key: META.dedupedHabits, value: true });
+  // รวมแล้วยังเกินเพดาน (ชื่อต่างกัน) → ให้เลือกข้อที่ใช้ต่อ ข้อที่เหลือพักไว้ ไม่ลบ (หมอนัท 2026-12-24)
+  if (!useCloud && keep) {
+    const habits = await database.habits.orderBy('order').toArray();
+    const over = habitsOverLimit(habits, keep.limits);
+    if (over.daily > 0 || over.weekly > 0) {
+      const chosen = keep.ask ? await keep.ask(activeHabits(habits), keep.limits) : undefined;
+      if ((await pauseOverLimit(keep.limits, chosen ? new Set(chosen) : undefined, database)) > 0) {
+        await push(remote, database);
+      }
+    }
+  }
   return true;
 }
 
