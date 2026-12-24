@@ -317,3 +317,23 @@ describe('ลบข้อมูลทั้งหมดในเครื่อ�
     expect(await db.habits.count()).toBe(0);
   });
 });
+
+describe('พักนิสัยไว้ (หมอนัท 2026-12-24)', () => {
+  it('ข้อที่พักไว้ไม่นับเพดาน กลับมาใช้ได้เมื่อยังมีที่ว่าง', async () => {
+    const { JigsawDB, saveHabit, setHabitPaused, HabitLimitError } = await import('../db/db');
+    const d = new JigsawDB(`pause-${Math.random()}`);
+    const lim = { daily: 2, weekly: 1 };
+    const mk = (id: string, order: number) => ({ id, name: id, cue: '', miniVersion: '', startDate: '2026-12-10', order });
+    await saveHabit(mk('a', 0), d, lim);
+    await saveHabit(mk('b', 1), d, lim);
+    await expect(saveHabit(mk('c', 2), d, lim)).rejects.toBeInstanceOf(HabitLimitError);
+    await setHabitPaused('b', true, d, lim);
+    expect((await d.habits.get('b'))?.paused).toBe(true);
+    await saveHabit(mk('c', 2), d, lim); // b พักไว้ จึงเพิ่มได้
+    await expect(setHabitPaused('b', false, d, lim)).rejects.toBeInstanceOf(HabitLimitError);
+    await setHabitPaused('c', true, d, lim);
+    await setHabitPaused('b', false, d, lim);
+    expect((await d.habits.get('b'))?.paused).toBeUndefined();
+    expect(await d.outbox.get(['habits', 'b'])).toBeTruthy();
+  });
+});

@@ -6,6 +6,7 @@ import { FeatherMark } from '../components/FeatherMark';
 import { addDays, formatThaiDate, formatThaiDateYear, THAI_WEEKDAY_SHORT, weekStartOf, type ISODate } from '../lib/dates';
 import { journeyStart } from '../lib/journey';
 import { weeklyReview } from '../lib/weeklyReview';
+import { isPaused } from '../lib/rules';
 import { useToday } from '../useToday';
 import './ReviewPage.css';
 
@@ -44,7 +45,12 @@ export function ReviewPage() {
     week,
     logs: await db.logs.where('date').between(week, end, true, true).toArray(),
   }), [week]);
-  const review = history && weekData?.week === week && weeklyReview(history.habits, weekData.logs, week, today);
+  // ข้อที่พักไว้ แสดงเฉพาะสัปดาห์ที่เคยติ๊กไว้ (หมอนัท 2026-12-24)
+  const weekHabits =
+    history && weekData?.week === week
+      ? history.habits.filter((h) => !isPaused(h) || weekData.logs.some((l) => l.habitId === h.id))
+      : [];
+  const review = history && weekData?.week === week && weeklyReview(weekHabits, weekData.logs, week, today);
   const label = RANGE_FORMAT.formatRange(new Date(week + 'T00:00:00Z'), new Date(end + 'T00:00:00Z'));
 
   return (

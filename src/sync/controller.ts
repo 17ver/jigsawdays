@@ -4,6 +4,9 @@ import { cloudEnabled, LINE_PROVIDER, SUPABASE_ANON_KEY, SUPABASE_URL } from '..
 import { db, META, onLocalChange } from '../db/db';
 import { forgetProUntil, rememberProUntil } from './usePro';
 import { wipeLocalData } from '../db/backup';
+import { habitLimits, type HabitLimits } from '../lib/rules';
+import type { Habit } from '../lib/types';
+import { ensureLatestApp } from '../lib/appUpdate';
 import {
   attachAccount,
   cloudDeletedElsewhere,
@@ -33,6 +36,8 @@ export interface AccountState {
   wipedFromOtherDevice: boolean;
   /** ล็อกอินแล้ว ในเครื่องมีข้อมูลอื่นอยู่ → รอผู้ใช้เลือกว่าจะรวมไหม */
   mergeAsk: LocalSummary | null;
+  /** รวมแล้วนิสัยเกินเพดาน → รอผู้ใช้เลือกข้อที่ใช้ต่อ (หมอนัท 2026-12-24) */
+  keepAsk: { habits: Habit[]; limits: HabitLimits } | null;
 }
 
 let state: AccountState = {
@@ -48,6 +53,7 @@ let state: AccountState = {
   error: null,
   wipedFromOtherDevice: false,
   mergeAsk: null,
+  keepAsk: null,
 };
 const listeners = new Set<() => void>();
 function set(patch: Partial<AccountState>) {
@@ -154,6 +160,23 @@ function askMerge(local: LocalSummary): Promise<MergeChoice> {
   });
 }
 
+let keepAnswer: ((ids: string[]) => void) | null = null;
+
+function askKeep(habits: Habit[], limits: HabitLimits): Promise<string[]> {
+  return new Promise((resolve) => {
+    keepAnswer = resolve;
+    set({ keepAsk: { habits, limits } });
+  });
+}
+
+/** ผู้ใช้เลือกนิสัยที่ใช้ต่อแล้ว (ข้อที่เหลือพักไว้) */
+export function answerKeep(ids: string[]) {
+  const r = keepAnswer;
+  keepAnswer = null;
+  set({ keepAsk: null });
+  r?.(ids);
+}
+
 /** ผู้ใช้ตอบหน้าต่าง "รวมข้อมูลในเครื่องนี้ไหม" */
 export function answerMerge(choice: MergeChoice) {
   const r = mergeAnswer;
@@ -183,7 +206,16 @@ export async function syncNow(): Promise<void> {
         attached = false;
       }
       if (!attached) {
-        const ok = await attachAccount(remote, state.session!.user.id, db, askMerge);
+        // ผูกบัญชีครั้งแรกในเครื่องนี้ → ให้แอปเป็นรุ่นล่าสุดก่อนรวมข้อมูล (แอปรุ่นเก่าที่ค้างในเครื่องรวมโดยไม่ถาม
+        // หมอนัท 2026-12-24) ถ้ามีรุ่นใหม่ จะโหลดใหม่แล้วซิงก์ต่อเองหลังเปิดขึ้นมา
+        if (await ensureLatestApp()) {
+          set({ phase: 'idle' });
+          return;
+        }
+        const ok = await attachAccount(remote, state.session!.user.id, db, askMerge, {
+          limits: habitLimits(state.isMember),
+          ask: askKeep,
+        });
         if (!ok) {
           // ยกเลิก → ออกจากระบบ โดยไม่แตะข้อมูลในเครื่องและบนคลาวด์
           await sb().auth.signOut();

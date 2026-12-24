@@ -296,3 +296,76 @@ describe('cloudDeletedElsewhere', () => {
     expect(await cloudDeletedElsewhere(remote, newDb())).toBe(false);
   });
 });
+
+describe('รวมข้อมูลแล้วเกินเพดาน → เลือกข้อที่ใช้ต่อ ข้อที่เหลือพักไว้ (หมอนัท 2026-12-24)', () => {
+  const LIMITS = { daily: 10, weekly: 5 };
+  async function addDaily(db: JigsawDB, names: string[], start = 0) {
+    for (let i = 0; i < names.length; i++) {
+      await saveHabit({ id: `${names[i]}-id`, name: names[i], cue: '', miniVersion: '', startDate: TODAY, order: start + i }, db);
+    }
+  }
+
+  async function twoDevices() {
+    const a = newDb();
+    await addDaily(a, Array.from({ length: 8 }, (_, i) => `A${i}`));
+    await attachAccount(remote, 'u1', a);
+    const b = newDb();
+    await addDaily(b, Array.from({ length: 8 }, (_, i) => `B${i}`), 100);
+    return { a, b };
+  }
+
+  it('ไม่ถามและไม่พักอะไร ถ้ารวมแล้วไม่เกิน', async () => {
+    const a = newDb();
+    await addDaily(a, ['ดื่มน้ำ']);
+    await attachAccount(remote, 'u1', a);
+    const b = newDb();
+    await addDaily(b, ['เดิน']);
+    await attachAccount(remote, 'u1', b, async () => 'merge', {
+      limits: LIMITS,
+      ask: async () => {
+        throw new Error('ไม่ควรถาม');
+      },
+    });
+    expect((await b.habits.toArray()).filter((h) => h.paused)).toHaveLength(0);
+  });
+
+  it('รวม 8 + 8 = 16 → ถาม แล้วพักข้อที่ไม่ได้เลือก 6 ข้อ ไม่ลบ ประวัติการติ๊กยังอยู่ และซิงก์ไปอีกเครื่อง', async () => {
+    const { a, b } = await twoDevices();
+    await pressHabit('B7-id', TODAY, 'full', b);
+    let asked: string[] = [];
+    await attachAccount(remote, 'u1', b, async () => 'merge', {
+      limits: LIMITS,
+      ask: async (habits) => {
+        asked = habits.map((h) => h.name);
+        // เลือก B ทั้งหมด + A0, A1
+        return habits.filter((h) => h.name.startsWith('B') || h.name === 'A0' || h.name === 'A1').map((h) => h.id);
+      },
+    });
+    expect(asked).toHaveLength(16);
+    const all = await b.habits.toArray();
+    expect(all).toHaveLength(16);
+    const paused = all.filter((h) => h.paused).map((h) => h.name).sort();
+    expect(paused).toEqual(['A2', 'A3', 'A4', 'A5', 'A6', 'A7']);
+    expect(await b.logs.get(['B7-id', TODAY])).toBeTruthy();
+    await syncOnce(remote, a);
+    expect((await a.habits.toArray()).filter((h) => h.paused)).toHaveLength(6);
+  });
+
+  it('ไม่ส่งตัวถาม = พักข้อท้าย ๆ ตามลำดับ', async () => {
+    const { b } = await twoDevices();
+    await attachAccount(remote, 'u1', b, async () => 'merge', { limits: LIMITS });
+    const active = (await b.habits.orderBy('order').toArray()).filter((h) => !h.paused);
+    expect(active).toHaveLength(10);
+  });
+
+  it('เลือก "ใช้ข้อมูลบนคลาวด์" ไม่ถามเรื่องเพดาน', async () => {
+    const { b } = await twoDevices();
+    await attachAccount(remote, 'u1', b, async () => 'cloud', {
+      limits: LIMITS,
+      ask: async () => {
+        throw new Error('ไม่ควรถาม');
+      },
+    });
+    expect(await b.habits.count()).toBe(8);
+  });
+});

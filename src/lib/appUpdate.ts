@@ -56,3 +56,40 @@ export function initAppUpdate() {
     }
   });
 }
+
+const ENSURE_KEY = 'jigsawdays.ensureLatestAt';
+
+function waitFor(ms: number) {
+  return new Promise<void>((r) => setTimeout(r, ms));
+}
+
+function waitInstalled(sw: ServiceWorker, ms: number) {
+  return new Promise<void>((resolve) => {
+    const done = () => {
+      if (sw.state === 'installed' || sw.state === 'activated' || sw.state === 'redundant') resolve();
+    };
+    sw.addEventListener('statechange', done);
+    setTimeout(resolve, ms);
+    done();
+  });
+}
+
+/**
+ * ก่อนงานที่รุ่นเก่าอาจทำผิด (เช่น รวมข้อมูลตอนเข้าสู่ระบบครั้งแรก) ให้แน่ใจว่าเป็นรุ่นล่าสุด (หมอนัท 2026-12-24)
+ * มีรุ่นใหม่ → โหลดรุ่นใหม่เงียบ ๆ (ไม่มีแถบแจ้ง) แล้วคืน true ให้หยุดงานที่กำลังทำ หลังเปิดใหม่แอปทำต่อเอง
+ * ไม่มีรุ่นใหม่ / ออฟไลน์ / เช็กไม่ได้ → คืน false ทำงานต่อได้เลย (ลองโหลดใหม่ไม่เกิน 1 ครั้งต่อ 5 นาที กันวนซ้ำ)
+ */
+export async function ensureLatestApp(): Promise<boolean> {
+  if (!update || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return false;
+  if (Date.now() - Number(sessionStorage.getItem(ENSURE_KEY) ?? 0) < 5 * 60_000) return false;
+  if (!ready) {
+    const reg = await navigator.serviceWorker.getRegistration().catch(() => undefined);
+    if (!reg) return false;
+    await Promise.race([reg.update().catch(() => undefined), waitFor(5000)]);
+    if (reg.installing) await waitInstalled(reg.installing, 8000);
+    if (!reg.waiting && !ready) return false;
+  }
+  sessionStorage.setItem(ENSURE_KEY, String(Date.now()));
+  appUpdate.apply();
+  return true;
+}

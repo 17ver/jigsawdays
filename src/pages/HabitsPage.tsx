@@ -1,9 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRef, useState, type FormEvent } from 'react';
-import { addTemplateHabits, db, deleteHabit, HabitLimitError, META, moveHabit, newId, saveHabit, setIdentity } from '../db/db';
+import { addTemplateHabits, db, deleteHabit, HabitLimitError, META, moveHabit, newId, pauseOverLimit, saveHabit, setHabitPaused, setIdentity } from '../db/db';
+import { KeepHabitsPicker } from '../components/KeepHabitsDialog';
 import { HABIT_PACKS, PACK_DISCLAIMER, type HabitPack } from '../lib/templates';
 import { Jigsaw } from '../components/Jigsaw';
-import { habitLimits, isWeekly, puzzleLayout, PRO_LIMITS, MAX_HABITS, MAX_WEEKLY_HABITS, MAX_WEEKLY_TARGET, MIN_WEEKLY_TARGET, OPTIONAL_FROM, type HabitLimits } from '../lib/rules';
+import { activeHabits, habitsOverLimit, habitLimits, isPaused, isWeekly, puzzleLayout, PRO_LIMITS, MAX_HABITS, MAX_WEEKLY_HABITS, MAX_WEEKLY_TARGET, MIN_WEEKLY_TARGET, OPTIONAL_FROM, type HabitLimits } from '../lib/rules';
 import { useProForLimits } from '../sync/usePro';
 import type { Habit } from '../lib/types';
 import { useToday } from '../useToday';
@@ -315,11 +316,13 @@ function HabitCard({
   index,
   count,
   onEdit,
+  limits,
 }: {
   habit: Habit;
   index: number;
   count: number;
   onEdit: () => void;
+  limits: HabitLimits;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   return (
@@ -360,9 +363,19 @@ function HabitCard({
           <button type="button" className="secondary-btn" onClick={onEdit}>
             แก้ไข
           </button>
-          <button type="button" className="link-btn danger" onClick={() => setConfirmDelete(true)}>
-            ลบ
-          </button>
+          <span className="card-links">
+            <button
+              type="button"
+              className="link-btn"
+              aria-label={`พัก ${habit.name} ไว้ก่อน`}
+              onClick={() => void setHabitPaused(habit.id, true, undefined, limits)}
+            >
+              พักไว้
+            </button>
+            <button type="button" className="link-btn danger" onClick={() => setConfirmDelete(true)}>
+              ลบ
+            </button>
+          </span>
         </div>
       <ConfirmDialog
         open={confirmDelete}
@@ -507,8 +520,10 @@ function Zone({
   today,
   onCancelNew,
   limits,
+  onPickKeep,
 }: {
   onCancelNew?: () => void;
+  onPickKeep?: () => void;
   limits: HabitLimits;
   weekly: boolean;
   list: Habit[];
@@ -567,10 +582,17 @@ function Zone({
       </header>
 
       {list.length > appMax && (
-        <p className="msg msg-err" role="alert">
-          ตอนนี้มีนิสัย{weekly ? 'รายสัปดาห์' : 'ทุกวัน'} {list.length} ข้อ เกิน {appMax} ข้อ (อาจมาจากการรวมข้อมูลตอนเข้าสู่ระบบ)
-          {weekly ? '' : ` ภาพจิ๊กซอว์ใช้แค่ ${appMax} ข้อแรก`} ลบข้อที่ไม่ใช้ออกให้เหลือไม่เกิน {appMax} ข้อ
-        </p>
+        <div className="msg msg-err over-limit" role="alert">
+          <p>
+            ตอนนี้มีนิสัย{weekly ? 'รายสัปดาห์' : 'ทุกวัน'} {list.length} ข้อ เกิน {appMax} ข้อ (อาจมาจากการรวมข้อมูลตอนเข้าสู่ระบบ)
+            {weekly ? '' : ` ภาพวันนี้นับได้แค่ ${appMax} ข้อแรก`}
+          </p>
+          {onPickKeep && (
+            <button type="button" className="secondary-btn" onClick={onPickKeep}>
+              เลือกข้อที่จะใช้ต่อ
+            </button>
+          )}
+        </div>
       )}
 
       {list.length === 0 && editing !== newKey && (
@@ -586,7 +608,7 @@ function Zone({
               <HabitForm initial={toDraft(h)} title="แก้นิสัย" onSave={save} onCancel={() => setEditing(null)} />
             </li>
           ) : (
-            <HabitCard key={h.id} habit={h} index={i} count={list.length} onEdit={() => setEditing(h)} />
+            <HabitCard key={h.id} habit={h} index={i} count={list.length} onEdit={() => setEditing(h)} limits={limits} />
           ),
         )}
       </ul>
@@ -628,6 +650,49 @@ function Zone({
   );
 }
 
+/** นิสัยที่พักไว้: ไม่อยู่ในหน้าวันนี้ ไม่นับเพดาน กลับมาใช้ได้เมื่อกลุ่มยังไม่เต็ม (หมอนัท 2026-12-24) */
+function PausedSection({ paused, room, limits }: { paused: Habit[]; room: { daily: number; weekly: number }; limits: HabitLimits }) {
+  const [err, setErr] = useState<string | null>(null);
+  if (paused.length === 0) return null;
+  return (
+    <section className="card paused-zone" aria-labelledby="paused-zone-title">
+      <h2 id="paused-zone-title">พักไว้ {paused.length} ข้อ</h2>
+      <p className="field-hint">ไม่อยู่ในหน้าวันนี้ ประวัติการติ๊กยังอยู่ กลับมาใช้ได้เมื่อยังมีที่ว่าง</p>
+      <ul className="paused-list">
+        {paused.map((h) => {
+          const full = (isWeekly(h) ? room.weekly : room.daily) <= 0;
+          return (
+            <li key={h.id} className="paused-item">
+              <HabitIcon habit={h} size={24} />
+              <span className="paused-name">
+                {h.name}
+                <small>{isWeekly(h) ? `รายสัปดาห์ ${h.weeklyTarget} ครั้ง` : 'ทุกวัน'}</small>
+              </span>
+              <button
+                type="button"
+                className="secondary-btn"
+                disabled={full}
+                onClick={() => {
+                  setErr(null);
+                  setHabitPaused(h.id, false, undefined, limits).catch((e) =>
+                    setErr(e instanceof HabitLimitError ? e.message : 'กลับมาใช้ไม่ได้ ลองใหม่อีกครั้ง'),
+                  );
+                }}
+              >
+                {full ? 'เต็มแล้ว' : 'กลับมาใช้'}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {paused.some((h) => (isWeekly(h) ? room.weekly : room.daily) <= 0) && (
+        <p className="field-hint">กลุ่มที่เต็มแล้ว กด “พักไว้” ข้ออื่นก่อน จึงจะกลับมาใช้ข้อนี้ได้</p>
+      )}
+      {err && <p className="msg msg-err">{err}</p>}
+    </section>
+  );
+}
+
 export function HabitsPage() {
   const today = useToday();
   const habits = useLiveQuery(() => db.habits.orderBy('order').toArray(), []);
@@ -637,10 +702,16 @@ export function HabitsPage() {
   const [showPacks, setShowPacks] = useState(false);
   const packButton = useRef<HTMLButtonElement>(null);
   const limits = habitLimits(useProForLimits());
+  const [picking, setPicking] = useState(false);
 
   if (!habits) return null;
-  const daily = habits.filter((h) => !isWeekly(h));
-  const weekly = habits.filter((h) => isWeekly(h));
+  const active = activeHabits(habits);
+  const paused = habits.filter(isPaused);
+  const daily = active.filter((h) => !isWeekly(h));
+  const weekly = active.filter((h) => isWeekly(h));
+  // ภาพวันนี้รับได้สูงสุดตามเพดานของแอป (10/5) คนที่เกินเพดานแพ็กเกจฟรีแต่ไม่เกินนี้ ใช้ต่อได้ตามปกติ ไม่ต้องเลือก
+  const over = habitsOverLimit(habits, PRO_LIMITS);
+  const canPick = over.daily > 0 || over.weekly > 0;
 
   const save = async (d: Draft) => {
     const base: Habit =
@@ -688,7 +759,16 @@ export function HabitsPage() {
         สำคัญที่ความสม่ำเสมอ
       </p>
 
-      <Zone weekly={false} limits={limits} list={daily} editing={editing} setEditing={setEditing} save={save} today={today} />
+      <Zone
+        weekly={false}
+        limits={limits}
+        list={daily}
+        editing={editing}
+        setEditing={setEditing}
+        save={save}
+        today={today}
+        onPickKeep={canPick ? () => setPicking(true) : undefined}
+      />
       {weekly.length > 0 || showWeekly || editing === 'new-weekly' ? (
         <Zone
           weekly
@@ -699,6 +779,7 @@ export function HabitsPage() {
           save={save}
           today={today}
           onCancelNew={() => weekly.length === 0 && setShowWeekly(false)}
+          onPickKeep={canPick ? () => setPicking(true) : undefined}
         />
       ) : (
         <button
@@ -713,6 +794,23 @@ export function HabitsPage() {
           <span>ไม่บังคับ · เช่น ออกกำลังกายสัปดาห์ละ 3 ครั้ง</span>
         </button>
       )}
+
+      <PausedSection
+        paused={paused}
+        room={{ daily: limits.daily - daily.length, weekly: limits.weekly - weekly.length }}
+        limits={limits}
+      />
+
+      <KeepHabitsPicker
+        open={picking && canPick}
+        habits={active}
+        limits={PRO_LIMITS}
+        onCancel={() => setPicking(false)}
+        onConfirm={(ids) => {
+          setPicking(false);
+          void pauseOverLimit(PRO_LIMITS, new Set(ids));
+        }}
+      />
 
       <div>
         <button
