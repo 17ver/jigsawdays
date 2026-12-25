@@ -119,8 +119,9 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       // เนื้อสัตว์ 4 แบบ (หมอนัทขอ 2026-12-25)
       { id: 'poultry_leg', label: 'เนื้อไก่' },
       { id: 'cut_of_meat', label: 'เนื้อหมู เนื้อวัว' },
-      { id: 'sushi', label: 'ปลา' },
+      { id: 'grilled_fish', label: 'ปลาย่าง' },
       { id: 'fried_shrimp', label: 'กุ้ง อาหารทะเล' },
+      { id: 'thai_curry_rice', label: 'ข้าวราดแกง' }, // วาดเอง แบบไทย (หมอนัท 2026-12-25)
     ],
   },
   {
@@ -257,6 +258,7 @@ const RETIRED: Record<string, string> = {
   seedling: 'potted_plant',
   sewing_needle: 'yarn', // เย็บปักซ้ำกับไหมพรม (หมอนัท 2026-12-25)
   check_mark_button: 'direct_hit', // ติ๊กถูก → เปลี่ยนเป็นสัตว์เลี้ยง (หมอนัท 2026-12-25)
+  sushi: 'grilled_fish', // ซูชิ → ปลาย่าง (หมอนัท 2026-12-25)
   cooking: 'fork_and_knife_with_plate', // ทอดไข่ดาว → เปลี่ยนเป็นรูปจับมือ/เครือข่ายคน ในหมวดเงิน เวลา เป้าหมาย (หมอนัท 2026-12-25)
   no_mobile_phones: 'mobile_phone_off',
   star: 'sparkles',
@@ -298,7 +300,8 @@ const GUESS: [RegExp, string][] = [
   [/อกไก่|เนื้อไก่|น่องไก่|ไก่ต้ม|ไก่ย่าง|ไก่อบ|โปรตีน|chicken|protein/i, 'poultry_leg'],
   [/เนื้อแดง|เนื้อวัว|เนื้อหมู|เนื้อสัตว์|หมู|สเต็ก|steak|beef|pork|meat/i, 'cut_of_meat'],
   [/กุ้ง|อาหารทะเล|ซีฟู้ด|seafood|shrimp/i, 'fried_shrimp'],
-  [/ปลา|ซูชิ|sushi|\bfish\b|salmon/i, 'sushi'],
+  [/ปลา|ซูชิ|sushi|\bfish\b|salmon/i, 'grilled_fish'],
+  [/ข้าวแกง|ราดแกง|แกงเขียว|แกงแดง|แกงเผ็ด|แกงกะทิ|พะแนง|มัสมั่น|curry/i, 'thai_curry_rice'],
   // เดินทาง เดินป่า ต้องมาก่อนคำว่า เดิน
   [/เดินป่า|hik(e|ing)/i, 'hiking_boot'],
   [/จัดกระเป๋า|เดินทาง|trip/i, 'luggage'],

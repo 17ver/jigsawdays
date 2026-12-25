@@ -45,7 +45,10 @@ describe('ไอคอนนิสัย', () => {
     // ไม่เดาเป็นสัตว์จากคำที่เป็นอาหารหรือคำอื่น
     expect(guessHabitIcon('กินอกไก่ มื้อเที่ยง')).toBe('poultry_leg');
     expect(guessHabitIcon('ลดเนื้อแดง')).toBe('cut_of_meat');
-    expect(guessHabitIcon('กินปลาสัปดาห์ละ 2 ครั้ง')).toBe('sushi');
+    expect(guessHabitIcon('กินปลาสัปดาห์ละ 2 ครั้ง')).toBe('grilled_fish');
+    expect(guessHabitIcon('กินข้าวราดแกงเขียวหวาน')).toBe('thai_curry_rice');
+    expect(guessHabitIcon('ทำแกงจืด')).toBe('steaming_bowl');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'sushi' })).toBe('grilled_fish');
     expect(guessHabitIcon('ให้อาหารปลา')).toBe('tropical_fish');
     expect(guessHabitIcon('กินกุ้งแทนของทอด')).toBe('fried_shrimp');
     expect(guessHabitIcon('ลดเนื้อวัว')).toBe('cut_of_meat');
@@ -143,7 +146,7 @@ describe('ไอคอนนิสัย', () => {
       ['ดูแลสัตว์เลี้ยง', 'paw_prints'],
       ['ทบทวนเป้าหมาย', 'direct_hit'],
       ['อดทนกับลูก', 'house_with_garden'],
-      ['กินปลาแทนเนื้อ', 'sushi'],
+      ['กินปลาแทนเนื้อ', 'grilled_fish'],
       ['ล้างจานหลังกินข้าว', 'sponge'],
       ['ถูบ้าน', 'bucket'],
       ['กวาดบ้าน', 'broom'],
