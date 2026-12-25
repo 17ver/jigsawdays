@@ -216,10 +216,10 @@ function HabitRow({
           >
             <span className="mini-btn-text">
               {isShort
-                ? 'ทำแบบสั้นแล้ว · กดเพื่อยกเลิก'
+                ? 'ทำแบบเบาแล้ว · กดเพื่อยกเลิก'
                 : habit.miniVersion
                   ? `หากไม่ไหว: ${habit.miniVersion}`
-                  : 'ทำแบบสั้น (2 นาที)'}
+                  : 'ทำแบบเบา (2 นาที)'}
             </span>
           </button>
           {week && status === 'not-yet' ? (
