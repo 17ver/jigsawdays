@@ -33,7 +33,16 @@ import { useToday } from '../useToday';
 import { PRO_LOGIN_KEY, usePro, useSignedOut } from '../sync/usePro';
 import { ContactFooter } from '../components/ContactFooter';
 import { cloudEnabled } from '../config';
-import { everPro, hideLoginReminder, hideUntil, loginReminderKind } from '../lib/loginReminder';
+import {
+  dismissCount,
+  everPro,
+  hideLoginReminder,
+  hideUntil,
+  loginReminderKind,
+  markLoginReminderShown,
+  rememberedProUntil,
+  shownEarlierToday,
+} from '../lib/loginReminder';
 
 const STATUS_LABEL: Record<DayStatus, string> = {
   done: 'ทำแล้ว',
@@ -285,9 +294,16 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
     signedIn: !signedOut,
     syncUser: !!syncUser,
     everPro: everPro(),
+    proUntil: rememberedProUntil(),
+    today,
     hideUntil: remindHidden,
     now: Date.now(),
+    dismissed: dismissCount(),
+    shownEarlierToday: shownEarlierToday(today),
   });
+  useEffect(() => {
+    if (loginReminder) markLoginReminderShown(today);
+  }, [loginReminder, today]);
   const openLogin = () => {
     sessionStorage.setItem(PRO_LOGIN_KEY, '1');
     onOpenBackup();
@@ -395,9 +411,17 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       {loginReminder && (
         <div className="login-remind" role="status">
           <div className="login-remind-text">
-            <strong>อย่าลืมเข้าสู่ระบบ</strong>
+            <strong>{loginReminder === 'lapsed' || loginReminder === 'lapsedOld' ? 'Pro หมดอายุแล้ว' : 'อย่าลืมเข้าสู่ระบบ'}</strong>
             <span>
-              {loginReminder === 'dropped' ? (
+              {loginReminder === 'lapsed' ? (
+                <>
+                  ใช้แอปต่อได้ตามปกติ ถ้าต่ออายุแล้วเข้าสู่ระบบ จะดึงนิสัยและบันทึก<span className="nowrap">กลับมา</span>
+                </>
+              ) : loginReminder === 'lapsedOld' ? (
+                <>
+                  ใช้แอปต่อได้ตามปกติ ถ้าต่ออายุแล้วเข้าสู่ระบบ จะซิงก์<span className="nowrap">ข้ามเครื่องได้อีกครั้ง</span>
+                </>
+              ) : loginReminder === 'dropped' ? (
                 <>
                   เครื่องนี้หลุดจากระบบ ข้อมูลในเครื่องยังอยู่ครบ แต่ยังไม่<span className="nowrap">ซิงก์ข้ามเครื่อง</span>
                 </>
@@ -409,14 +433,14 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
             </span>
           </div>
           <button type="button" className="login-remind-btn" onClick={openLogin}>
-            เข้าสู่ระบบ
+            {loginReminder === 'lapsed' || loginReminder === 'lapsedOld' ? 'ต่ออายุ' : 'เข้าสู่ระบบ'}
           </button>
           <button
             type="button"
             className="login-remind-close"
             aria-label="ซ่อนไว้ก่อน"
             onClick={() => {
-              hideLoginReminder();
+              hideLoginReminder(loginReminder);
               setRemindHidden(hideUntil());
             }}
           >

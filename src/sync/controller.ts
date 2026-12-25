@@ -146,8 +146,9 @@ export async function loadProfile() {
   // จำวันหมดอายุไว้ในเครื่อง เฉพาะตอนอ่านจากเซิร์ฟเวอร์ได้จริง (ออฟไลน์ = ใช้ค่าที่จำไว้)
   if (!res.error) rememberProUntil(until);
   const isMember = !!until && until >= today;
-  // จำไว้ว่าเครื่องนี้เคยใช้ Pro → ถ้าหลุดหรือออกจากระบบ หน้าวันนี้เตือนให้เข้าสู่ระบบ (หมอนัท 2026-12-25)
-  if (isMember) rememberEverPro();
+  // จำไว้ว่าเครื่องนี้เคยใช้ Pro พร้อมวันหมดอายุ (หมดแล้วก็จำ) → ถ้าหลุดหรือออกจากระบบ หน้าวันนี้เตือนให้เข้าสู่ระบบ
+  // หรือต่ออายุ (หมอนัท 2026-12-25)
+  if (!res.error && until) rememberEverPro(until.slice(0, 10));
   set({ memberUntil: until, isMember, cloudPurgedAt: data?.cloud_purged_at ?? null });
 }
 
