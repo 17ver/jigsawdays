@@ -26,6 +26,15 @@ describe('ไอคอนนิสัย', () => {
     expect(guessHabitIcon('ดื่มน้ำหลังตื่นนอน')).toBe('droplet');
     expect(guessHabitIcon('รับแดดเช้า 10 นาที')).toBe('sunrise');
     expect(guessHabitIcon('อะไรก็ไม่รู้')).toBe(DEFAULT_HABIT_ICON);
+    expect(guessHabitIcon('ทำอาหารกินเอง')).toBe('fork_and_knife_with_plate');
+    expect(guessHabitIcon('ทักเพื่อนเก่า 1 คน')).toBe('handshake');
+    expect(guessHabitIcon('สร้างคอนเนกชันใหม่')).toBe('busts_in_silhouette');
+    expect(guessHabitIcon('ดูหนังสือก่อนสอบ')).toBe('books');
+    expect(guessHabitIcon('ดูหนังกับครอบครัว')).toBe('clapper_board');
+    expect(guessHabitIcon('เล่นหมากรุก')).toBe('chess_pawn');
+    expect(guessHabitIcon('เล่นเกมไม่เกิน 1 ชั่วโมง')).toBe('video_game');
+    expect(guessHabitIcon('เย็บผ้า 15 นาที')).toBe('sewing_needle');
+    expect(guessHabitIcon('งานไม้ DIY')).toBe('hammer_and_wrench');
   });
 
   it('ชุดนิสัยแนะนำได้ไอคอนที่มีจริงทุกข้อ', () => {
@@ -38,6 +47,7 @@ describe('ไอคอนนิสัย', () => {
     // ไอคอนที่เอาออกไปแล้ว ใช้ไอคอนใกล้เคียงแทน
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'hot_beverage' })).toBe('teacup_without_handle');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'mango' })).toBe('red_apple');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'cooking' })).toBe('fork_and_knife_with_plate');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'prayer_beads' })).toBe('folded_hands');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'people_hugging' })).toBe('hugging_face');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'pencil' })).toBe('writing_hand');
@@ -46,7 +56,6 @@ describe('ไอคอนนิสัย', () => {
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'coconut' })).toBe('beverage_box');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'coin' })).toBe('money_bag');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'lotus' })).toBe('sunflower');
-    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'handshake' })).toBe('heart_hands');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'tennis' })).toBe('badminton');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'night_with_stars' })).toBe('crescent_moon');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'glass_of_milk' })).toBe('cup_with_straw');
