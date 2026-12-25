@@ -43,8 +43,12 @@ describe('ไอคอนนิสัย', () => {
     expect(guessHabitIcon('ขี่ม้า 30 นาที')).toBe('horse');
     expect(guessHabitIcon('ให้อาหารงู')).toBe('snake');
     // ไม่เดาเป็นสัตว์จากคำที่เป็นอาหารหรือคำอื่น
-    expect(guessHabitIcon('กินอกไก่ มื้อเที่ยง')).not.toBe('chicken');
-    expect(guessHabitIcon('ลดเนื้อวัว')).not.toBe('cow');
+    expect(guessHabitIcon('กินอกไก่ มื้อเที่ยง')).toBe('poultry_leg');
+    expect(guessHabitIcon('ลดเนื้อแดง')).toBe('cut_of_meat');
+    expect(guessHabitIcon('กินปลาสัปดาห์ละ 2 ครั้ง')).toBe('sushi');
+    expect(guessHabitIcon('ให้อาหารปลา')).toBe('tropical_fish');
+    expect(guessHabitIcon('กินกุ้งแทนของทอด')).toBe('fried_shrimp');
+    expect(guessHabitIcon('ลดเนื้อวัว')).toBe('cut_of_meat');
     expect(guessHabitIcon('ฝึกม้าโยกไม้')).not.toBe('horse');
     expect(guessHabitIcon('งานไม้ DIY')).toBe('hammer_and_wrench');
   });
@@ -139,7 +143,7 @@ describe('ไอคอนนิสัย', () => {
       ['ดูแลสัตว์เลี้ยง', 'paw_prints'],
       ['ทบทวนเป้าหมาย', 'direct_hit'],
       ['อดทนกับลูก', 'house_with_garden'],
-      ['กินปลาแทนเนื้อ', 'steaming_bowl'],
+      ['กินปลาแทนเนื้อ', 'sushi'],
       ['ล้างจานหลังกินข้าว', 'sponge'],
       ['ถูบ้าน', 'bucket'],
       ['กวาดบ้าน', 'broom'],

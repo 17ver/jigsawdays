@@ -1,6 +1,8 @@
-ไอคอนแฮมสเตอร์ (hamster.svg) และเต่า (turtle.svg) มาจาก Google Noto Emoji
-https://github.com/googlefonts/noto-emoji
-ใช้ตามสัญญาอนุญาต Apache License 2.0 (ไม่ได้แก้รูป)
+ไอคอนแฮมสเตอร์ เต่า ไก่ (ลูกเจี๊ยบ) วัว ม้า ควาย งู และเป็ด
+(hamster.svg turtle.svg chicken.svg cow.svg horse.svg water_buffalo.svg snake.svg duck.svg)
+มาจาก Google Noto Emoji https://github.com/googlefonts/noto-emoji
+ใช้ตามสัญญาอนุญาต Apache License 2.0
+การแก้ไข: duck.svg เปลี่ยนสีจากเป็ดหัวเขียวเป็นเป็ดขาวแบบเป็ดไทย (2026-12-25) ไฟล์อื่นไม่ได้แก้รูป
 
 Copyright 2013 Google LLC
 
