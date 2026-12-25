@@ -33,7 +33,23 @@ describe('ไอคอนนิสัย', () => {
     expect(guessHabitIcon('ดูหนังกับครอบครัว')).toBe('clapper_board');
     expect(guessHabitIcon('เล่นหมากรุก')).toBe('chess_pawn');
     expect(guessHabitIcon('เล่นเกมไม่เกิน 1 ชั่วโมง')).toBe('video_game');
-    expect(guessHabitIcon('เย็บผ้า 15 นาที')).toBe('sewing_needle');
+    expect(guessHabitIcon('เย็บผ้า 15 นาที')).toBe('yarn');
+    expect(guessHabitIcon('ให้อาหารเต่า')).toBe('turtle');
+    expect(guessHabitIcon('เล่นกับแฮมสเตอร์')).toBe('hamster');
+    expect(guessHabitIcon('ให้อาหารไก่ เก็บไข่')).toBe('chicken');
+    expect(guessHabitIcon('ให้อาหารเป็ด')).toBe('duck');
+    expect(guessHabitIcon('อาบน้ำควาย')).toBe('water_buffalo');
+    expect(guessHabitIcon('รีดนมวัว')).toBe('cow');
+    expect(guessHabitIcon('ขี่ม้า 30 นาที')).toBe('horse');
+    expect(guessHabitIcon('ให้อาหารงู')).toBe('snake');
+    // ไม่เดาเป็นสัตว์จากคำที่เป็นอาหารหรือคำอื่น
+    expect(guessHabitIcon('กินอกไก่ มื้อเที่ยง')).toBe('poultry_leg');
+    expect(guessHabitIcon('ลดเนื้อแดง')).toBe('cut_of_meat');
+    expect(guessHabitIcon('กินปลาสัปดาห์ละ 2 ครั้ง')).toBe('sushi');
+    expect(guessHabitIcon('ให้อาหารปลา')).toBe('tropical_fish');
+    expect(guessHabitIcon('กินกุ้งแทนของทอด')).toBe('fried_shrimp');
+    expect(guessHabitIcon('ลดเนื้อวัว')).toBe('cut_of_meat');
+    expect(guessHabitIcon('ฝึกม้าโยกไม้')).not.toBe('horse');
     expect(guessHabitIcon('งานไม้ DIY')).toBe('hammer_and_wrench');
   });
 
@@ -48,6 +64,8 @@ describe('ไอคอนนิสัย', () => {
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'hot_beverage' })).toBe('teacup_without_handle');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'mango' })).toBe('red_apple');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'cooking' })).toBe('fork_and_knife_with_plate');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'sewing_needle' })).toBe('yarn');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'check_mark_button' })).toBe('direct_hit');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'prayer_beads' })).toBe('folded_hands');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'people_hugging' })).toBe('hugging_face');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'pencil' })).toBe('writing_hand');
@@ -125,7 +143,7 @@ describe('ไอคอนนิสัย', () => {
       ['ดูแลสัตว์เลี้ยง', 'paw_prints'],
       ['ทบทวนเป้าหมาย', 'direct_hit'],
       ['อดทนกับลูก', 'house_with_garden'],
-      ['กินปลาแทนเนื้อ', 'steaming_bowl'],
+      ['กินปลาแทนเนื้อ', 'sushi'],
       ['ล้างจานหลังกินข้าว', 'sponge'],
       ['ถูบ้าน', 'bucket'],
       ['กวาดบ้าน', 'broom'],

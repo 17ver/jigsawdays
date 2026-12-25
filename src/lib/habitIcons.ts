@@ -1,5 +1,7 @@
 // ไอคอนนิสัย (หมอนัทขอ 2026-12-24 ให้แอปดูสนุกขึ้น เลือกไอคอนได้ตอนตั้งนิสัย)
 // รูปมาจาก Microsoft Fluent Emoji แบบ Flat (สัญญาอนุญาต MIT ใช้ในแอปเชิงพาณิชย์ได้)
+// ยกเว้นสัตว์เลี้ยงบางตัว (แฮมสเตอร์ เต่า เป็ด ไก่ ควาย วัว ม้า งู) จาก Google Noto Emoji (Apache 2.0) หมอนัทเลือก 2026-12-25
+// เพราะรูปเล็กแล้วดูออกชัดกว่า; เป็ดปรับสีเป็นเป็ดขาวแบบเป็ดไทย — ดู public/licenses/noto-emoji.txt
 // ไฟล์อยู่ที่ src/assets/habit-icons/ — รูปสัตว์มีได้เฉพาะหมวดสัตว์เลี้ยง (หมอนัทขอ 2026-12-24)
 // เก็บแค่ id ไว้ใน habit.icon (ไม่บังคับ); ไม่มี id = เดาจากชื่อนิสัยตอนแสดงผล ไม่เขียนลงฐานข้อมูล
 
@@ -114,6 +116,11 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       { id: 'egg', label: 'ไข่' },
       { id: 'avocado', label: 'อะโวคาโด' },
       { id: 'bread', label: 'ขนมปัง' },
+      // เนื้อสัตว์ 4 แบบ (หมอนัทขอ 2026-12-25)
+      { id: 'poultry_leg', label: 'เนื้อไก่' },
+      { id: 'cut_of_meat', label: 'เนื้อหมู เนื้อวัว' },
+      { id: 'sushi', label: 'ปลา' },
+      { id: 'fried_shrimp', label: 'กุ้ง อาหารทะเล' },
     ],
   },
   {
@@ -172,6 +179,16 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       { id: 'tropical_fish', label: 'ปลา' },
       { id: 'bird', label: 'นก' },
       { id: 'rabbit', label: 'กระต่าย' },
+      // เพิ่มแทนรูปเย็บปักที่ซ้ำ และรูปติ๊กถูก (หมอนัท 2026-12-25)
+      { id: 'hamster', label: 'แฮมสเตอร์' },
+      { id: 'turtle', label: 'เต่า' },
+      // สัตว์ในฟาร์ม (หมอนัทขอ 2026-12-25)
+      { id: 'duck', label: 'เป็ด' },
+      { id: 'chicken', label: 'ไก่' },
+      { id: 'water_buffalo', label: 'ควาย' },
+      { id: 'cow', label: 'วัว' },
+      { id: 'horse', label: 'ม้า' },
+      { id: 'snake', label: 'งู' },
     ],
   },
   {
@@ -181,13 +198,12 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       { id: 'guitar', label: 'กีตาร์' },
       { id: 'artist_palette', label: 'จานสี' },
       { id: 'camera', label: 'กล้องถ่ายรูป' },
-      { id: 'yarn', label: 'ไหมพรม' },
+      { id: 'yarn', label: 'ถักไหมพรม เย็บปัก' },
       { id: 'amphora', label: 'งานปั้น' },
       { id: 'microphone', label: 'ไมโครโฟน' },
       // เพิ่ม 5 อย่าง (หมอนัท 2026-12-25)
       { id: 'video_game', label: 'เล่นเกม' },
       { id: 'chess_pawn', label: 'หมากรุก บอร์ดเกม' },
-      { id: 'sewing_needle', label: 'เย็บปักถักร้อย' },
       { id: 'clapper_board', label: 'ดูหนัง' },
       { id: 'hammer_and_wrench', label: 'งานช่าง DIY' },
     ],
@@ -202,7 +218,6 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       { id: 'spiral_calendar', label: 'ปฏิทิน' },
       { id: 'hourglass_not_done', label: 'นาฬิกาทราย' },
       { id: 'direct_hit', label: 'เป้าหมาย' },
-      { id: 'check_mark_button', label: 'ทำเสร็จแล้ว' },
       { id: 'trophy', label: 'ถ้วยรางวัล' },
       { id: 'rocket', label: 'เป้าหมายใหญ่' },
       { id: 'puzzle_piece', label: 'จิ๊กซอว์' },
@@ -240,6 +255,8 @@ const RETIRED: Record<string, string> = {
   leafy_green: 'green_salad',
   pot_of_food: 'steaming_bowl',
   seedling: 'potted_plant',
+  sewing_needle: 'yarn', // เย็บปักซ้ำกับไหมพรม (หมอนัท 2026-12-25)
+  check_mark_button: 'direct_hit', // ติ๊กถูก → เปลี่ยนเป็นสัตว์เลี้ยง (หมอนัท 2026-12-25)
   cooking: 'fork_and_knife_with_plate', // ทอดไข่ดาว → เปลี่ยนเป็นรูปจับมือ/เครือข่ายคน ในหมวดเงิน เวลา เป้าหมาย (หมอนัท 2026-12-25)
   no_mobile_phones: 'mobile_phone_off',
   star: 'sparkles',
@@ -264,10 +281,24 @@ const GUESS: [RegExp, string][] = [
   // สัตว์เลี้ยงก่อน (พาหมาเดิน = หมา ไม่ใช่เดิน); หมา(?!ย|ก) กันคำว่า เป้าหมาย/หมาก
   [/หมา(?!ย|ก)|สุนัข|\bdogs?\b|puppy/i, 'dog'],
   [/แมว|\bcats?\b|kitten/i, 'cat'],
+  [/แฮมสเตอร์|hamster/i, 'hamster'],
+  [/เต่า|turtle|tortoise/i, 'turtle'],
+  // เป็ด ไก่ ควาย วัว ม้า งู: เดาเฉพาะตอนเลี้ยง/ดูแล (ไม่ใช่อาหาร เช่น อกไก่ เนื้อวัว)
+  [/(เลี้ยง|ให้อาหาร|อาบน้ำ|เล่นกับ|ดูแล)(เจ้า)?\s*เป็ด/, 'duck'],
+  [/(เลี้ยง|ให้อาหาร|อาบน้ำ|เล่นกับ|ดูแล)(เจ้า)?\s*ไก่|เก็บไข่ไก่/, 'chicken'],
+  [/(เลี้ยง|ให้อาหาร|อาบน้ำ|เล่นกับ|ดูแล)(เจ้า)?\s*ควาย/, 'water_buffalo'],
+  [/(เลี้ยง|ให้อาหาร|อาบน้ำ|เล่นกับ|ดูแล)(เจ้า)?\s*วัว|รีดนม/, 'cow'],
+  [/ขี่ม้า|(เลี้ยง|ให้อาหาร|อาบน้ำ|แปรงขน|ดูแล)(เจ้า)?\s*ม้า|horse ?rid/i, 'horse'],
+  [/(เลี้ยง|ให้อาหาร|ดูแล)(เจ้า)?\s*งู/, 'snake'],
   [/เลี้ยงปลา|ตู้ปลา|ให้อาหารปลา|aquarium|fish ?tank/i, 'tropical_fish'],
   [/เลี้ยงนก|ให้อาหารนก|ดูนก|นกแก้ว|\bbirds?\b/i, 'bird'],
   [/กระต่าย|rabbit|bunny/i, 'rabbit'],
   [/สัตว์เลี้ยง|ให้อาหารสัตว์|\bpets?\b/i, 'paw_prints'],
+  // เนื้อสัตว์ (กินดี) มาหลังสัตว์เลี้ยง: เลี้ยงปลา = ปลาตู้, กินปลา = ปลา
+  [/อกไก่|เนื้อไก่|น่องไก่|ไก่ต้ม|ไก่ย่าง|ไก่อบ|โปรตีน|chicken|protein/i, 'poultry_leg'],
+  [/เนื้อแดง|เนื้อวัว|เนื้อหมู|เนื้อสัตว์|หมู|สเต็ก|steak|beef|pork|meat/i, 'cut_of_meat'],
+  [/กุ้ง|อาหารทะเล|ซีฟู้ด|seafood|shrimp/i, 'fried_shrimp'],
+  [/ปลา|ซูชิ|sushi|\bfish\b|salmon/i, 'sushi'],
   // เดินทาง เดินป่า ต้องมาก่อนคำว่า เดิน
   [/เดินป่า|hik(e|ing)/i, 'hiking_boot'],
   [/จัดกระเป๋า|เดินทาง|trip/i, 'luggage'],
@@ -278,7 +309,6 @@ const GUESS: [RegExp, string][] = [
   [/ดูหนัง(?!สือ)|ภาพยนตร์|ซีรีส์|movie|film/i, 'clapper_board'],
   [/หมากรุก|หมากล้อม|บอร์ดเกม|chess|board ?game/i, 'chess_pawn'],
   [/เกม|game/i, 'video_game'],
-  [/เย็บ|ปักผ้า|ปักลาย|sew|embroider/i, 'sewing_needle'],
   [/งานช่าง|งานไม้|ซ่อมของ|diy/i, 'hammer_and_wrench'],
   [/อ่านข่าว|หนังสือพิมพ์|news/i, 'newspaper'],
   [/อ่าน|หนังสือ|read|book/i, 'books'],
@@ -361,7 +391,7 @@ const GUESS: [RegExp, string][] = [
   [/พอดแคสต์|ฟังเพลง|podcast/i, 'headphone'],
   [/เพลง|ดนตรี|เปียโน|music/i, 'musical_note'],
   [/ถ่ายรูป|ถ่ายภาพ|photo/i, 'camera'],
-  [/ถัก|ไหมพรม|knit|crochet/i, 'yarn'],
+  [/ถัก|ไหมพรม|เย็บ|ปักผ้า|ปักลาย|knit|crochet|sew|embroider/i, 'yarn'],
   [/ปั้น|เซรามิก|ceramic|pottery/i, 'amphora'],
   [/ทำสวน|garden/i, 'potted_plant'],
   [/วาด|ระบาย|ศิลปะ|draw|paint/i, 'artist_palette'],
