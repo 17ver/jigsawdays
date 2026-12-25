@@ -33,7 +33,9 @@ describe('ไอคอนนิสัย', () => {
     expect(guessHabitIcon('ดูหนังกับครอบครัว')).toBe('clapper_board');
     expect(guessHabitIcon('เล่นหมากรุก')).toBe('chess_pawn');
     expect(guessHabitIcon('เล่นเกมไม่เกิน 1 ชั่วโมง')).toBe('video_game');
-    expect(guessHabitIcon('เย็บผ้า 15 นาที')).toBe('sewing_needle');
+    expect(guessHabitIcon('เย็บผ้า 15 นาที')).toBe('yarn');
+    expect(guessHabitIcon('ให้อาหารเต่า')).toBe('turtle');
+    expect(guessHabitIcon('เล่นกับแฮมสเตอร์')).toBe('hamster');
     expect(guessHabitIcon('งานไม้ DIY')).toBe('hammer_and_wrench');
   });
 
@@ -48,6 +50,8 @@ describe('ไอคอนนิสัย', () => {
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'hot_beverage' })).toBe('teacup_without_handle');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'mango' })).toBe('red_apple');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'cooking' })).toBe('fork_and_knife_with_plate');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'sewing_needle' })).toBe('yarn');
+    expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'check_mark_button' })).toBe('direct_hit');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'prayer_beads' })).toBe('folded_hands');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'people_hugging' })).toBe('hugging_face');
     expect(habitIconOf({ name: 'อะไรก็ได้', icon: 'pencil' })).toBe('writing_hand');

@@ -172,6 +172,9 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       { id: 'tropical_fish', label: 'ปลา' },
       { id: 'bird', label: 'นก' },
       { id: 'rabbit', label: 'กระต่าย' },
+      // เพิ่มแทนรูปเย็บปักที่ซ้ำ และรูปติ๊กถูก (หมอนัท 2026-12-25)
+      { id: 'hamster', label: 'แฮมสเตอร์' },
+      { id: 'turtle', label: 'เต่า' },
     ],
   },
   {
@@ -181,13 +184,12 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       { id: 'guitar', label: 'กีตาร์' },
       { id: 'artist_palette', label: 'จานสี' },
       { id: 'camera', label: 'กล้องถ่ายรูป' },
-      { id: 'yarn', label: 'ไหมพรม' },
+      { id: 'yarn', label: 'ถักไหมพรม เย็บปัก' },
       { id: 'amphora', label: 'งานปั้น' },
       { id: 'microphone', label: 'ไมโครโฟน' },
       // เพิ่ม 5 อย่าง (หมอนัท 2026-12-25)
       { id: 'video_game', label: 'เล่นเกม' },
       { id: 'chess_pawn', label: 'หมากรุก บอร์ดเกม' },
-      { id: 'sewing_needle', label: 'เย็บปักถักร้อย' },
       { id: 'clapper_board', label: 'ดูหนัง' },
       { id: 'hammer_and_wrench', label: 'งานช่าง DIY' },
     ],
@@ -202,7 +204,6 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       { id: 'spiral_calendar', label: 'ปฏิทิน' },
       { id: 'hourglass_not_done', label: 'นาฬิกาทราย' },
       { id: 'direct_hit', label: 'เป้าหมาย' },
-      { id: 'check_mark_button', label: 'ทำเสร็จแล้ว' },
       { id: 'trophy', label: 'ถ้วยรางวัล' },
       { id: 'rocket', label: 'เป้าหมายใหญ่' },
       { id: 'puzzle_piece', label: 'จิ๊กซอว์' },
@@ -240,6 +241,8 @@ const RETIRED: Record<string, string> = {
   leafy_green: 'green_salad',
   pot_of_food: 'steaming_bowl',
   seedling: 'potted_plant',
+  sewing_needle: 'yarn', // เย็บปักซ้ำกับไหมพรม (หมอนัท 2026-12-25)
+  check_mark_button: 'direct_hit', // ติ๊กถูก → เปลี่ยนเป็นสัตว์เลี้ยง (หมอนัท 2026-12-25)
   cooking: 'fork_and_knife_with_plate', // ทอดไข่ดาว → เปลี่ยนเป็นรูปจับมือ/เครือข่ายคน ในหมวดเงิน เวลา เป้าหมาย (หมอนัท 2026-12-25)
   no_mobile_phones: 'mobile_phone_off',
   star: 'sparkles',
@@ -264,6 +267,8 @@ const GUESS: [RegExp, string][] = [
   // สัตว์เลี้ยงก่อน (พาหมาเดิน = หมา ไม่ใช่เดิน); หมา(?!ย|ก) กันคำว่า เป้าหมาย/หมาก
   [/หมา(?!ย|ก)|สุนัข|\bdogs?\b|puppy/i, 'dog'],
   [/แมว|\bcats?\b|kitten/i, 'cat'],
+  [/แฮมสเตอร์|hamster/i, 'hamster'],
+  [/เต่า|turtle|tortoise/i, 'turtle'],
   [/เลี้ยงปลา|ตู้ปลา|ให้อาหารปลา|aquarium|fish ?tank/i, 'tropical_fish'],
   [/เลี้ยงนก|ให้อาหารนก|ดูนก|นกแก้ว|\bbirds?\b/i, 'bird'],
   [/กระต่าย|rabbit|bunny/i, 'rabbit'],
@@ -278,7 +283,6 @@ const GUESS: [RegExp, string][] = [
   [/ดูหนัง(?!สือ)|ภาพยนตร์|ซีรีส์|movie|film/i, 'clapper_board'],
   [/หมากรุก|หมากล้อม|บอร์ดเกม|chess|board ?game/i, 'chess_pawn'],
   [/เกม|game/i, 'video_game'],
-  [/เย็บ|ปักผ้า|ปักลาย|sew|embroider/i, 'sewing_needle'],
   [/งานช่าง|งานไม้|ซ่อมของ|diy/i, 'hammer_and_wrench'],
   [/อ่านข่าว|หนังสือพิมพ์|news/i, 'newspaper'],
   [/อ่าน|หนังสือ|read|book/i, 'books'],
@@ -361,7 +365,7 @@ const GUESS: [RegExp, string][] = [
   [/พอดแคสต์|ฟังเพลง|podcast/i, 'headphone'],
   [/เพลง|ดนตรี|เปียโน|music/i, 'musical_note'],
   [/ถ่ายรูป|ถ่ายภาพ|photo/i, 'camera'],
-  [/ถัก|ไหมพรม|knit|crochet/i, 'yarn'],
+  [/ถัก|ไหมพรม|เย็บ|ปักผ้า|ปักลาย|knit|crochet|sew|embroider/i, 'yarn'],
   [/ปั้น|เซรามิก|ceramic|pottery/i, 'amphora'],
   [/ทำสวน|garden/i, 'potted_plant'],
   [/วาด|ระบาย|ศิลปะ|draw|paint/i, 'artist_palette'],
