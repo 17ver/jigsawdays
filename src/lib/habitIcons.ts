@@ -121,7 +121,7 @@ export const HABIT_ICON_GROUPS: HabitIconGroup[] = [
       { id: 'cut_of_meat', label: 'เนื้อหมู เนื้อวัว' },
       { id: 'grilled_fish', label: 'ปลาย่าง' },
       { id: 'fried_shrimp', label: 'กุ้ง อาหารทะเล' },
-      { id: 'thai_curry_rice', label: 'ข้าวราดแกง' }, // วาดเอง แบบไทย (หมอนัท 2026-12-25)
+      { id: 'thai_curry_rice', label: 'ข้าวราดแกง' }, // วาดเอง ข้าวราดแกงแดงแบบไทย (หมอนัทเลือก 2026-12-25)
     ],
   },
   {
