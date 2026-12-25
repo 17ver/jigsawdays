@@ -109,7 +109,7 @@ export function ReviewPage() {
           <section className="review-encouragement" aria-labelledby="review-encouragement-heading">
             <h2 id="review-encouragement-heading">ค่อย ๆ ต่อทีละชิ้นก็พอ</h2>
             <p>{review.score.pieces > 0
-              ? 'วันที่พลาดไม่ได้ลบชิ้นที่ต่อมาแล้ว ครั้งต่อไปเริ่มจากแบบสั้น ๆ ได้'
+              ? 'วันที่พลาดไม่ได้ลบชิ้นที่ต่อมาแล้ว ครั้งต่อไปเริ่มจากแบบเบา ๆ ได้'
               : 'เริ่มใหม่ได้เสมอ แค่ก้าวเล็ก ๆ ก็นับแล้ว'}</p>
           </section>
 

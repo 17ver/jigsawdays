@@ -79,19 +79,19 @@ function Banner({
   } else if (atRisk.length > 0) {
     const h = atRisk[0];
     title = 'พลาดไปวันเดียว ไม่เป็นไร';
-    body = `แค่อย่าพลาดซ้ำสองวัน ลอง “${h.name}” แบบสั้น ๆ${mini(h)}`;
+    body = `แค่อย่าพลาดซ้ำสองวัน ลอง “${h.name}” แบบเบา ๆ${mini(h)}`;
   } else if (weeklyNeed.length > 0) {
     const h = weeklyNeed[0];
     const p = weekProgress(h, index, ws, today);
     title = `อีก ${p.target - p.done} ครั้งจะได้ชิ้นทอง`;
-    body = `“${h.name}” วันนี้ทำแบบสั้น ๆ ก็นับนะ${mini(h)}`;
+    body = `“${h.name}” วันนี้ทำแบบเบา ๆ ก็นับนะ${mini(h)}`;
   } else if (puzzle.total > 0 && puzzle.done === puzzle.total) {
     title = 'ภาพใหญ่วันนี้ครบแล้ว';
     body = 'ทุกชิ้นต่อกันสมบูรณ์ พรุ่งนี้มาต่อภาพใหม่กัน';
   } else if (puzzle.done === 0) {
     const h = daily[0] ?? active[0];
     title = 'เริ่มเล็ก ๆ ก็พอ';
-    body = h ? `ลองแบบสั้น ๆ ก่อน${mini(h) || ` เช่น “${h.name}” แค่ 2 นาที`}` : 'เพิ่มนิสัยแรกของคุณที่แท็บ “นิสัย”';
+    body = h ? `ลองแบบเบา ๆ ก่อน${mini(h) || ` เช่น “${h.name}” แค่ 2 นาที`}` : 'เพิ่มนิสัยแรกของคุณที่แท็บ “นิสัย”';
   } else {
     title = 'กำลังไปได้ดี';
     body = `อีก ${puzzle.total - puzzle.done} ชิ้นจะครบภาพวันนี้`;
