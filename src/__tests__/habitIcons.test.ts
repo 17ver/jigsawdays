@@ -36,6 +36,16 @@ describe('ไอคอนนิสัย', () => {
     expect(guessHabitIcon('เย็บผ้า 15 นาที')).toBe('yarn');
     expect(guessHabitIcon('ให้อาหารเต่า')).toBe('turtle');
     expect(guessHabitIcon('เล่นกับแฮมสเตอร์')).toBe('hamster');
+    expect(guessHabitIcon('ให้อาหารไก่ เก็บไข่')).toBe('chicken');
+    expect(guessHabitIcon('ให้อาหารเป็ด')).toBe('duck');
+    expect(guessHabitIcon('อาบน้ำควาย')).toBe('water_buffalo');
+    expect(guessHabitIcon('รีดนมวัว')).toBe('cow');
+    expect(guessHabitIcon('ขี่ม้า 30 นาที')).toBe('horse');
+    expect(guessHabitIcon('ให้อาหารงู')).toBe('snake');
+    // ไม่เดาเป็นสัตว์จากคำที่เป็นอาหารหรือคำอื่น
+    expect(guessHabitIcon('กินอกไก่ มื้อเที่ยง')).not.toBe('chicken');
+    expect(guessHabitIcon('ลดเนื้อวัว')).not.toBe('cow');
+    expect(guessHabitIcon('ฝึกม้าโยกไม้')).not.toBe('horse');
     expect(guessHabitIcon('งานไม้ DIY')).toBe('hammer_and_wrench');
   });
 
