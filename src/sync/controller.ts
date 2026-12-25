@@ -7,6 +7,7 @@ import { wipeLocalData } from '../db/backup';
 import { habitLimits, type HabitLimits } from '../lib/rules';
 import type { Habit } from '../lib/types';
 import { ensureLatestApp } from '../lib/appUpdate';
+import { rememberEverPro } from '../lib/loginReminder';
 import {
   attachAccount,
   cloudDeletedElsewhere,
@@ -144,7 +145,10 @@ export async function loadProfile() {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
   // จำวันหมดอายุไว้ในเครื่อง เฉพาะตอนอ่านจากเซิร์ฟเวอร์ได้จริง (ออฟไลน์ = ใช้ค่าที่จำไว้)
   if (!res.error) rememberProUntil(until);
-  set({ memberUntil: until, isMember: !!until && until >= today, cloudPurgedAt: data?.cloud_purged_at ?? null });
+  const isMember = !!until && until >= today;
+  // จำไว้ว่าเครื่องนี้เคยใช้ Pro → ถ้าหลุดหรือออกจากระบบ หน้าวันนี้เตือนให้เข้าสู่ระบบ (หมอนัท 2026-12-25)
+  if (isMember) rememberEverPro();
+  set({ memberUntil: until, isMember, cloudPurgedAt: data?.cloud_purged_at ?? null });
 }
 
 let syncing: Promise<void> | null = null;

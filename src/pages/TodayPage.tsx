@@ -32,6 +32,8 @@ import type { ISODate } from '../lib/dates';
 import { useToday } from '../useToday';
 import { PRO_LOGIN_KEY, usePro, useSignedOut } from '../sync/usePro';
 import { ContactFooter } from '../components/ContactFooter';
+import { cloudEnabled } from '../config';
+import { everPro, hideLoginReminder, hideUntil, loginReminderKind } from '../lib/loginReminder';
 
 const STATUS_LABEL: Record<DayStatus, string> = {
   done: 'ทำแล้ว',
@@ -275,6 +277,21 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const logs = useLiveQuery(() => db.logs.toArray(), []);
   const identity = useLiveQuery(() => db.meta.get(META.identity), []);
   const lastBackup = useLiveQuery(() => db.meta.get(META.lastBackupAt), []);
+  const syncUser = useLiveQuery(async () => !!(await db.meta.get(META.syncUser)), []);
+  const [remindHidden, setRemindHidden] = useState(() => hideUntil());
+  const loginReminder = loginReminderKind({
+    cloud: cloudEnabled(),
+    ready: signedOut,
+    signedIn: !signedOut,
+    syncUser: !!syncUser,
+    everPro: everPro(),
+    hideUntil: remindHidden,
+    now: Date.now(),
+  });
+  const openLogin = () => {
+    sessionStorage.setItem(PRO_LOGIN_KEY, '1');
+    onOpenBackup();
+  };
 
   if (!habits || !logs) return null;
 
@@ -375,14 +392,43 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
           <span>Sync &amp; Share</span>
         </button>
       </div>
-      {signedOut && (
+      {loginReminder && (
+        <div className="login-remind" role="status">
+          <div className="login-remind-text">
+            <strong>อย่าลืมเข้าสู่ระบบ</strong>
+            <span>
+              {loginReminder === 'dropped' ? (
+                <>
+                  เครื่องนี้หลุดจากระบบ ข้อมูลในเครื่องยังอยู่ครบ แต่ยังไม่<span className="nowrap">ซิงก์ข้ามเครื่อง</span>
+                </>
+              ) : (
+                <>
+                  เคยใช้ Pro ในเครื่องนี้ เข้าสู่ระบบด้วย LINE เพื่อดึงนิสัยและบันทึก<span className="nowrap">กลับมา</span>
+                </>
+              )}
+            </span>
+          </div>
+          <button type="button" className="login-remind-btn" onClick={openLogin}>
+            เข้าสู่ระบบ
+          </button>
+          <button
+            type="button"
+            className="login-remind-close"
+            aria-label="ซ่อนไว้ก่อน"
+            onClick={() => {
+              hideLoginReminder();
+              setRemindHidden(hideUntil());
+            }}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+      )}
+      {signedOut && !loginReminder && (
         <button
           type="button"
           className="pro-login-link"
-          onClick={() => {
-            sessionStorage.setItem(PRO_LOGIN_KEY, '1');
-            onOpenBackup();
-          }}
+          onClick={openLogin}
         >
           <span className="pro-login-text">เข้าสู่ระบบ</span>
           <span className="pro-login-note">สำหรับสมาชิก Pro</span>

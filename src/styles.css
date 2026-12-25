@@ -3689,3 +3689,71 @@ body:has(.past-mode) {
     padding: 0 12px;
   }
 }
+
+/* เตือนคนที่เคยใช้ Pro ในเครื่องนี้ให้เข้าสู่ระบบ (หมอนัทขอ 2026-12-25) ปิดได้ ซ่อน 3 วัน */
+.login-remind {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 14px;
+  padding: 10px 6px 10px 14px;
+  border-radius: 14px;
+  background: #fff;
+  border: 2px solid var(--teal);
+}
+.login-remind-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.login-remind-text strong {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--olive-dark);
+  line-height: 1.3;
+}
+.login-remind-text > span {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #4a4a3a;
+}
+.login-remind button {
+  flex: none;
+  min-height: 44px;
+  border: none;
+  font-family: var(--font-head);
+  font-weight: 700;
+  cursor: pointer;
+}
+.login-remind-btn {
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--olive-dark);
+  color: #fff;
+  font-size: 15px;
+}
+.login-remind-close {
+  min-width: 36px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: transparent;
+  color: #5c5c4a;
+  font-size: 22px;
+  line-height: 1;
+}
+@media (max-width: 360px) {
+  .login-remind {
+    gap: 8px;
+    padding-left: 10px;
+  }
+  .login-remind-btn {
+    padding: 0 10px;
+  }
+}
+
+.login-remind .nowrap {
+  white-space: nowrap;
+}
