@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { interpretSlipOk, pendingMinutes, slipTime } from './logic.ts';
 
-const rules = { plans: [{ amount: 250, days: 365 }], maxAgeDays: 3, now: new Date('2026-12-15T10:00:00Z') };
-const good = { transRef: '0123ABC', transDate: '20261215', transTime: '15:30:00', amount: 250 };
+const rules = { plans: [{ amount: 299, days: 365 }], maxAgeDays: 3, now: new Date('2026-12-15T10:00:00Z') };
+const good = { transRef: '0123ABC', transDate: '20261215', transTime: '15:30:00', amount: 299 };
 
 describe('slipTime', () => {
   it('อ่าน transDate + transTime เป็นเวลาไทย', () => {
@@ -21,15 +21,15 @@ describe('interpretSlipOk', () => {
     expect(interpretSlipOk({ success: true, data: good }, rules)).toEqual({
       kind: 'ok',
       transRef: '0123ABC',
-      amount: 250,
+      amount: 299,
       days: 365,
       transAt: '2026-12-15T08:30:00.000Z',
       duplicate: false,
     });
   });
-  it('ยอดไม่ใช่ 250 พอดี = ไม่ผ่าน แม้ SlipOK ตอบสำเร็จ', () => {
+  it('ยอดไม่ใช่ 299 พอดี = ไม่ผ่าน แม้ SlipOK ตอบสำเร็จ', () => {
     expect(interpretSlipOk({ success: true, data: { ...good, amount: 300 } }, rules)).toMatchObject({ reason: 'amount' });
-    expect(interpretSlipOk({ success: true, data: { ...good, amount: '250.00' } }, rules)).toMatchObject({ kind: 'ok' });
+    expect(interpretSlipOk({ success: true, data: { ...good, amount: '299.00' } }, rules)).toMatchObject({ kind: 'ok' });
   });
   it('แผนทดลองหลังบ้าน 30 บาท = 30 วัน (เมื่อเปิดไว้)', () => {
     const withTest = { ...rules, plans: [...rules.plans, { amount: 30, days: 30 }] };
@@ -42,7 +42,7 @@ describe('interpretSlipOk', () => {
     });
   });
   it('ไม่มีเลขอ้างอิง = ไม่ใช่สลิป', () => {
-    expect(interpretSlipOk({ success: true, data: { amount: 250 } }, rules)).toMatchObject({ reason: 'not_slip' });
+    expect(interpretSlipOk({ success: true, data: { amount: 299 } }, rules)).toMatchObject({ reason: 'not_slip' });
   });
   it('1012 สลิปซ้ำ: ส่งต่อให้ฐานข้อมูลตัดสิน (คนเดิมกดซ้ำได้)', () => {
     expect(interpretSlipOk({ success: false, code: 1012, data: good }, rules)).toMatchObject({
