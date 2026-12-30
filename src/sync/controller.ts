@@ -1,6 +1,6 @@
 // ตัวควบคุมบัญชี + ซิงก์ ที่หน้าจอใช้ (สถานะเป็น store เดียว)
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
-import { cloudEnabled, LINE_PROVIDER, SUPABASE_ANON_KEY, SUPABASE_URL } from '../config';
+import { cloudEnabled, IS_STAGING, IS_PRODUCTION, LINE_PROVIDER, SUPABASE_ANON_KEY, SUPABASE_URL } from '../config';
 import { db, META, onLocalChange } from '../db/db';
 import { forgetProUntil, rememberProUntil } from './usePro';
 import { wipeLocalData } from '../db/backup';
@@ -73,6 +73,7 @@ export const accountStore = {
 
 let client: SupabaseClient | null = null;
 function sb(): SupabaseClient {
+  if (!cloudEnabled()) throw new Error('Cloud connection disabled for this environment');
   if (!client) {
     client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true, autoRefreshToken: true },
@@ -298,6 +299,7 @@ export async function initAccount() {
 
 /** เข้าร่วมด้วย LINE (จดการยินยอมไว้ก่อน แล้วไปหน้า LINE) */
 export async function signInWithLine() {
+  if (!IS_PRODUCTION) throw new Error('LINE login is available only in production');
   localStorage.setItem(CONSENT_KEY, new Date().toISOString());
   const redirectTo = window.location.origin + window.location.pathname;
   const { error } = await sb().auth.signInWithOAuth({ provider: LINE_PROVIDER as never, options: { redirectTo } });
@@ -305,6 +307,13 @@ export async function signInWithLine() {
     localStorage.removeItem(CONSENT_KEY);
     throw error;
   }
+}
+
+/** Staging uses pre-created test accounts only. Do not reuse production credentials. */
+export async function signInStaging(email: string, password: string) {
+  if (!IS_STAGING) throw new Error('Staging login is disabled on this host');
+  const { error } = await sb().auth.signInWithPassword({ email: email.trim(), password });
+  if (error) throw error;
 }
 
 /** รหัสที่กรอกไว้ก่อนเข้าสู่ระบบ LINE: กลับมาจาก LINE แล้วแอปใช้รหัสให้อัตโนมัติ */
@@ -367,6 +376,7 @@ export async function mySlipStatus(): Promise<SlipStatus | null> {
 export async function verifySlip(
   file: Blob,
 ): Promise<{ ok: true; until: string } | { ok: false; reason: SlipReason; detail?: string; minutes?: number }> {
+  if (!IS_PRODUCTION) return { ok: false, reason: 'config' };
   const form = new FormData();
   form.append('slip', file, 'slip.jpg');
   const { data, error } = await sb().functions.invoke('verify-slip', { body: form });

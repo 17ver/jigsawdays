@@ -93,3 +93,8 @@
 - ถามก่อนถ้าจะเพิ่ม dependency ใหญ่ เปลี่ยน stack หรือแก้กฎการนับ
 - ห้ามลบ/ย้ายไฟล์ที่ไม่ได้สร้างเอง; ห้ามอ่านหรือ commit ไฟล์ .env/คีย์ลับ
 - ท้ายงานแต่ละรอบสรุปสั้น ๆ ว่าเปลี่ยนอะไร รันอย่างไร
+
+
+## Staging isolation (2026-12-30)
+- See `docs/staging.md`. Use the `staging` branch and `npm run build:staging` for the dedicated staging Pages project. Production is `main` and `jigsawdays.com` only.
+- Do not copy production data, auth credentials, payment secrets, slips, or backup files to staging. Staging has its own Supabase project and uses fake test accounts. Do not move a change to production without explicit approval and testing.
