@@ -7,22 +7,20 @@
 
 ## เปิดใช้งานออนไลน์
 
-https://jigsawdays.com (ระหว่างรอโดเมน: https://17ver.github.io/jigsawdays/)
+https://jigsawdays.com
 
-deploy อัตโนมัติด้วย GitHub Actions ทุกครั้งที่ merge เข้า `main` (ไฟล์ `.github/workflows/deploy.yml`)
-ครั้งแรกต้องตั้ง Settings → Pages → Source เป็น **GitHub Actions**
+Hosting: Cloudflare Pages (ย้าย 2026-12-30) เชื่อม GitHub repo นี้โดยตรง ทุกครั้งที่ push/merge เข้า `main` Cloudflare จะรัน `npm test && npm run build` แล้วเผยแพร่ `dist/` หากสำเร็จ (Node.js 22)
 
-### ผูกโดเมน jigsawdays.com (จดที่ Cloudflare)
+- เว็บไซต์ทดสอบ deployment: https://jigsawdays.pages.dev (ข้อมูลในเครื่องแยกจากเว็บจริง)
+- โดเมนหลัก: `jigsawdays.com` และ `www.jigsawdays.com` → Cloudflare Pages; www redirect ไปโดเมนหลัก
+- GitHub Actions `.github/workflows/deploy.yml` ใช้ตรวจ CI เท่านั้น; workflow สำรองฐานข้อมูลเดิมยังคงอยู่
+- ดูรายละเอียดและวิธีย้อนกลับที่ [docs/hosting-migration.md](docs/hosting-migration.md)
 
-1. Cloudflare → DNS → Records: เพิ่ม A record ของ `@` 4 ตัว → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` และ CNAME ของ `www` → `17ver.github.io` ทุกตัวตั้ง Proxy status เป็น **DNS only** (เมฆสีเทา)
-2. GitHub → Settings → Pages → Custom domain ใส่ `jigsawdays.com` กด Save รอให้ตรวจ DNS ผ่าน แล้วติ๊ก **Enforce HTTPS**
-3. ไม่ต้องแก้โค้ด และไม่ต้องมีไฟล์ CNAME (deploy ด้วย Actions; build ใช้ path แบบ relative)
-
-หมายเหตุ: ข้อมูลในเครื่องผูกกับโดเมน คนที่เคยใช้ผ่านลิงก์ github.io ต้องสำรองไฟล์แล้วกู้คืนที่โดเมนใหม่
+หมายเหตุ: ข้อมูลในเครื่องผูกกับ origin; ให้ใช้งานผ่าน https://jigsawdays.com เสมอ ไม่ต้องย้ายข้อมูลเพียงเพราะเปลี่ยน Hosting
 
 ## รันในเครื่อง
 
-ต้องมี Node.js 20 ขึ้นไป
+แนะนำ Node.js 22 (เหมือนระบบ Build)
 
 ```bash
 npm install
@@ -41,5 +39,5 @@ npm run dev -- --host
 จากนั้นเปิด Safari บน iPhone ไปที่ URL `Network:` ที่ขึ้นใน terminal เช่น `http://192.168.1.20:5173`
 
 ข้อจำกัดตอนลองผ่าน http บน LAN: Service Worker (ใช้ offline/ติดตั้งแบบแอป) และการแชร์ไฟล์ทำงานเฉพาะบน HTTPS
-ตอนลองแบบนี้ปุ่มแชร์จะดาวน์โหลดไฟล์แทน ฟีเจอร์ครบจะใช้ได้เมื่อ deploy บน HTTPS (GitHub Pages / Vercel / Netlify)
+ตอนลองแบบนี้ปุ่มแชร์จะดาวน์โหลดไฟล์แทน ฟีเจอร์ครบจะใช้ได้เมื่อ deploy บน HTTPS (Cloudflare Pages)
 แล้วกด "แชร์ → เพิ่มไปยังหน้าจอโฮม" ใน Safari
