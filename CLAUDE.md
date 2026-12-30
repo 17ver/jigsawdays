@@ -98,3 +98,5 @@
 ## Staging isolation (2026-12-30)
 - See `docs/staging.md`. Use the `staging` branch and `npm run build:staging` for the dedicated staging Pages project. Production is `main` and `jigsawdays.com` only.
 - Do not copy production data, auth credentials, payment secrets, slips, or backup files to staging. Staging has its own Supabase project and uses fake test accounts. Do not move a change to production without explicit approval and testing.
+
+- Staging setup and targeted acceptance checks passed on 2026-12-30. Use https://staging.jigsawdays.com; Cloudflare project `jigsawdays-staging` deploys only the staging branch automatically. See `docs/staging.md` for evidence, limitations and pending hardening. Do not store the test password in Git. Physical phone/PWA and full security audit remain separate work.
