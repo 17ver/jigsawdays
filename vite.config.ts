@@ -63,6 +63,15 @@ export default defineConfig({
         // หน้า "มีอะไรใหม่ในแอป" โหลดเฉพาะตอนเปิดจาก FAQ ไม่ดาวน์โหลดล่วงหน้า (หมอนัท 2026-12-24: จะได้ไม่หนัก)
         // logo-horizontal.png ใช้แค่ใน README ของ repo แอปไม่ได้ใช้แล้ว (หัวแอปใช้ logo-icon + logo-wordmark) จึงไม่ต้องโหลดเก็บไว้
         globIgnores: ['**/changelog.html', '**/logo-horizontal.png'],
+        // Cloudflare Pages ส่ง /index.html ต่อไป / และเบราว์เซอร์ไม่รับหน้าเว็บที่ service worker ได้มาจากการส่งต่อ (ERR_FAILED)
+        // จึงเก็บและเปิดหน้าแอปด้วยที่อยู่ ./ ตรง ๆ (หมอนัทเจอ 2026-12-31: โหลดแอปรุ่นล่าสุดตอนเปิดไว้หลายแท็บ แล้วรีเฟรชไม่ได้)
+        navigateFallback: './',
+        manifestTransforms: [
+          (entries) => ({
+            manifest: entries.map((e) => (e.url === 'index.html' ? { ...e, url: './' } : e)),
+            warnings: [],
+          }),
+        ],
         // หน้าที่ไม่ได้ precache ต้องไม่ให้ service worker ส่งหน้าแอป (index.html) แทน — ไม่งั้นกดลิงก์แล้วเด้งเข้าหน้าแรก (หมอนัทเจอ 2026-12-24)
         // Cloudflare Pages ส่ง /changelog.html ต่อไป /changelog จึงต้องกันทั้งสองแบบ
         navigateFallbackDenylist: [/\/changelog(?:\.html)?(?:\?|$)/],

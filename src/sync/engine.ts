@@ -35,8 +35,10 @@ export interface Remote {
   hasAnyData(): Promise<boolean>;
   /** ลบข้อมูลทั้งหมดของผู้ใช้บนคลาวด์ */
   deleteAll(): Promise<void>;
-  /** จำนวนแถวทั้งหมดของผู้ใช้บนคลาวด์ (รวมแถวที่ทำเครื่องหมายลบแล้ว) */
-  countAll(): Promise<number>;
+  /** updated_at ใหม่สุดของผู้ใช้บนคลาวด์ (รวมแถวที่ทำเครื่องหมายลบแล้ว) null = ไม่มีแถวเลย */
+  newest(): Promise<string | null>;
+  /** เวลาที่เจ้าของกดลบข้อมูลทั้งหมดครั้งล่าสุด (เก็บในบัญชี) null = ไม่เคย */
+  deletedMark(): Promise<string | null>;
 }
 
 const BATCH = 200;
@@ -125,13 +127,53 @@ export async function pull(remote: Remote, database: JigsawDB = defaultDb) {
 }
 
 /**
- * เครื่องนี้เคยดึงข้อมูลจากคลาวด์แล้ว (มี syncCursor) แต่ตอนนี้คลาวด์ว่างเปล่า
- * = ผู้ใช้กด "ลบข้อมูลของฉันทั้งหมด" จากอีกเครื่อง (การซิงก์ปกติไม่ลบแถว ใช้แค่ deleted = true;
- * กรณีระบบลบเพราะ Pro หมดอายุ ตรวจด้วย cloud_purged_at แยกต่างหากก่อนถึงตรงนี้)
+ * ตรวจว่าคลาวด์ยังตามทันเครื่องนี้ไหม (ใหม่สุดบนคลาวด์ต้องไม่เก่ากว่า syncCursor เพราะการซิงก์ปกติไม่ลบแถว)
+ * - deleted: เจ้าของกด "ลบข้อมูลของฉันทั้งหมด" จากอีกเครื่อง (มีเครื่องหมายในบัญชีที่เครื่องนี้ยังไม่เคยเห็น) → ล้างเครื่องนี้ด้วย
+ * - behind: คลาวด์ว่างหรือย้อนกลับไปโดยเจ้าของไม่ได้ลบ (ฐานข้อมูลเสีย/กู้จากไฟล์สำรอง) → ห้ามล้าง ให้ส่งข้อมูลขึ้นใหม่
+ * force = มีสัญญาณอื่นว่าคลาวด์ขาดข้อมูล (cloud_purged_at ใหม่) แม้มีแถวใหม่จากเครื่องอื่นแล้ว
  */
-export async function cloudDeletedElsewhere(remote: Remote, database: JigsawDB = defaultDb) {
-  if (!(await database.meta.get(META.syncCursor))?.value) return false;
-  return (await remote.countAll()) === 0;
+export async function checkCloud(
+  remote: Remote,
+  database: JigsawDB = defaultDb,
+  force = false,
+): Promise<'ok' | 'deleted' | 'behind'> {
+  if (!force) {
+    const cursor = (await database.meta.get(META.syncCursor))?.value as string | undefined;
+    if (!cursor) return 'ok';
+    const newest = await remote.newest();
+    if (newest !== null && newest >= cursor) return 'ok';
+  }
+  const mark = await remote.deletedMark();
+  const seen = (await database.meta.get(META.cloudDeleteSeen))?.value ?? null;
+  return mark !== null && mark !== seen ? 'deleted' : 'behind';
+}
+
+/**
+ * ส่งข้อมูลในเครื่องขึ้นคลาวด์ใหม่ทั้งหมด แล้วดึงของบนคลาวด์ลงมาทั้งหมด
+ * ใช้เวลาที่ซิงก์ล่าสุดเป็น client_ts ไม่ใช่ตอนนี้: ชนะแถวเก่าจากไฟล์สำรอง แต่ไม่ทับของที่อีกเครื่องแก้หลังจากนั้น
+ * รายการที่ค้างใน outbox (แก้แล้วยังไม่ได้ส่ง) ใช้เวลาเดิมของมัน
+ */
+export async function resendAll(remote: Remote, database: JigsawDB = defaultDb) {
+  await database.transaction(
+    'rw',
+    [database.habits, database.logs, database.diaries, database.weeklyReflections, database.meta, database.outbox],
+    async () => {
+      const cursor = (await database.meta.get(META.syncCursor))?.value;
+      const ts = (typeof cursor === 'string' && Date.parse(cursor)) || 1;
+      const add = async (tbl: SyncTable, key: string) => {
+        if (!(await database.outbox.get([tbl, key]))) await database.outbox.put({ tbl, key, op: 'put', ts });
+      };
+      for (const k of await database.habits.toCollection().primaryKeys()) await add('habits', k);
+      for (const l of await database.logs.toArray()) await add('logs', logKey(l.habitId, l.date));
+      for (const k of await database.diaries.toCollection().primaryKeys()) await add('diaries', k);
+      for (const k of await database.weeklyReflections.toCollection().primaryKeys()) await add('weeklyReflections', k);
+      if (await database.meta.get(META.identity)) await add('meta', META.identity);
+    },
+  );
+  await push(remote, database);
+  // ส่งครบแล้วค่อยลืม cursor: ถ้าหลุดกลางทาง รอบหน้ายังรู้ว่าต้องส่งต่อด้วยเวลาเดิม
+  await database.meta.delete(META.syncCursor);
+  await pull(remote, database);
 }
 
 export async function syncOnce(remote: Remote, database: JigsawDB = defaultDb) {
@@ -252,6 +294,8 @@ export async function attachAccount(
     return true;
   }
 
+  // จำว่ารู้เรื่องการลบครั้งก่อนแล้ว: ผูกใหม่หลังลบ = เริ่มใหม่ ไม่ใช่เครื่องที่ต้องล้าง
+  const mark = await remote.deletedMark();
   const remoteHasData = await remote.hasAnyData();
   const untouched = await isUntouched(database);
   let useCloud = remoteHasData && untouched;
@@ -277,6 +321,7 @@ export async function attachAccount(
         if (await database.meta.get(META.identity)) await track(database, 'meta', META.identity, 'put');
       }
       await database.meta.put({ key: META.syncUser, value: userId });
+      await database.meta.put({ key: META.cloudDeleteSeen, value: mark });
     },
   );
   await syncOnce(remote, database);

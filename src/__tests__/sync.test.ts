@@ -2,19 +2,20 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { deleteHabit, JigsawDB, moveHabit, pressHabit, saveDiary, saveHabit, seedIfNeeded, setIdentity } from '../db/db';
 import { restoreBackup, readAllData } from '../db/backup';
-import { attachAccount, cloudDeletedElsewhere, detachAccount, syncOnce, type Remote, type RemoteRow } from '../sync/engine';
+import { attachAccount, checkCloud, detachAccount, resendAll, syncOnce, type Remote, type RemoteRow } from '../sync/engine';
 import { buildBackup, parseBackup } from '../lib/backup';
 
 /** คลาวด์จำลอง: เหมือน Supabase + trigger LWW */
 class FakeRemote implements Remote {
   rows = new Map<string, Required<RemoteRow>>();
+  mark: string | null = null;
   private clock = 0;
   async push(rows: RemoteRow[]) {
     for (const r of rows) {
       const id = `${r.tbl}|${r.key}`;
       const old = this.rows.get(id);
       if (old && r.client_ts < old.client_ts) continue;
-      this.rows.set(id, { ...r, updated_at: String(++this.clock).padStart(10, '0') });
+      this.rows.set(id, { ...r, updated_at: new Date((this.clock = Math.max(this.clock + 1, Date.now()))).toISOString() });
     }
   }
   async pull(since: string | null) {
@@ -28,8 +29,11 @@ class FakeRemote implements Remote {
   async deleteAll() {
     this.rows.clear();
   }
-  async countAll() {
-    return this.rows.size;
+  async newest() {
+    return [...this.rows.values()].map((r) => r.updated_at).sort().at(-1) ?? null;
+  }
+  async deletedMark() {
+    return this.mark;
   }
 }
 
@@ -281,19 +285,95 @@ describe('ซิงก์ข้ามเครื่อง', () => {
   });
 });
 
-describe('cloudDeletedElsewhere', () => {
-  it('เครื่องที่เคยซิงก์แล้ว เจอคลาวด์ว่าง = ถูกลบจากอีกเครื่อง', async () => {
-    const remote = new FakeRemote();
+describe('คลาวด์ว่างหรือย้อนกลับไป', () => {
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+  async function linked() {
     const phone = newDb();
     await seedIfNeeded(phone, TODAY);
     await attachAccount(remote, 'u1', phone);
-    expect(await cloudDeletedElsewhere(remote, phone)).toBe(false);
+    return phone;
+  }
+
+  it('เจ้าของกดลบจากอีกเครื่อง = deleted; เครื่องที่ผูกใหม่หลังลบไม่โดน', async () => {
+    const phone = await linked();
+    expect(await checkCloud(remote, phone)).toBe('ok');
+    remote.mark = 'del-1';
     await remote.deleteAll();
-    expect(await cloudDeletedElsewhere(remote, phone)).toBe(true);
+    expect(await checkCloud(remote, phone)).toBe('deleted');
+
+    const fresh = await linked();
+    expect(await checkCloud(remote, fresh)).toBe('ok');
+    await remote.deleteAll(); // คราวนี้คลาวด์หายเอง
+    expect(await checkCloud(remote, fresh)).toBe('behind');
+    remote.mark = 'del-2'; // กดลบอีกครั้ง
+    expect(await checkCloud(remote, fresh)).toBe('deleted');
   });
-  it('ยังไม่เคยดึงจากคลาวด์ (ไม่มี syncCursor) ไม่ถือว่าถูกลบ', async () => {
-    const remote = new FakeRemote();
-    expect(await cloudDeletedElsewhere(remote, newDb())).toBe(false);
+
+  it('คลาวด์ว่างเองโดยไม่มีใครกดลบ → ไม่ล้าง ส่งขึ้นใหม่ครบ', async () => {
+    const phone = await linked();
+    const before = await snapshot(phone);
+    await remote.deleteAll();
+    expect(await checkCloud(remote, phone)).toBe('behind');
+    await resendAll(remote, phone);
+    expect(await snapshot(phone)).toEqual(before);
+    expect(await checkCloud(remote, phone)).toBe('ok');
+    const other = newDb();
+    await attachAccount(remote, 'u1', other);
+    expect(await snapshot(other)).toEqual(before);
+  });
+
+  it('กู้คลาวด์จากไฟล์สำรองเก่า → ส่วนที่ขาดและที่แก้หลังสำรองกลับขึ้นไป ไม่ทับของที่อีกเครื่องแก้ทีหลัง', async () => {
+    const a = await linked();
+    const b = newDb();
+    await attachAccount(remote, 'u1', b);
+    await saveDiary({ date: '2026-12-09', oneLine: 'ก่อนสำรอง' }, a);
+    await syncOnce(remote, a);
+    const backup = new Map(structuredClone([...remote.rows]));
+    await tick();
+    await saveDiary({ date: '2026-12-09', oneLine: 'แก้หลังสำรอง' }, a);
+    await saveDiary({ date: TODAY, oneLine: 'หลังสำรอง' }, a);
+    await syncOnce(remote, a);
+    await syncOnce(remote, b);
+    remote.rows = backup;
+    expect(await checkCloud(remote, a)).toBe('behind');
+
+    // b เปิดก่อนและแก้ตัวตนหลังกู้ → คลาวด์มีแถวใหม่แล้ว a จึงรู้จากสัญญาณเท่านั้น (force)
+    await tick();
+    await setIdentity('จาก b หลังกู้', b);
+    await syncOnce(remote, b);
+    expect(await checkCloud(remote, a)).toBe('ok');
+    expect(await checkCloud(remote, a, true)).toBe('behind');
+    await resendAll(remote, a);
+
+    const fresh = newDb();
+    await attachAccount(remote, 'u1', fresh);
+    expect((await fresh.diaries.get('2026-12-09'))?.oneLine).toBe('แก้หลังสำรอง');
+    expect((await fresh.diaries.get(TODAY))?.oneLine).toBe('หลังสำรอง');
+    expect((await readAllData(fresh)).identity).toBe('จาก b หลังกู้');
+    expect((await readAllData(a)).identity).toBe('จาก b หลังกู้');
+  });
+
+  it('ของที่แก้ในเครื่องแต่ยังไม่ได้ส่ง ไม่หายตอนส่งขึ้นใหม่', async () => {
+    const a = await linked();
+    const [h] = await a.habits.toArray();
+    await tick();
+    await deleteHabit(h.id, a);
+    await saveDiary({ date: TODAY, oneLine: 'ยังไม่ได้ส่ง' }, a);
+    await resendAll(remote, a);
+    expect(remote.rows.get(`habits|${h.id}`)?.deleted).toBe(true);
+    expect(await a.habits.get(h.id)).toBeUndefined();
+    expect((await a.diaries.get(TODAY))?.oneLine).toBe('ยังไม่ได้ส่ง');
+  });
+
+  it('ถามเครื่องหมายไม่ได้ (เน็ตมีปัญหา) → error ไม่เดาว่าถูกลบ', async () => {
+    const phone = await linked();
+    await remote.deleteAll();
+    remote.deletedMark = () => Promise.reject(new Error('network'));
+    await expect(checkCloud(remote, phone)).rejects.toThrow('network');
+  });
+
+  it('ยังไม่เคยดึงจากคลาวด์ (ไม่มี syncCursor) ไม่ถือว่าผิดปกติ', async () => {
+    expect(await checkCloud(remote, newDb())).toBe('ok');
   });
 });
 
