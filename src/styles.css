@@ -3757,3 +3757,11 @@ body:has(.past-mode) {
 .login-remind .nowrap {
   white-space: nowrap;
 }
+.admin-qr {
+  display: block;
+  margin: 12px auto;
+  background: #fff;
+}
+.admin-secret {
+  overflow-wrap: anywhere;
+}

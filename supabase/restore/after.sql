@@ -1,8 +1,9 @@
 -- รันกับโปรเจกต์ Supabase ใหม่ "หลัง" กู้ข้อมูล (ดู docs/db-backup.md)
 -- ใช้: psql -v project_ref=<ref ของโปรเจกต์ใหม่> -f supabase/restore/after.sql --dbname "<URI>"
 \set ON_ERROR_STOP on
--- ไฟล์สำรองอาจเก่ากว่า migration 017 ซึ่ง verify-slip รุ่นปัจจุบันต้องใช้ (รันซ้ำได้)
+-- ไฟล์สำรองอาจเก่ากว่า migration 017–018 ซึ่งแอปและ verify-slip รุ่นปัจจุบันต้องใช้ (รันซ้ำได้)
 \ir ../migrations/017_slip_queue_hardening.sql
+\ir ../migrations/018_admin_mfa.sql
 begin;
 
 -- 1) ตรวจว่าสิทธิ์ไม่หลุด ถ้าหลุดจะหยุดตรงนี้ ห้ามเปิดใช้ฐานนี้
@@ -19,11 +20,12 @@ begin
       'public.grant_pro_from_slip(uuid,text,numeric,timestamptz,int)', 'public.slip_attempt_ok(uuid)',
       'public.claim_slip_queue(int,int)', 'public.check_slip_cron_secret(text)',
       'public.run_slip_queue(text)', 'public.install_slip_cron(text)',
+      'public.admin_check(text)', 'public.admin_token_hash(text)',
       'public.purge_lapsed_cloud_data()', 'public.purge_slip_queue()']::regprocedure[] loop
       if has_function_privilege(r, f, 'execute') then bad := bad || format(E'\n  %s เรียก %s ได้', r, f); end if;
     end loop;
     foreach t in array array[
-      'public.admin_accounts', 'public.admin_sessions', 'public.admin_attempts', 'public.pass_codes',
+      'public.admin_users', 'public.admin_accounts', 'public.admin_sessions', 'public.admin_attempts', 'public.pass_codes',
       'public.pass_code_uses', 'public.member_codes', 'public.slip_payments', 'public.slip_queue',
       'public.slip_attempts']::regclass[] loop
       if has_table_privilege(r, t, 'select,insert,update,delete,truncate') then bad := bad || format(E'\n  %s เข้าถึง %s ได้', r, t); end if;
