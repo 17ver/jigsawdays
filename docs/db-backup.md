@@ -23,19 +23,44 @@
 แท็บ Actions → "Weekly database backup" → คลิกรอบที่ต้องการ → ท้ายหน้า **Artifacts** → ดาวน์โหลด (ได้ .zip ที่มีไฟล์ `.tar.gz.gpg` ข้างใน)
 
 ## กู้คืน (ใช้เมื่อฐานข้อมูลเสียจริง)
-```bash
-unzip jigsawdays-db-YYYY-MM-DD.zip
-gpg --decrypt jigsawdays-db-YYYY-MM-DD.tar.gz.gpg > backup.tar.gz   # ใส่ BACKUP_PASSPHRASE
-tar -xzf backup.tar.gz     # ได้ roles.sql schema.sql data.sql
-psql --single-transaction --variable ON_ERROR_STOP=1 \
-  --file roles.sql --file schema.sql \
-  --command 'SET session_replication_role = replica' \
-  --file data.sql --dbname "<URI ของโปรเจกต์ Supabase ใหม่>"
-```
-(ขั้นตอนตามคู่มือ Supabase "Backup and Restore using the CLI") แนะนำกู้ลงโปรเจกต์ใหม่ก่อน ตรวจแล้วค่อยสลับ `src/config.ts`
-ลบไฟล์ที่ถอดรหัสแล้วทิ้งทันทีหลังใช้
+กู้ลง **โปรเจกต์ Supabase ใหม่** เสมอ ตรวจให้ผ่านก่อน แล้วค่อยสลับแอปไปใช้ ห้ามกู้ทับฐานเดิม
+ทำตามลำดับ อย่าข้ามข้อ 2 (ถ้าข้าม คนนอกจะสร้างรหัส Pro และตั้งรหัสผ่านแอดมินได้)
+
+1. **เปิดไฟล์สำรอง**
+   ```bash
+   unzip jigsawdays-db-YYYY-MM-DD.zip
+   gpg --decrypt jigsawdays-db-YYYY-MM-DD.tar.gz.gpg > backup.tar.gz   # ใส่ BACKUP_PASSPHRASE
+   tar -xzf backup.tar.gz     # ได้ roles.sql schema.sql data.sql
+   ```
+2. **ปิดสิทธิ์อัตโนมัติของโปรเจกต์ใหม่ ก่อนกู้** (อย่าเพิ่งตั้ง LINE หรือรัน migration ในโปรเจกต์ใหม่ เพราะข้อมูลจะชนกัน)
+   ```bash
+   psql -f supabase/restore/before.sql --dbname "<URI ของโปรเจกต์ใหม่>"
+   ```
+3. **กู้ข้อมูล** (ล้มเหลว = ไม่มีอะไรถูกเขียน แก้แล้วรันใหม่ได้)
+   ```bash
+   psql --single-transaction --variable ON_ERROR_STOP=1 \
+     --file roles.sql --file schema.sql \
+     --command 'SET session_replication_role = replica' \
+     --file data.sql --dbname "<URI ของโปรเจกต์ใหม่>"
+   ```
+4. **ตรวจสิทธิ์ + ตั้งงานตั้งเวลา + ให้แอปส่งข้อมูลที่ขาดขึ้นมา** ถ้าขึ้น "สิทธิ์หลุด" ให้หยุด ลบโปรเจกต์นี้แล้วเริ่มข้อ 2 ใหม่
+   ```bash
+   psql -v project_ref=<ref ของโปรเจกต์ใหม่> -f supabase/restore/after.sql --dbname "<URI ของโปรเจกต์ใหม่>"
+   ```
+   ต้องเห็นงานตั้งเวลา 3 ตัว และจำนวนผู้ใช้/บันทึกใกล้เคียงที่ควรเป็น
+5. **ตั้งค่าที่ไม่ได้อยู่ในไฟล์สำรอง** ในหน้า Supabase ของโปรเจกต์ใหม่ (รายละเอียดใน `supabase/README.md`)
+   - Authentication → URL Configuration: Site URL `https://jigsawdays.com`, Redirect URL `https://jigsawdays.com/**`
+   - Authentication → Providers: ตรวจ `custom:line` ชื่อต้องเหมือนเดิม ไม่งั้นผู้ใช้เดิมจะกลายเป็นบัญชีใหม่ และใส่ Channel secret ของ LINE ใหม่
+   - LINE Developers → LINE Login → Callback URL: เพิ่มของโปรเจกต์ใหม่ `https://<ref>.supabase.co/auth/v1/callback`
+   - Edge Functions: deploy `verify-slip` (ปิด Verify JWT) และใส่ Secrets ของ SlipOK ใหม่ทั้งชุด
+6. **สลับแอป** ผ่าน PR: `SUPABASE_URL` กับ `SUPABASE_ANON_KEY` ใน `src/config.ts` **และ** ที่อยู่ Supabase ทั้ง 2 จุด (https, wss) ในบรรทัด `connect-src` ของ `vite.config.ts` ถ้าลืมไฟล์หลัง แอปจะต่อคลาวด์ไม่ได้
+7. **ทดสอบ** ล็อกอิน LINE, ซิงก์ Pro และหน้าแอดมิน แล้วแก้ secret `SUPABASE_DB_URL` ใน GitHub ให้ชี้โปรเจกต์ใหม่ กด Run workflow ดูว่าสำรองได้
+8. **ลบไฟล์ที่ถอดรหัสแล้วทิ้งทันที** (`backup.tar.gz` และไฟล์ .sql ทั้ง 3)
+
+ผู้ใช้ทุกคนต้องล็อกอิน LINE ใหม่หนึ่งครั้ง ข้อมูลในเครื่องไม่หาย ถ้าแอปถามเรื่องรวมข้อมูล ให้บอกผู้ใช้เลือก **รวม**
+(ทดลองข้อ 1–4 ด้วยข้อมูลสมมติแล้วเมื่อ 2026-12-31: ข้อมูลครบและสิทธิ์ตรงกับต้นฉบับ ข้อ 5–7 ยังไม่เคยลองจริง)
 
 ## ข้อควรรู้
 - GitHub หยุดงานตามเวลาเองถ้า repo สาธารณะไม่มีความเคลื่อนไหวเกิน 60 วัน (จะมีอีเมลเตือน) กดเปิดใหม่ได้ในแท็บ Actions
 - ถ้ารอบไหนล้มเหลว GitHub ส่งอีเมลแจ้งเจ้าของ repo
-- ข้อมูลผู้ใช้ทุกคนยังอยู่ในเครื่องของเขาเองด้วย ถ้าคลาวด์หาย ผู้ใช้ Pro ล็อกอินใหม่แล้วแอปส่งข้อมูลขึ้นให้อีกรอบ
+- สำรองสัปดาห์ละครั้ง ข้อมูลบนคลาวด์หลังวันสำรอง (ไม่เกินราว 7 วัน) จะไม่อยู่ในไฟล์ แต่ยังอยู่ในเครื่องของผู้ใช้ ข้อ 4 ทำให้แอปส่งกลับขึ้นมาตอนผู้ใช้ Pro เปิดแอปครั้งถัดไป คนที่เครื่องหายในช่วงนั้นจะเสียข้อมูลส่วนนี้
