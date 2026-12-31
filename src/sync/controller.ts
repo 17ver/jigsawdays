@@ -484,20 +484,6 @@ export async function deleteCloudData() {
   }
 }
 
-export interface PassCodeRow {
-  code: string;
-  note: string | null;
-  days: number;
-  created_at: string;
-  used_at: string | null;
-  used_by_name: string | null;
-  member_until: string | null;
-  /** รหัสทดลองใช้ร่วมทั้งห้อง (migration 006) */
-  shared?: boolean;
-  redeem_until?: string | null;
-  uses?: number;
-}
-
 /** ออกจากระบบแอดมิน: ทุกเครื่องต้องใส่รหัส 6 หลักใหม่ (ไม่ออกจากบัญชี LINE ในแอป) */
 export async function adminLogout() {
   const { error } = await sb().rpc('admin_sign_out');
@@ -569,37 +555,118 @@ export async function adminMakeCodes(count: number, note: string, days = 365, op
   return ((data as { code: string }[] | null) ?? []).map((r) => r.code);
 }
 
-/** แอดมิน: รหัสล่าสุดและผู้ใช้ */
-export async function adminListCodes(): Promise<PassCodeRow[]> {
-  const { data, error } = await sb().rpc('admin_list_pass_codes', { p_token: null, p_limit: 500 });
+// แอดมินรุ่นใหม่ (migration 021): ค้นหาและแบ่งหน้าที่เซิร์ฟเวอร์ ข้อมูลเยอะแค่ไหนก็โหลดทีละหน้า
+async function adminRpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await sb().rpc(fn, { p_token: null, ...args });
   if (error) throw error;
-  return (data as PassCodeRow[] | null) ?? [];
+  return data as T;
 }
 
-/** แอดมิน: รายชื่อ Pro คนละแถว (migration 013) */
+export interface Paged<Row> {
+  total: number;
+  rows: Row[];
+}
+
+export type MemberFilter = 'active' | 'soon' | 'expired';
 export interface MemberRow {
   user_id: string;
   display_name: string | null;
-  member_until: string | null;
-  created_at: string;
+  member_until: string;
+  days_left: number;
   last_seen_at: string | null;
   admin_note: string | null;
   slip_count: number;
   slip_total: number;
-  team_codes: number;
-  trial_codes: number;
-  /** ได้วัน Pro ครั้งล่าสุดจากทางไหน */
-  source_latest: 'slip' | 'team' | 'trial' | null;
-  source_latest_at: string | null;
-  /** หมายเหตุของรหัสที่ใช้ครั้งล่าสุด (ถ้ามาจากรหัส) */
-  source_note: string | null;
 }
+export const adminPageMembers = (filter: MemberFilter, q: string, limit: number, offset: number) =>
+  adminRpc<Paged<MemberRow> & { counts: Record<MemberFilter, number> }>('admin_page_members', {
+    p_filter: filter, p_q: q, p_limit: limit, p_offset: offset,
+  });
 
-export async function adminListMembers(): Promise<MemberRow[]> {
-  const { data, error } = await sb().rpc('admin_list_members', { p_token: null });
-  if (error) throw error;
-  return ((data as MemberRow[] | null) ?? []).map((r) => ({ ...r, slip_total: Number(r.slip_total) }));
+export interface MemberEvent {
+  kind: 'slip' | 'team' | 'trial' | 'slip_waiting' | 'slip_failed';
+  at: string;
+  days: number | null;
+  amount: number | null;
+  /** เลขอ้างอิงการโอน หรือรหัส Pro */
+  ref: string | null;
+  /** หมายเหตุของรหัส หรือเหตุผลที่สลิปไม่ผ่าน */
+  note: string | null;
 }
+export const adminMemberHistory = (userId: string) =>
+  adminRpc<{ joined_at: string | null; consented_at: string | null; events: MemberEvent[] }>(
+    'admin_member_history', { p_user: userId },
+  );
+
+export type CodeFilter = 'open' | 'used' | 'closed';
+export interface PassCodeRow {
+  code: string;
+  note: string | null;
+  days: number;
+  created_at: string;
+  /** รหัสทดลองใช้ร่วมทั้งห้อง (migration 006) */
+  shared: boolean;
+  redeem_until: string | null;
+  closed_at: string | null;
+  used_at: string | null;
+  used_by_name: string | null;
+  member_until: string | null;
+  uses: number;
+}
+export const adminPageCodes = (filter: CodeFilter, q: string, limit: number, offset: number) =>
+  adminRpc<Paged<PassCodeRow> & { counts: Record<CodeFilter, number> }>('admin_page_codes', {
+    p_filter: filter, p_q: q, p_limit: limit, p_offset: offset,
+  });
+
+/** ปิด/เปิดรหัสที่ยังไม่ถูกใช้ คืน false = มีคนใช้ไปแล้วหรือสถานะเปลี่ยนไปก่อน */
+export const adminSetCodeClosed = (code: string, closed: boolean) =>
+  adminRpc<boolean>('admin_set_code_closed', { p_code: code, p_closed: closed });
+
+export interface SlipRow {
+  trans_ref: string;
+  amount: number;
+  trans_at: string | null;
+  created_at: string;
+  days: number;
+  member_until: string | null;
+  display_name: string | null;
+}
+/** month = 'YYYY-MM' ตามเวลาไทย หรือ null = ทั้งหมด */
+export const adminPageSlips = (month: string | null, q: string, limit: number, offset: number) =>
+  adminRpc<Paged<SlipRow> & { sum: number }>('admin_page_slips', {
+    p_month: month, p_q: q, p_limit: limit, p_offset: offset,
+  });
+
+export interface SlipIssue {
+  id: number | string;
+  status: 'waiting' | 'failed';
+  reason: SlipReason | null;
+  created_at: string;
+  display_name: string | null;
+  /** โอนผ่านทีหลังแล้ว */
+  solved: boolean;
+}
+export const adminSlipIssues = () => adminRpc<SlipIssue[]>('admin_slip_issues');
+
+export interface AdminOverview {
+  slips_stuck: number;
+  slips_failed_7d: number;
+  pro_14d: number;
+  db_bytes: number;
+  months: { month: string; accounts: number; slips: number; thb: number }[];
+  jobs: { name: string; active: boolean; last_at: string | null; status: string | null }[];
+}
+export const adminOverview = () => adminRpc<AdminOverview>('admin_overview');
+
+export interface AdminLogRow {
+  id: number;
+  at: string;
+  action: 'code_new' | 'code_close' | 'code_open' | 'member_note';
+  detail: string | null;
+  admin_name: string | null;
+}
+export const adminPageLog = (limit: number, offset: number) =>
+  adminRpc<Paged<AdminLogRow>>('admin_page_log', { p_limit: limit, p_offset: offset });
 
 export async function adminSetMemberNote(userId: string, note: string): Promise<void> {
   const { error } = await sb().rpc('admin_set_member_note', { p_token: null, p_user: userId, p_note: note });

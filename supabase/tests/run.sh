@@ -21,7 +21,7 @@ for _ in $(seq 1 60); do
 done
 [ "$ready" -ge 3 ] || { docker logs --tail 40 "$NAME"; echo 'ฐานทดสอบไม่พร้อม'; exit 1; }
 
-run_tests() { for t in access admin payment; do sql postgres -f "/supabase/tests/$t.sql"; echo "ok  $1: $t"; done; }
+run_tests() { for t in access admin console payment; do sql postgres -f "/supabase/tests/$t.sql"; echo "ok  $1: $t"; done; }
 
 sql supabase_admin -f /supabase/tests/bootstrap.sql
 for f in migrations/*.sql; do
@@ -35,6 +35,10 @@ sql postgres -f /supabase/rollback/020_down.sql
 if sql postgres -f /supabase/tests/access.sql 2>/dev/null; then echo 'access.sql จับสิทธิ์ที่เกินไม่ได้'; exit 1; fi
 echo 'ok  access.sql จับสิทธิ์ที่เกินได้'
 
-# ขั้นตอนหลังกู้คืน (รัน 017, 018, 020 ซ้ำ + ตรวจสิทธิ์)
+# ย้อน 021 แล้วต้องกลับเป็นฟังก์ชันชุดเดิมได้โดยไม่มี error
+sql postgres -f /supabase/rollback/021_down.sql
+echo 'ok  ย้อน 021 ได้'
+
+# ขั้นตอนหลังกู้คืน (รัน 017, 018, 020, 021 ซ้ำ + ตรวจสิทธิ์)
 sql postgres -v project_ref=abcdefghijklmnopqrst -f /supabase/restore/after.sql
 run_tests 'หลังกู้คืน'

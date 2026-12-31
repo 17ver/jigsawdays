@@ -1,10 +1,11 @@
 -- รันกับโปรเจกต์ Supabase ใหม่ "หลัง" กู้ข้อมูล (ดู docs/db-backup.md)
 -- ใช้: psql -v project_ref=<ref ของโปรเจกต์ใหม่> -f supabase/restore/after.sql --dbname "<URI>"
 \set ON_ERROR_STOP on
--- ไฟล์สำรองอาจเก่ากว่า migration 017–020 ซึ่งแอปและ verify-slip รุ่นปัจจุบันต้องใช้ (รันซ้ำได้)
+-- ไฟล์สำรองอาจเก่ากว่า migration 017–021 ซึ่งแอปและ verify-slip รุ่นปัจจุบันต้องใช้ (รันซ้ำได้)
 \ir ../migrations/017_slip_queue_hardening.sql
 \ir ../migrations/018_admin_mfa.sql
 \ir ../migrations/020_least_privilege.sql
+\ir ../migrations/021_admin_console.sql
 begin;
 -- ทางเข้าแอดมินแบบรหัสผ่านปิดแล้ว (019) ไฟล์สำรองเก่าอาจยังเปิดอยู่ จึงปิดซ้ำ ถ้าแอดมินเข้าไม่ได้ ดู supabase/README.md
 revoke all on function public.admin_login(text, text), public.admin_logout(text) from public, anon, authenticated;
@@ -24,12 +25,12 @@ begin
       'public.grant_pro_from_slip(uuid,text,numeric,timestamptz,int)', 'public.slip_attempt_ok(uuid)',
       'public.claim_slip_queue(int,int)', 'public.check_slip_cron_secret(text)',
       'public.run_slip_queue(text)', 'public.install_slip_cron(text)',
-      'public.admin_check(text)', 'public.admin_token_hash(text)', 'public.admin_login(text,text)', 'public.admin_logout(text)',
+      'public.admin_check(text)', 'public.write_admin_log(text,text)', 'public.admin_token_hash(text)', 'public.admin_login(text,text)', 'public.admin_logout(text)',
       'public.purge_lapsed_cloud_data()', 'public.purge_slip_queue()']::regprocedure[] loop
       if has_function_privilege(r, f, 'execute') then bad := bad || format(E'\n  %s เรียก %s ได้', r, f); end if;
     end loop;
     foreach t in array array[
-      'public.admin_users', 'public.admin_accounts', 'public.admin_sessions', 'public.admin_attempts', 'public.pass_codes',
+      'public.admin_users', 'public.admin_log', 'public.admin_accounts', 'public.admin_sessions', 'public.admin_attempts', 'public.pass_codes',
       'public.pass_code_uses', 'public.member_codes', 'public.slip_payments', 'public.slip_queue',
       'public.slip_attempts']::regclass[] loop
       if has_table_privilege(r, t, 'select,insert,update,delete,truncate') then bad := bad || format(E'\n  %s เข้าถึง %s ได้', r, t); end if;
@@ -45,7 +46,7 @@ begin
 end;
 $$;
 
--- 2) งานตั้งเวลา: ไม่ติดมากับไฟล์สำรอง ต้องสร้างใหม่ (ตรงกับ migration 007, 012 และ 017)
+-- 2) งานตั้งเวลา: ไม่ติดมากับไฟล์สำรอง ต้องสร้างใหม่ (ตรงกับ migration 007, 012 และ 017; ของ 021 ตั้งไปแล้วด้านบน)
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 select cron.schedule('purge-lapsed-cloud-data', '0 20 * * *', $$select public.purge_lapsed_cloud_data();$$);
