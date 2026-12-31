@@ -52,6 +52,8 @@
    - Authentication → URL Configuration: Site URL `https://jigsawdays.com`, Redirect URL `https://jigsawdays.com/**`
    - Authentication → Providers: ตรวจ `custom:line` ชื่อต้องเหมือนเดิม ไม่งั้นผู้ใช้เดิมจะกลายเป็นบัญชีใหม่ และใส่ Channel secret ของ LINE ใหม่
    - LINE Developers → LINE Login → Callback URL: เพิ่มของโปรเจกต์ใหม่ `https://<ref>.supabase.co/auth/v1/callback`
+   - Authentication → Providers: ปิด **Email** (แอปใช้ LINE อย่างเดียว)
+   - หน้าแอดมิน: ถ้าเข้าไม่ได้หลังกู้คืน ให้ตั้ง Authenticator ใหม่ตามหัวข้อมือถือหายใน `supabase/README.md`
    - Edge Functions: deploy `verify-slip` (ปิด Verify JWT) และใส่ Secrets ของ SlipOK ใหม่ทั้งชุด
 6. **สลับแอป** ผ่าน PR: `SUPABASE_URL` กับ `SUPABASE_ANON_KEY` ใน `src/config.ts` **และ** ที่อยู่ Supabase ทั้ง 2 จุด (https, wss) ในบรรทัด `connect-src` ของ `vite.config.ts` ถ้าลืมไฟล์หลัง แอปจะต่อคลาวด์ไม่ได้
 7. **ทดสอบ** ล็อกอิน LINE, ซิงก์ Pro และหน้าแอดมิน แล้วแก้ secret `SUPABASE_DB_URL` ใน GitHub ให้ชี้โปรเจกต์ใหม่ กด Run workflow ดูว่าสำรองได้
@@ -59,6 +61,13 @@
 
 ผู้ใช้ทุกคนต้องล็อกอิน LINE ใหม่หนึ่งครั้ง ข้อมูลในเครื่องไม่หาย ถ้าแอปถามเรื่องรวมข้อมูล ให้บอกผู้ใช้เลือก **รวม**
 (ทดลองข้อ 1–4 ด้วยข้อมูลสมมติแล้วเมื่อ 2026-12-31: ข้อมูลครบและสิทธิ์ตรงกับต้นฉบับ ข้อ 5–7 ยังไม่เคยลองจริง)
+
+## ย้อนกลับเมื่อขึ้นรุ่นใหม่แล้วมีปัญหา (ฐานข้อมูลไม่เสีย)
+เลือกข้อที่ตรงกับสิ่งที่เปลี่ยน ทำทีละข้อแล้วตรวจเว็บก่อนทำข้อถัดไป
+- **หน้าเว็บ**: Cloudflare → Workers & Pages → `jigsawdays` → Deployments → รุ่นก่อนหน้าที่ใช้ได้ → **Rollback to this deployment** แล้วเปิด PR ย้อนโค้ด (Revert) ใน GitHub ไม่งั้น merge ครั้งต่อไปจะพารุ่นที่มีปัญหากลับมา
+- **ฐานข้อมูล**: กด Run workflow สำรองก่อน แล้วรันไฟล์ของ migration นั้นใน `supabase/rollback/` จากเลขมากไปน้อย (มีตั้งแต่ 017) อ่านหมายเหตุบนหัวไฟล์ก่อนรัน
+- **ฟังก์ชันตรวจสลิป**: deploy `supabase/functions/verify-slip` จาก commit ก่อนหน้า ถ้าย้อน migration 017 ด้วย ให้ย้อนฟังก์ชันก่อน
+- ห้ามปิด Row Level Security และห้ามกู้ไฟล์สำรองทับฐานจริงเพื่อแก้ปัญหาหน้าเว็บ
 
 ## ข้อควรรู้
 - GitHub หยุดงานตามเวลาเองถ้า repo สาธารณะไม่มีความเคลื่อนไหวเกิน 60 วัน (จะมีอีเมลเตือน) กดเปิดใหม่ได้ในแท็บ Actions

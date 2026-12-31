@@ -1,0 +1,7 @@
+# ค่าที่เปิดเผยได้โดยตั้งใจ: publishable key ของ Supabase และ token ของ Cloudflare Web Analytics
+[extend]
+useDefault = true
+
+[allowlist]
+regexTarget = "line"
+regexes = ['''sb_publishable_[A-Za-z0-9_-]+''', '''data-cf-beacon=''']
