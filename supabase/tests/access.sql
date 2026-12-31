@@ -23,7 +23,9 @@ begin
         and p.proname not in ('admin_login', 'admin_logout'); -- ปิดด้วย 019
     want := case r when 'anon' then 'check_pass_code' else
       'admin_list_code_uses admin_list_members admin_list_pass_codes admin_list_slip_payments admin_make_pass_codes '
-      || 'admin_set_member_note admin_sign_out admin_state admin_stats check_pass_code is_member my_slip_status '
+      || 'admin_member_history admin_overview admin_page_codes admin_page_log admin_page_members admin_page_slips '
+      || 'admin_set_code_closed admin_set_member_note admin_sign_out admin_slip_issues admin_state admin_stats '
+      || 'check_pass_code is_member my_slip_status '
       || 'record_consent redeem_member_code' end;
     assert got = want, format('%s functions: %s', r, got);
     select string_agg(c.relname || ':' || pr, ' ' order by c.relname, pr) into got
@@ -68,7 +70,8 @@ begin
     format('update public.records set user_id = %L where key = ''k2''', b),
     format('update public.profiles set member_until = ''2099-01-01'' where user_id = %L', a),
     format('insert into public.profiles (user_id) values (%L)', a),
-    'select admin_note from public.profiles', 'select * from public.admin_users', 'select * from public.pass_codes',
+    'select admin_note from public.profiles', 'select * from public.admin_users', 'select * from public.admin_log',
+    'select public.write_admin_log(''x'', ''x'')', 'select * from public.pass_codes',
     'select * from public.pass_code_uses', 'select * from public.member_codes', 'select * from public.slip_payments',
     'select * from public.slip_queue', 'truncate public.records',
     'select public.make_pass_codes(1)', format('select public.grant_pro_from_slip(%L, ''X'', 299, now(), 365)', a)] loop

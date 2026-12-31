@@ -2976,12 +2976,6 @@ body:has(.past-mode) {
   color: #8a5a00;
   font-weight: 600;
 }
-.admin-note-btn,
-.admin-uses-btn {
-  align-self: flex-start;
-  min-height: 44px;
-  text-align: left;
-}
 .admin-note-edit {
   display: flex;
   flex-wrap: wrap;
@@ -3035,6 +3029,143 @@ body:has(.past-mode) {
 .admin-stat-sub {
   font-size: 12px;
   color: #555445;
+}
+
+/* หน้าแอดมิน 5 แท็บ (migration 021) */
+.admin-tabs.under-banner {
+  top: 42px; /* แถบ STAGING ค้างอยู่ด้านบน */
+}
+.page-head.admin-head {
+  flex-flow: row wrap;
+  justify-content: space-between;
+}
+.admin-head h1 {
+  width: 100%;
+}
+p.admin-gap {
+  margin-top: 12px;
+}
+.admin-tabs {
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+  margin: 0 -16px 14px;
+  padding: 8px 12px;
+  background: #eaf6f6;
+}
+.admin-tabs button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #1f4e57;
+  font-family: var(--font-head);
+  font-size: 15px;
+  cursor: pointer;
+}
+.admin-tabs button[aria-current='page'] {
+  background: #1f4e57;
+  color: #fff;
+  font-weight: 600;
+}
+.admin-todo {
+  border: 2px solid #f0b323;
+}
+.admin-ok,
+.admin-good {
+  color: #2d6a3e;
+}
+.admin-ok {
+  margin: 0;
+}
+.admin-bad {
+  color: #a32a20;
+}
+.admin-good,
+.admin-bad,
+.admin-amount {
+  flex-shrink: 0;
+  max-width: 45%;
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: right;
+}
+.admin-results[aria-busy='true'] {
+  opacity: 0.55;
+}
+.admin-row-btns {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+}
+.admin-row-btns .link-btn {
+  min-height: 44px;
+}
+.admin-note,
+.admin-ref {
+  overflow-wrap: anywhere;
+}
+.admin-note {
+  font-size: 14px;
+}
+.admin-sum {
+  margin: 12px 0 8px;
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 600;
+}
+.admin-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.admin-table th,
+.admin-table td {
+  padding: 7px 4px;
+  border-top: 1px solid #e3eeee;
+  text-align: right;
+  font-weight: 400;
+}
+.admin-table th:first-child {
+  text-align: left;
+}
+.admin-table thead th {
+  border-top: 0;
+  font-family: var(--font-head);
+  font-size: 13px;
+  color: #1f4e57;
+}
+.admin-bar {
+  display: block;
+  height: 4px;
+  margin: 3px 0 0 auto;
+  border-radius: 2px;
+  background: #347886;
+}
+.admin-meter {
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: #dcebeb;
+  overflow: hidden;
+}
+.admin-meter span {
+  display: block;
+  height: 100%;
+  background: #347886;
 }
 
 /* แจ้งว่าภาพสลิปส่งไปตรวจกับ SlipOK + ไม่ต้องโอนซ้ำ */
