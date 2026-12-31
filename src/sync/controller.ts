@@ -10,8 +10,9 @@ import { ensureLatestApp } from '../lib/appUpdate';
 import { rememberEverPro } from '../lib/loginReminder';
 import {
   attachAccount,
-  cloudDeletedElsewhere,
+  checkCloud,
   detachAccount,
+  resendAll,
   syncOnce,
   type LocalSummary,
   type MergeChoice,
@@ -82,6 +83,9 @@ function sb(): SupabaseClient {
   return client;
 }
 
+/** ชื่อช่องใน user_metadata: เวลาที่เจ้าของกดลบข้อมูลทั้งหมด ให้เครื่องอื่นแยกออกจากคลาวด์เสียเอง */
+const DELETED_MARK = 'cloud_deleted_at';
+
 function makeRemote(c: SupabaseClient, userId: string): Remote {
   return {
     async push(rows: RemoteRow[]) {
@@ -111,13 +115,22 @@ function makeRemote(c: SupabaseClient, userId: string): Remote {
       if (error) throw error;
       return (count ?? 0) > 0;
     },
-    async countAll() {
-      const { count, error } = await c
+    async newest() {
+      const { data, error } = await c
         .from('records')
-        .select('key', { count: 'exact', head: true })
-        .eq('user_id', userId);
+        .select('updated_at')
+        .eq('user_id', userId)
+        .order('updated_at', { ascending: false })
+        .limit(1);
       if (error) throw error;
-      return count ?? 0;
+      return (data?.[0]?.updated_at as string | undefined) ?? null;
+    },
+    async deletedMark() {
+      // ถามเซิร์ฟเวอร์เสมอ (session ในเครื่องอาจเก่า) ถามไม่ได้ = error ไม่เดา
+      const { data, error } = await c.auth.getUser();
+      if (error) throw error;
+      const v = data.user.user_metadata?.[DELETED_MARK];
+      return typeof v === 'string' ? v : null;
     },
     async deleteAll() {
       const { error } = await c.from('records').delete().eq('user_id', userId);
@@ -207,11 +220,21 @@ export async function syncNow(): Promise<void> {
       const purgedAt = state.cloudPurgedAt;
       const seen = (await db.meta.get(META.cloudPurgeSeen))?.value;
       const reupload = !!purgedAt && seen !== purgedAt;
-      if (reupload) {
-        await db.meta.delete(META.syncUser);
-        attached = false;
+      const linked = (await db.meta.get(META.syncUser))?.value === state.session!.user.id;
+      // ผูกบัญชีนี้อยู่แล้ว → ตรวจว่าคลาวด์ว่าง/ย้อนกลับไปหรือไม่ ก่อนซิงก์
+      const cloud = linked ? await checkCloud(remote, db, reupload) : 'ok';
+      if (cloud === 'deleted') {
+        // ผู้ใช้กดลบข้อมูลทั้งหมดจากอีกเครื่อง → ล้างเครื่องนี้ด้วย แล้วออกจากระบบ (หมอนัท 2026-12-21)
+        await wipeThisDeviceAfterCloudDelete();
+        set({ wipedFromOtherDevice: true });
+        return;
       }
-      if (!attached) {
+      if (cloud === 'behind') {
+        // คลาวด์ขาดข้อมูลโดยเจ้าของไม่ได้ลบ → ไม่ล้างเครื่อง ส่งข้อมูลขึ้นใหม่
+        await resendAll(remote);
+        attached = true;
+        if (purgedAt) await db.meta.put({ key: META.cloudPurgeSeen, value: purgedAt });
+      } else if (!attached) {
         // ผูกบัญชีครั้งแรกในเครื่องนี้ → ให้แอปเป็นรุ่นล่าสุดก่อนรวมข้อมูล (แอปรุ่นเก่าที่ค้างในเครื่องรวมโดยไม่ถาม
         // หมอนัท 2026-12-24) ถ้ามีรุ่นใหม่ จะโหลดใหม่แล้วซิงก์ต่อเองหลังเปิดขึ้นมา
         if (await ensureLatestApp()) {
@@ -230,11 +253,6 @@ export async function syncNow(): Promise<void> {
         }
         attached = true;
         if (purgedAt) await db.meta.put({ key: META.cloudPurgeSeen, value: purgedAt });
-      } else if (await cloudDeletedElsewhere(remote)) {
-        // ผู้ใช้กดลบข้อมูลทั้งหมดจากอีกเครื่อง → ล้างเครื่องนี้ด้วย แล้วออกจากระบบ (หมอนัท 2026-12-21)
-        await wipeThisDeviceAfterCloudDelete();
-        set({ wipedFromOtherDevice: true });
-        return;
       } else {
         await syncOnce(remote);
       }
@@ -450,6 +468,9 @@ export async function deleteCloudData() {
     // หยุดซิงก์ที่ตั้งเวลาไว้ และรอรอบที่กำลังส่งอยู่ให้จบก่อน ไม่งั้นอาจส่งข้อมูลขึ้นไปหลังลบ
     clearTimeout(debounce);
     if (syncing) await syncing.catch(() => undefined);
+    // ทำเครื่องหมายก่อนลบ: ถ้าลบสำเร็จแต่ทำเครื่องหมายไม่ได้ เครื่องอื่นจะส่งข้อมูลกลับขึ้นไป
+    const { error } = await sb().auth.updateUser({ data: { [DELETED_MARK]: new Date().toISOString() } });
+    if (error) throw error;
     await makeRemote(sb(), s.user.id).deleteAll();
     await db.meta.delete(META.syncUser);
     await db.meta.delete(META.syncCursor);

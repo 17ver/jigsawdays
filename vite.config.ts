@@ -68,7 +68,8 @@ export default defineConfig(({ mode }) => ({
         // logo-horizontal.png ใช้แค่ใน README ของ repo แอปไม่ได้ใช้แล้ว (หัวแอปใช้ logo-icon + logo-wordmark) จึงไม่ต้องโหลดเก็บไว้
         globIgnores: ['**/changelog.html', '**/logo-horizontal.png'],
         // หน้าที่ไม่ได้ precache ต้องไม่ให้ service worker ส่งหน้าแอป (index.html) แทน — ไม่งั้นกดลิงก์แล้วเด้งเข้าหน้าแรก (หมอนัทเจอ 2026-12-24)
-        navigateFallbackDenylist: [/changelog\.html$/],
+        // Cloudflare Pages ส่ง /changelog.html ต่อไป /changelog จึงต้องกันทั้งสองแบบ
+        navigateFallbackDenylist: [/\/changelog(?:\.html)?(?:\?|$)/],
       },
     }),
   ],

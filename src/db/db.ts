@@ -56,6 +56,8 @@ export const META = {
   syncCursor: 'syncCursor',
   /** cloud_purged_at ล่าสุดที่เครื่องนี้ส่งข้อมูลขึ้นใหม่แล้ว (คลาวด์ถูกลบหลัง Pro หมดอายุเกิน 1 เดือน) */
   cloudPurgeSeen: 'cloudPurgeSeen',
+  /** เครื่องหมาย "เจ้าของกดลบข้อมูลทั้งหมด" ของบัญชี ที่เครื่องนี้รู้แล้วตอนผูกบัญชี */
+  cloudDeleteSeen: 'cloudDeleteSeen',
   /** รวมนิสัยชื่อซ้ำ (จากการรวมข้อมูลตอนล็อกอิน) ไปแล้วครั้งหนึ่ง */
   dedupedHabits: 'dedupedHabits',
 } as const;
