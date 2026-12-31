@@ -2291,16 +2291,12 @@ body:has(.past-mode) {
   border: 2px solid var(--red-text);
 }
 
-/* เมนูลบข้อมูลทั้งหมด (คลาวด์ + เครื่องนี้) โทนแดง แยกจากการ์ดอื่นให้ชัด (หมอนัทขอ 2026-12-31) */
+/* เมนูลบข้อมูลทั้งหมด (คลาวด์ + เครื่องนี้) แยกจากการ์ดอื่น: พื้นขาว แดงเฉพาะหัวข้อกับปุ่ม (หมอนัท 2026-12-31: กล่องแดงทั้งใบแดงเกินไป) */
 .danger-card {
-  background: #fdeceb;
-  border: 2px solid var(--red-text);
+  border: 1px solid #efcfcc;
 }
 .danger-card > .card-title {
   color: var(--red-text);
-}
-.danger-card > .danger-btn {
-  width: 100%;
 }
 
 .wipe-backup {

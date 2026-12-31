@@ -1301,7 +1301,7 @@ function ProductionAccountCard() {
 }
 
 /**
- * เมนูลบข้อมูลทั้งหมด (คลาวด์ + เครื่องนี้) แยกเป็นการ์ดสีแดงของตัวเอง (หมอนัทขอ 2026-12-31)
+ * เมนูลบข้อมูลทั้งหมด (คลาวด์ + เครื่องนี้) แยกเป็นการ์ดของตัวเอง หัวข้อและปุ่มสีแดง (หมอนัทขอ 2026-12-31)
  * แสดงเฉพาะคนที่ล็อกอินและเคยเป็น Pro (คนอื่นไม่มีข้อมูลบนคลาวด์ให้ลบ)
  */
 function ProductionDeleteAllCard() {
@@ -1350,7 +1350,7 @@ function ProductionDeleteAllCard() {
         ลบนิสัย บันทึกการทำ และไดอารี่ของคุณทุกที่ รวมถึงเครื่องอื่นที่ล็อกอินบัญชีนี้ไว้ กู้คืนไม่ได้
         ระบบจะถามยืนยัน 2 ครั้งก่อนลบ
       </p>
-      <button type="button" className="danger-btn" disabled={deleting} onClick={() => setStep(1)}>
+      <button type="button" className="danger-outline-btn" disabled={deleting} onClick={() => setStep(1)}>
         ลบข้อมูลของฉันทั้งหมด (คลาวด์ + เครื่องนี้)
       </button>
       <ConfirmDialog
