@@ -2303,6 +2303,30 @@ body:has(.past-mode) {
   color: var(--red-text);
 }
 
+/* สรุปว่าลบที่ไหนบ้าง (การ์ดลบ 2 แบบ) */
+.delete-scope {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.delete-scope li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.delete-scope strong {
+  white-space: nowrap;
+}
+.delete-scope .is-gone {
+  color: var(--red-text);
+}
+.delete-scope .is-kept {
+  color: #1f6b45;
+}
+
 .wipe-backup {
   margin: 12px 0 4px;
   padding: 12px;

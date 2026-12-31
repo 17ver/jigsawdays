@@ -8,8 +8,10 @@ import { BackupError, parseBackup, type BackupFile } from '../lib/backup';
 import { cloudEnabled, IS_STAGING_BUILD } from '../config';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ContactFooter } from '../components/ContactFooter';
+import { DeleteScope } from '../components/DeleteScope';
 import { InstallCard } from '../components/InstallCard';
 import { SoundCard } from '../components/SoundCard';
+import { usePro } from '../sync/usePro';
 
 const AccountCard = lazy(() => import('../components/AccountCard').then((m) => ({ default: m.AccountCard })));
 const DeleteAllCard = lazy(() => import('../components/AccountCard').then((m) => ({ default: m.DeleteAllCard })));
@@ -39,6 +41,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
   const [pending, setPending] = useState<BackupFile | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   // ลบข้อมูลทั้งหมดในเครื่อง (ไม่บังคับ ผู้ใช้กดเองเท่านั้น หมอนัท 2026-12-17)
+  const isPro = usePro() !== null;
   const [wipeOpen, setWipeOpen] = useState(false);
   const [wipeSignedIn, setWipeSignedIn] = useState(false);
   const [wiping, setWiping] = useState(false);
@@ -210,13 +213,18 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
       {/* ซ่อนรายละเอียดไว้ กดแล้วค่อยกาง (หมอนัทขอ 2026-12-17) */}
       <details className="card fold-card">
         <summary>
-          <h2 className="card-title"><CardIcon name="trash" />ลบข้อมูลในเครื่องนี้</h2>
-          <span className="fold-hint">สำหรับเริ่มใหม่ หรือให้คนอื่นใช้เครื่องต่อ</span>
+          <h2 className="card-title"><CardIcon name="deviceDelete" />ลบเฉพาะในเครื่องนี้</h2>
+          <span className="fold-hint">{isPro ? 'ข้อมูลบนคลาวด์และเครื่องอื่นยังอยู่' : 'สำหรับเริ่มใหม่ หรือให้คนอื่นใช้เครื่องต่อ'}</span>
         </summary>
         <p>
           ลบนิสัย บันทึกการทำ และไดอารี่ทั้งหมดในเครื่องนี้ ควรแชร์ไฟล์สำรองเก็บไว้ก่อน ระบบจะถามยืนยันก่อนลบ
         </p>
-        <p>ถ้าใช้ Pro อยู่ ข้อมูลบนคลาวด์ไม่ถูกลบ เข้าสู่ระบบใหม่ก็ดึงกลับมาได้</p>
+        {isPro && (
+          <>
+            <DeleteScope cloudToo={false} />
+            <p>เข้าสู่ระบบด้วย LINE บัญชีเดิม ก็ได้ข้อมูลคืน</p>
+          </>
+        )}
         <button type="button" className="danger-outline-btn" onClick={() => void openWipe()}>
           ลบข้อมูลทั้งหมดในเครื่อง
         </button>
