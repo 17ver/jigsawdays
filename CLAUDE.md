@@ -93,3 +93,17 @@
 - ถามก่อนถ้าจะเพิ่ม dependency ใหญ่ เปลี่ยน stack หรือแก้กฎการนับ
 - ห้ามลบ/ย้ายไฟล์ที่ไม่ได้สร้างเอง; ห้ามอ่านหรือ commit ไฟล์ .env/คีย์ลับ
 - ท้ายงานแต่ละรอบสรุปสั้น ๆ ว่าเปลี่ยนอะไร รันอย่างไร
+
+
+## Staging isolation (2026-12-30)
+- See `docs/staging.md`. Use the `staging` branch and `npm run build:staging` for the dedicated staging Pages project. Production is `main` and `jigsawdays.com` only.
+- Do not copy production data, auth credentials, payment secrets, slips, or backup files to staging. Staging has its own Supabase project and uses fake test accounts. Do not move a change to production without explicit approval and testing.
+
+- Staging setup and targeted acceptance checks passed on 2026-12-30. Use https://staging.jigsawdays.com; Cloudflare project `jigsawdays-staging` deploys only the staging branch automatically. See `docs/staging.md` for evidence, limitations and pending hardening. Do not store the test password in Git. Physical phone/PWA and full security audit remain separate work.
+
+## กฎความปลอดภัยเวลาพัฒนา (หมอนัท 2026-12-31)
+- repo เป็นสาธารณะ: ห้ามเขียนรายละเอียดช่องโหว่หรือ secret ใน commit, PR, เอกสาร หรือคอมเมนต์ในโค้ด
+- เริ่มที่ staging + ฐาน staging เสมอ; migration ต้องรันซ้ำได้และมีไฟล์ย้อนกลับใน `supabase/rollback/`; ขึ้นเว็บจริงเมื่อหมอนัทอนุมัติเท่านั้น
+- ตรวจสิทธิ์ไม่สำเร็จ = ไม่ทำต่อ; ฟังก์ชันใหม่ในฐานข้อมูลต้อง revoke จาก public/anon/authenticated ก่อน แล้ว grant เท่าที่จำเป็น และเพิ่มในรายการตรวจของ `supabase/restore/after.sql`
+- แก้ระบบสลิป: โค้ดหลักอยู่ `supabase/functions/verify-slip/handler.ts` + `logic.ts` ต้องผ่านเทสต์และ `supabase/tests/payment.sql`
+- ฟังก์ชันแอดมินทุกตัวต้องขึ้นต้นด้วย `admin_` และเรียก `admin_check(p_token)` เป็นบรรทัดแรก (แอดมิน = บัญชี LINE ใน `admin_users` + รหัส 6 หลัก, migration 018; รหัสผ่านเดิมปิดด้วย 019) เทสต์ `supabase/tests/admin.sql`

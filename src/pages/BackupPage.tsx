@@ -4,7 +4,7 @@ import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { db, META } from '../db/db';
 import { makeBackupFile, markBackedUp, readAllData, restoreBackup, shareOrDownload, wipeLocalData } from '../db/backup';
 import { BackupError, parseBackup, type BackupFile } from '../lib/backup';
-import { cloudEnabled } from '../config';
+import { cloudEnabled, IS_STAGING_BUILD } from '../config';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ContactFooter } from '../components/ContactFooter';
 import { InstallCard } from '../components/InstallCard';
@@ -252,13 +252,13 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
       </ConfirmDialog>
 
       {/* หน้าคำถามที่พบบ่อย เป็นไฟล์ static public/faq.html (หมอนัทขอ 2026-12-17) */}
-      <a className="card faq-link" href="./faq.html" target="_blank" rel="noopener">
+      {!IS_STAGING_BUILD && <a className="card faq-link" href="./faq.html" target="_blank" rel="noopener">
         <span>
           <span className="card-title">คำถามที่พบบ่อย (FAQ)</span>
           <span className="fold-hint">ติ๊กย้อนหลัง · ย้ายเครื่อง · สมัคร Pro · ส่งสลิป</span>
         </span>
         <span className="faq-arrow" aria-hidden="true">›</span>
-      </a>
+      </a>}
 
       {/* อัปเดตแอปอยู่ล่างสุด (หมอนัทขอ 2026-12-17) */}
       <div className="card">

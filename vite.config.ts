@@ -22,28 +22,32 @@ const CSP = [
   "form-action 'self'",
 ].join('; ');
 
-const cspMeta = (): Plugin => ({
+const cspMeta = (staging: boolean): Plugin => ({
   name: 'jigsawdays-csp',
   apply: 'build',
-  transformIndexHtml: () => [
-    { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' },
+  transformIndexHtml: (html) => ({
+    html: staging ? html.replace(/<script\b[^>]*src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js"[^>]*><\/script>/g, '') : html,
+    tags: [
+    { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: staging ? CSP.replaceAll('ofwaakudifnpnxdnbbjz', 'fbahhwksbrweteydvpfn') : CSP }, injectTo: 'head-prepend' },
     { tag: 'meta', attrs: { name: 'referrer', content: 'strict-origin-when-cross-origin' }, injectTo: 'head' },
-  ],
+    ...(staging ? [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex,nofollow' } }] : []),
+    ],
+  }),
 });
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // ใช้ path แบบ relative เพื่อให้ deploy ใต้โฟลเดอร์ย่อยได้ (GitHub Pages /jigsawme/ หรือโดเมนของตัวเองที่ราก)
   base: './',
   plugins: [
     react(),
-    cspMeta(),
+    cspMeta(mode === 'staging'),
     VitePWA({
       // prompt: ไม่รีโหลดเองกลางการใช้งาน (หมอนัทเจอหน้าจอหายเองตอนอัปเดต 2026-12-16) ดู src/lib/appUpdate.ts
       registerType: 'prompt',
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Jigsawdays',
-        short_name: 'Jigsawdays',
+        name: mode === 'staging' ? 'Jigsawdays Staging' : 'Jigsawdays',
+        short_name: mode === 'staging' ? 'Jigsawdays Test' : 'Jigsawdays',
         description: 'บันทึกนิสัยทีละชิ้น ต่อเป็นจิ๊กซอว์ของตัวเอง — by Sappaya',
         lang: 'th',
         theme_color: '#666333',
@@ -81,4 +85,4 @@ export default defineConfig({
   test: {
     environment: 'node',
   },
-});
+}));

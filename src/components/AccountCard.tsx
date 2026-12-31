@@ -11,6 +11,7 @@ import {
   PENDING_CODE_KEY,
   redeemCode,
   signInWithLine,
+  signInStaging,
   signOut,
   syncNow,
   verifySlip,
@@ -23,7 +24,7 @@ import { CONTACT_EMAIL } from "./ContactFooter";
 import { cloudPurgeDate, codeEffect, codeEffectText, TEAM_CODE_DAYS } from "../lib/pro";
 import { PRO_LOGIN_KEY } from "../sync/usePro";
 import { FREE_LIMITS, PRO_LIMITS } from "../lib/rules";
-import { LEVEL2_PRICE_THB, LINE_OA_URL, PAY_ACCOUNT } from "../config";
+import { IS_STAGING_BUILD, LEVEL2_PRICE_THB, LINE_OA_URL, PAY_ACCOUNT } from "../config";
 
 function fmtDate(d: string) {
   const [y, m, day] = d.split("-").map(Number);
@@ -1040,7 +1041,7 @@ function CodeForm() {
   );
 }
 
-export function AccountCard() {
+function ProductionAccountCard() {
   const s = useSyncExternalStore(accountStore.subscribe, accountStore.get);
   const pending = useLiveQuery(() => db.outbox.count(), []);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -1370,4 +1371,60 @@ export function AccountCard() {
       )}
     </div>
   );
+}
+
+/** Test-only login, without production LINE, transfers or slip verification. */
+function StagingAccountCard() {
+  const s = useSyncExternalStore(accountStore.subscribe, accountStore.get);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setNotice("");
+    try { await action(); }
+    catch { setNotice("ไม่สำเร็จ โปรดตรวจสอบข้อมูลบัญชีทดสอบหรือการเชื่อมต่อ"); }
+    finally { setBusy(false); }
+  }
+  return (
+    <div className="card">
+      <h2 className="card-title">บัญชีทดสอบ Staging</h2>
+      <p>ใช้บัญชีและข้อมูลสมมติเท่านั้น ไม่ต้องโอนเงินหรือส่งสลิป</p>
+      {!s.ready ? <p>กำลังตรวจสอบบัญชี…</p> : !s.session ? (
+        <form className="code-form" onSubmit={(e) => {
+          e.preventDefault();
+          void run(async () => { await signInStaging(email, password); setPassword(""); });
+        }}>
+          <label htmlFor="stage-email">อีเมลบัญชีทดสอบ</label>
+          <input id="stage-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <label htmlFor="stage-password">รหัสผ่านสำหรับทดสอบ</label>
+          <input id="stage-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <button type="submit" className="primary-btn" disabled={busy}>เข้าสู่ระบบทดสอบ</button>
+        </form>
+      ) : (
+        <>
+          <p>เข้าสู่ระบบทดสอบแล้ว · {s.session.user.email}</p>
+          <p>{s.isMember ? "สถานะ Pro ทดสอบ" : "ยังไม่มีสิทธิ์ Pro ทดสอบ"} · {s.phase}</p>
+          {s.error && <p className="msg msg-err">{s.error}</p>}
+          <button type="button" className="primary-btn" disabled={busy || !s.isMember} onClick={() => void run(syncNow)}>ซิงก์ข้อมูลทดสอบ</button>
+          <form className="code-form" onSubmit={(e) => {
+            e.preventDefault();
+            void run(async () => { const until = await redeemCode(code); setNotice(until ? "เปิดสิทธิ์ทดสอบแล้ว" : "รหัสทดสอบใช้ไม่ได้"); });
+          }}>
+            <label htmlFor="stage-code">รหัส Pro สำหรับทดสอบ</label>
+            <input id="stage-code" value={code} onChange={(e) => setCode(e.target.value)} required />
+            <button type="submit" className="secondary-btn" disabled={busy}>ใช้รหัสทดสอบ</button>
+          </form>
+          <button type="button" className="secondary-btn" disabled={busy} onClick={() => void run(signOut)}>ออกจากระบบทดสอบ</button>
+        </>
+      )}
+      {notice && <p role="status">{notice}</p>}
+    </div>
+  );
+}
+
+export function AccountCard() {
+  return IS_STAGING_BUILD ? <StagingAccountCard /> : <ProductionAccountCard />;
 }

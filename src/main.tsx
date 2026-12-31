@@ -14,7 +14,7 @@ import './styles.css';
 import './press.css';
 import { App } from './App';
 import { requestPersistentStorage, seedIfNeeded } from './db/db';
-import { cloudEnabled } from './config';
+import { cloudEnabled, IS_STAGING_BUILD, IS_STAGING } from './config';
 import { initAppUpdate } from './lib/appUpdate';
 import { initInstallPrompt } from './lib/install';
 import { installChunkErrorRecovery, markBooted } from './lib/recover';
@@ -40,6 +40,9 @@ async function start() {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <ErrorBoundary>
+        {IS_STAGING_BUILD && <div role="status" style={{ position: 'sticky', top: 0, zIndex: 100, padding: '8px 12px', background: '#F0B323', color: '#26261a', textAlign: 'center', fontWeight: 700 }}>
+          STAGING · {IS_STAGING ? 'ใช้ข้อมูลสมมติเท่านั้น — ห้ามโอนเงินจริง' : 'โดเมนไม่ตรง — ปิดคลาวด์'}
+        </div>}
         <App />
       </ErrorBoundary>
     </StrictMode>,

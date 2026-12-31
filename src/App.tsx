@@ -12,7 +12,14 @@ import { KeepHabitsAsk } from './components/KeepHabitsDialog';
 
 // หน้าแอดมิน: jigsawdays.com/#admin (ไม่มีลิงก์ในแอป)
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
-const isAdminHash = () => cloudEnabled() && window.location.hash === '#admin';
+const isAdminHash = () => {
+  // กลับมาจาก LINE หลังกดเข้าสู่ระบบแอดมิน (adminLineLogin) → เปิดหน้าแอดมินต่อ คง ?code= ไว้ให้ระบบบัญชีอ่าน
+  if (sessionStorage.getItem('jigsawdays.adminReturn')) {
+    sessionStorage.removeItem('jigsawdays.adminReturn');
+    history.replaceState(null, '', `${window.location.pathname}${window.location.search}#admin`);
+  }
+  return cloudEnabled() && window.location.hash === '#admin';
+};
 
 export function App() {
   const [tab, setTab] = useState<Tab>('today');
