@@ -6,6 +6,9 @@
 \ir ../migrations/018_admin_mfa.sql
 \ir ../migrations/020_least_privilege.sql
 begin;
+-- ทางเข้าแอดมินแบบรหัสผ่านปิดแล้ว (019) ไฟล์สำรองเก่าอาจยังเปิดอยู่ จึงปิดซ้ำ ถ้าแอดมินเข้าไม่ได้ ดู supabase/README.md
+revoke all on function public.admin_login(text, text), public.admin_logout(text) from public, anon, authenticated;
+delete from public.admin_sessions;
 
 -- 1) ตรวจว่าสิทธิ์ไม่หลุด ถ้าหลุดจะหยุดตรงนี้ ห้ามเปิดใช้ฐานนี้
 do $$
@@ -21,7 +24,7 @@ begin
       'public.grant_pro_from_slip(uuid,text,numeric,timestamptz,int)', 'public.slip_attempt_ok(uuid)',
       'public.claim_slip_queue(int,int)', 'public.check_slip_cron_secret(text)',
       'public.run_slip_queue(text)', 'public.install_slip_cron(text)',
-      'public.admin_check(text)', 'public.admin_token_hash(text)',
+      'public.admin_check(text)', 'public.admin_token_hash(text)', 'public.admin_login(text,text)', 'public.admin_logout(text)',
       'public.purge_lapsed_cloud_data()', 'public.purge_slip_queue()']::regprocedure[] loop
       if has_function_privilege(r, f, 'execute') then bad := bad || format(E'\n  %s เรียก %s ได้', r, f); end if;
     end loop;

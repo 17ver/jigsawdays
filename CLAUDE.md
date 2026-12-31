@@ -110,3 +110,4 @@
 - ฟังก์ชันแอดมินทุกตัวต้องขึ้นต้นด้วย `admin_` และเรียก `admin_check(p_token)` เป็นบรรทัดแรก (แอดมิน = บัญชี LINE ใน `admin_users` + รหัส 6 หลัก, migration 018; รหัสผ่านเดิมปิดแล้วด้วย 019) เทสต์ `supabase/tests/admin.sql`
 - เพิ่มฟังก์ชัน/ตารางที่แอปเรียกได้ = แก้รายการที่อนุญาตใน `supabase/tests/access.sql` ด้วย
 - GitHub Actions ต้องอ้างด้วย commit SHA เต็ม (ใส่เลขรุ่นเป็นคอมเมนต์); Dependabot เปิด PR อัปเดตแพ็กเกจเข้า `staging` เดือนละครั้ง (`.github/dependabot.yml`) รุ่น major ไม่อัปเดตเอง
+- CI (`build`) รันทุก PR: `npm audit`, ค้น secret ทั้งประวัติ (`.gitleaks.toml`), เทสต์สิทธิ์ฐานข้อมูลในฐานชั่วคราว (`bash supabase/tests/run.sh` ต้องมี Docker), ตรวจว่า build จริง/staging ไม่ปนกัน; เพิ่ม migration แล้วต้องผ่านชุดนี้
