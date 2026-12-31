@@ -66,7 +66,7 @@ export default defineConfig(({ mode }) => ({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // หน้า "มีอะไรใหม่ในแอป" โหลดเฉพาะตอนเปิดจาก FAQ ไม่ดาวน์โหลดล่วงหน้า (หมอนัท 2026-12-24: จะได้ไม่หนัก)
         // logo-horizontal.png ใช้แค่ใน README ของ repo แอปไม่ได้ใช้แล้ว (หัวแอปใช้ logo-icon + logo-wordmark) จึงไม่ต้องโหลดเก็บไว้
-        globIgnores: ['**/changelog.html', '**/logo-horizontal.png'],
+        globIgnores: ['**/changelog.html', '**/404.html', '**/logo-horizontal.png'],
         // Cloudflare Pages ส่ง /index.html ต่อไป / และเบราว์เซอร์ไม่รับหน้าเว็บที่ service worker ได้มาจากการส่งต่อ (ERR_FAILED)
         // จึงเก็บและเปิดหน้าแอปด้วยที่อยู่ ./ ตรง ๆ (หมอนัทเจอ 2026-12-31: โหลดแอปรุ่นล่าสุดตอนเปิดไว้หลายแท็บ แล้วรีเฟรชไม่ได้)
         navigateFallback: './',
