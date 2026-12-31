@@ -1,0 +1,26 @@
+# อัปเดตแพ็กเกจเดือนละครั้ง รวมเป็น PR เดียวต่อกลุ่ม เข้า staging ก่อนเสมอ (รุ่น major ต้องตั้งใจทำเอง)
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: staging
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ['*']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: staging
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
