@@ -1,11 +1,9 @@
 // เข้าสู่ระบบแอดมิน: บัญชีของแอป (LINE) + รหัส 6 หลักจากแอป Authenticator (migration 018)
-// ทางเข้าเดิม (ชื่อผู้ใช้ + รหัสผ่าน) ยังอยู่จนกว่าจะรัน migration 019
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { IS_STAGING_BUILD } from "../config";
 import {
   accountStore,
   adminLineLogin,
-  adminLogin,
   adminMfaSetup,
   adminMfaVerify,
   adminState,
@@ -18,7 +16,6 @@ const OFFLINE = "เชื่อมต่อไม่สำเร็จ ลอ�
 export function AdminSignIn({ onDone }: { onDone: () => void }) {
   const account = useSyncExternalStore(accountStore.subscribe, accountStore.get);
   const userId = account.session?.user.id;
-  const [old, setOld] = useState(false);
   const [step, setStep] = useState<"loading" | "none" | "error" | MfaSetup>("loading");
   const [attempt, setAttempt] = useState(0);
 
@@ -43,9 +40,7 @@ export function AdminSignIn({ onDone }: { onDone: () => void }) {
   return (
     <div className="card admin-card">
       <h2 className="card-title">เข้าสู่ระบบแอดมิน</h2>
-      {old ? (
-        <PasswordForm onDone={onDone} />
-      ) : !account.ready ? (
+      {!account.ready ? (
         <p>กำลังโหลด…</p>
       ) : !userId ? (
         IS_STAGING_BUILD ? <StagingForm /> : <LineButton />
@@ -65,9 +60,6 @@ export function AdminSignIn({ onDone }: { onDone: () => void }) {
       ) : (
         <CodeStep setup={step} onDone={onDone} />
       )}
-      <button type="button" className="link-btn admin-gap" onClick={() => setOld((v) => !v)}>
-        {old ? "กลับ" : "เข้าด้วยรหัสผ่านเดิม"}
-      </button>
     </div>
   );
 }
@@ -150,20 +142,18 @@ function CodeStep({ setup, onDone }: { setup: MfaSetup; onDone: () => void }) {
   );
 }
 
-function LoginForm({
-  userLabel,
-  login,
-}: {
-  userLabel: string;
-  login: (user: string, pass: string) => Promise<string | null>;
-}) {
+/** staging ไม่มี LINE: ใช้บัญชีทดสอบแบบอีเมล */
+function StagingForm() {
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
-  const { busy, err, submit } = useSubmit(() => login(user, pass));
+  const { busy, err, submit } = useSubmit(async () => {
+    await signInStaging(user, pass);
+    return null;
+  });
   return (
     <form onSubmit={(e) => void submit(e)}>
       <label className="admin-label" htmlFor="admin-user">
-        {userLabel}
+        อีเมลบัญชีทดสอบ
       </label>
       <input
         id="admin-user"
@@ -189,34 +179,5 @@ function LoginForm({
       </button>
       {err && <p className="warn">{err}</p>}
     </form>
-  );
-}
-
-function PasswordForm({ onDone }: { onDone: () => void }) {
-  return (
-    <LoginForm
-      userLabel="ชื่อผู้ใช้"
-      login={async (user, pass) => {
-        const r = await adminLogin(user, pass);
-        if (r === "ok") {
-          onDone();
-          return null;
-        }
-        return r === "locked" ? "ใส่ผิดหลายครั้ง ระบบล็อกไว้ 15 นาที" : "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง";
-      }}
-    />
-  );
-}
-
-/** staging ไม่มี LINE: ใช้บัญชีทดสอบแบบอีเมล */
-function StagingForm() {
-  return (
-    <LoginForm
-      userLabel="อีเมลบัญชีทดสอบ"
-      login={async (user, pass) => {
-        await signInStaging(user, pass);
-        return null;
-      }}
-    />
   );
 }

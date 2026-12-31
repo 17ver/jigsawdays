@@ -1,9 +1,10 @@
 -- รันกับโปรเจกต์ Supabase ใหม่ "หลัง" กู้ข้อมูล (ดู docs/db-backup.md)
 -- ใช้: psql -v project_ref=<ref ของโปรเจกต์ใหม่> -f supabase/restore/after.sql --dbname "<URI>"
 \set ON_ERROR_STOP on
--- ไฟล์สำรองอาจเก่ากว่า migration 017–018 ซึ่งแอปและ verify-slip รุ่นปัจจุบันต้องใช้ (รันซ้ำได้)
+-- ไฟล์สำรองอาจเก่ากว่า migration 017–020 ซึ่งแอปและ verify-slip รุ่นปัจจุบันต้องใช้ (รันซ้ำได้)
 \ir ../migrations/017_slip_queue_hardening.sql
 \ir ../migrations/018_admin_mfa.sql
+\ir ../migrations/020_least_privilege.sql
 begin;
 
 -- 1) ตรวจว่าสิทธิ์ไม่หลุด ถ้าหลุดจะหยุดตรงนี้ ห้ามเปิดใช้ฐานนี้
