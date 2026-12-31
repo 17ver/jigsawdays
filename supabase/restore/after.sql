@@ -1,0 +1,59 @@
+-- รันกับโปรเจกต์ Supabase ใหม่ "หลัง" กู้ข้อมูล (ดู docs/db-backup.md)
+-- ใช้: psql -v project_ref=<ref ของโปรเจกต์ใหม่> -f supabase/restore/after.sql --dbname "<URI>"
+\set ON_ERROR_STOP on
+begin;
+
+-- 1) ตรวจว่าสิทธิ์ไม่หลุด ถ้าหลุดจะหยุดตรงนี้ ห้ามเปิดใช้ฐานนี้
+do $$
+declare
+  r text;
+  bad text := '';
+  f regprocedure;
+  t regclass;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    foreach f in array array[
+      'public.set_admin_password(text,text)', 'public.make_pass_codes(int,text,int)',
+      'public.grant_pro_from_slip(uuid,text,numeric,timestamptz,int)', 'public.slip_attempt_ok(uuid)',
+      'public.purge_lapsed_cloud_data()', 'public.purge_slip_queue()']::regprocedure[] loop
+      if has_function_privilege(r, f, 'execute') then bad := bad || format(E'\n  %s เรียก %s ได้', r, f); end if;
+    end loop;
+    foreach t in array array[
+      'public.admin_accounts', 'public.admin_sessions', 'public.admin_attempts', 'public.pass_codes',
+      'public.pass_code_uses', 'public.member_codes', 'public.slip_payments', 'public.slip_queue',
+      'public.slip_attempts']::regclass[] loop
+      if has_table_privilege(r, t, 'select,insert,update,delete,truncate') then bad := bad || format(E'\n  %s เข้าถึง %s ได้', r, t); end if;
+    end loop;
+  end loop;
+  if has_table_privilege('anon', 'public.records', 'select,insert,update,delete,truncate') then bad := bad || E'\n  anon เข้าถึง records ได้'; end if;
+  if exists (select 1 from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity) then
+    bad := bad || E'\n  มีตารางที่ไม่ได้เปิด Row Level Security';
+  end if;
+  if bad <> '' then
+    raise exception 'สิทธิ์หลุด อย่าเพิ่งเปิดใช้ฐานนี้ (ลืมรัน before.sql ก่อนกู้?):%', bad;
+  end if;
+end;
+$$;
+
+-- 2) งานตั้งเวลา: ไม่ติดมากับไฟล์สำรอง ต้องสร้างใหม่ (ตรงกับ migration 007 และ 012)
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+select cron.schedule('purge-lapsed-cloud-data', '0 20 * * *', $$select public.purge_lapsed_cloud_data();$$);
+select cron.schedule('purge-slip-queue', '30 20 * * *', $$select public.purge_slip_queue();$$);
+select cron.schedule('process-slip-queue', '*/2 * * * *', format(
+  $$select net.http_post(
+      url := 'https://%s.supabase.co/functions/v1/verify-slip',
+      headers := '{"Content-Type": "application/json"}'::jsonb,
+      body := '{"process": true}'::jsonb
+    )
+    where exists (select 1 from public.slip_queue where status = 'waiting' and retry_at <= now());$$, :'project_ref'));
+
+-- 3) บอกแอปของผู้ใช้ Pro ให้ส่งข้อมูลในเครื่องขึ้นมาใหม่ เพื่อเติมส่วนที่เกิดหลังวันสำรอง
+update public.profiles set cloud_purged_at = now()
+where member_until >= (now() at time zone 'Asia/Bangkok')::date;
+
+commit;
+
+select jobname, schedule from cron.job order by jobname;
+select (select count(*) from auth.users) as users, (select count(*) from public.profiles) as profiles,
+       (select count(*) from public.records) as records, (select max(updated_at) from public.records) as latest_record;
