@@ -9,7 +9,6 @@ import {
   adminListCodes,
   adminLogout,
   adminMakeCodes,
-  adminToken,
   type CodeUseRow,
   type PassCodeRow,
 } from "../sync/controller";
@@ -54,7 +53,7 @@ async function copy(text: string) {
 }
 
 export function AdminPage({ onBack }: { onBack: () => void }) {
-  const [authed, setAuthed] = useState(() => !!adminToken());
+  const [authed, setAuthed] = useState(false);
   const [kind, setKind] = useState<Kind>("pay");
   const [openDays, setOpenDays] = useState(7);
   const [trialDaysText, setTrialDaysText] = useState(
@@ -78,12 +77,11 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
     adminListCodes()
       .then(setRows)
       .catch((e: { message?: string }) => {
-        if (!e.message?.includes("not admin")) {
+        if (!/not admin|permission denied/.test(e.message ?? "")) {
           setErr("โหลดรายการรหัสไม่สำเร็จ ลองเปิดหน้านี้ใหม่");
           return;
         }
         // สิทธิ์หมดอายุ (12 ชม.) → กลับไปหน้าเข้าสู่ระบบ
-        void adminLogout().catch(() => undefined);
         setAuthed(false);
       });
 
