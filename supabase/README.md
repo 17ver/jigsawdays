@@ -1,7 +1,7 @@
 # Supabase (ซิงก์ข้อมูลของเมมเบอร์)
 
 1. สร้างโปรเจกต์ที่ supabase.com (Region: Singapore)
-2. SQL Editor → รันไฟล์ใน `migrations/` ตามลำดับ (001 ถึง 016)
+2. SQL Editor → รันไฟล์ใน `migrations/` ตามลำดับ (001 ถึง 017)
 3. Authentication → Providers → New provider → **Auto-discovery (OIDC)**
    - Identifier: `custom:line` · Issuer: `https://access.line.me` · ใส่ Channel ID / Channel secret จาก LINE Login channel
    - เปิด "email optional" (LINE ไม่ส่งอีเมลถ้าไม่ได้ขอสิทธิ์)
@@ -39,7 +39,7 @@
 รหัสจากหน้าแอดมิน (โอน/ทดลอง) ยังใช้ได้เหมือนเดิม
 1. SlipOK: สมัคร แล้วสร้างสาขา (branch) แยกไว้สำหรับ Jigsawdays เท่านั้น ตั้งบัญชีรับเงินในสาขานั้น (SlipOK เช็กบัญชีผู้รับ + สลิปซ้ำให้)
 2. รัน `010_slip_payments.sql` ใน SQL Editor
-3. Edge Functions → Deploy a new function → ชื่อ `verify-slip` → วางโค้ดจาก `supabase/functions/verify-slip/index.ts` และ `logic.ts` (หรือใช้ CLI: `supabase functions deploy verify-slip`)
+3. Edge Functions → Deploy a new function → ชื่อ `verify-slip` → วางไฟล์ `index.ts`, `handler.ts`, `logic.ts`, `mock.ts` จาก `supabase/functions/verify-slip/` ให้ครบ (หรือใช้ CLI: `supabase functions deploy verify-slip`)
 4. Edge Functions → Secrets ใส่ (ห้ามใส่ในโค้ด repo เป็นสาธารณะ):
    - `SLIPOK_API_KEY`, `SLIPOK_BRANCH_ID` (จำเป็น)
    - `PRO_PRICE_THB` (ไม่ใส่ = 299; ตั้งเป็น 299 ให้ตรงกับ `LEVEL2_PRICE_THB` ใน `src/config.ts`), `SLIP_MAX_AGE_DAYS` (ไม่ใส่ = 3), `PRO_DAYS` (ไม่ใส่ = 365)
@@ -47,7 +47,15 @@
 5. บัญชีรับโอน (SCB) ใส่ไว้ใน `src/config.ts` แล้ว (ไม่มี QR: หมอนัทไม่ให้โชว์เบอร์ 2026-12-16) → เปลี่ยน `SLIP_CHECK_LIVE` เป็น `true` แอปจึงจะเปลี่ยนจาก "ขอรหัสทาง LINE" เป็น "อัปโหลดสลิป" (บัญชีใน SlipOK ต้องเป็นบัญชีเดียวกับที่พร้อมเพย์ผูกไว้)
 6. **คิวตรวจสลิป (migration 012)**: รัน `012_slip_queue.sql` (เปิด pg_net + cron ทุก 2 นาที) แล้ว deploy `verify-slip` ใหม่ สลิปธนาคารที่ต้องรอ (SlipOK 1010) จะเข้าคิว แล้วระบบตรวจซ้ำเองสูงสุด 8 ครั้ง ผ่านแล้วเปิด/ต่อ Pro และลบรูปทันที
 7. **รายชื่อ Pro ในหน้าแอดมิน (migration 013)**: รัน `013_admin_members.sql` เพิ่ม `profiles.last_seen_at` (จดเวลาซิงก์ล่าสุดด้วย trigger บน `records` ไม่เกินทุก 10 นาที) + `admin_note` (ผู้ใช้อ่านไม่ได้) และฟังก์ชัน `admin_list_members`, `admin_set_member_note`, `admin_list_code_uses` แอดมินเห็นแค่ชื่อ LINE/วันที่/ที่มาของ Pro
-8. **จำกัดการส่งสลิป (migration 015, ตรวจความปลอดภัย 2026-12-17)**: รัน `015_slip_rate_limit.sql` แล้ว deploy `verify-slip` ใหม่ → บัญชีละไม่เกิน 5 ครั้ง/10 นาที และ 20 ครั้ง/วัน กันคนกดส่งรัว ๆ จนโควตา SlipOK หมด (ยังไม่รัน 015 = function ข้ามการจำกัดเอง ไม่พัง)
+8. **จำกัดการส่งสลิป (migration 015, ตรวจความปลอดภัย 2026-12-17)**: รัน `015_slip_rate_limit.sql` แล้ว deploy `verify-slip` ใหม่ → บัญชีละไม่เกิน 5 ครั้ง/10 นาที และ 20 ครั้ง/วัน กันคนกดส่งรัว ๆ จนโควตา SlipOK หมด (ต้องรัน 015 ก่อน deploy ไม่งั้นส่งสลิปไม่ได้)
+9. **คิวตรวจสลิปรุ่นใหม่ (migration 017)** ทำตามลำดับ ระบบไม่หยุดระหว่างทาง:
+   1. รัน `017_slip_queue_hardening.sql`
+   2. รัน `select public.install_slip_cron('<project ref>');` สร้างรหัสของงานตั้งเวลาเก็บใน Vault เอง ไม่ต้องคัดลอก (รันซ้ำ = เปลี่ยนรหัสใหม่)
+   3. deploy `verify-slip` รุ่นใหม่
+   - ย้อนกลับ: deploy รุ่นก่อนหน้า (ทำงานกับฐานที่รัน 017 แล้วได้) ถ้าต้องการย้อนฐานด้วยค่อยรัน `rollback/017_down.sql`
+   - ทดสอบฐาน: `psql -v ON_ERROR_STOP=1 -f supabase/tests/payment.sql` (ฐานทดสอบเท่านั้น)
+   - ทดสอบด้วยสลิปจำลอง: ตั้ง secret `SLIP_MOCK=on` ในโปรเจกต์ staging (ใช้กับเว็บจริงไม่ได้) แล้วส่งไฟล์ที่ข้างในเป็น JSON คำตอบของ SlipOK ไม่ต้องใส่คีย์ SlipOK
+   - เปลี่ยนบัญชีรับเงิน: แก้ `RECEIVER` ใน `logic.ts`, `PAY_ACCOUNT` ใน `src/config.ts` และบัญชีใน SlipOK ให้ตรงกัน แล้ว deploy ใหม่
 กติกา: ยอดต้อง 299 บาทพอดี, โอนมาไม่เกิน 3 วัน, เข้าบัญชีที่ตั้งใน SlipOK, สลิปเดียวใช้ได้ครั้งเดียว (`slip_payments.trans_ref`)
 เก็บแค่เลขอ้างอิง ยอด เวลาโอน และบัญชีผู้ใช้ ไม่เก็บชื่อ/เลขบัญชีผู้โอน
 ดูรายการ: `select s.*, p.display_name from public.slip_payments s left join public.profiles p using (user_id) order by s.created_at desc;`

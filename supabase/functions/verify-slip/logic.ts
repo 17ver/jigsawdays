@@ -14,7 +14,7 @@ export type SlipReason =
   | 'config'; // ตั้งค่าฝั่งเราผิด (คีย์/สาขา/แพ็กเกจ/โควตา) ผู้ใช้แก้เองไม่ได้
 
 export type SlipResult =
-  | { kind: 'ok'; transRef: string; amount: number; days: number; transAt: string | null; duplicate: boolean }
+  | { kind: 'ok'; transRef: string; amount: number; days: number; transAt: string; duplicate: boolean }
   | { kind: 'error'; reason: SlipReason; detail?: string };
 
 interface SlipData {
@@ -23,6 +23,39 @@ interface SlipData {
   transTime?: string;
   transTimestamp?: string;
   amount?: number | string;
+  receivingBank?: string;
+  receiver?: { account?: { type?: string; value?: string }; proxy?: { type?: string; value?: string } };
+}
+
+/** บัญชีรับเงิน (ตรงกับ PAY_ACCOUNT ใน src/config.ts ซึ่งแสดงในแอปอยู่แล้ว มีเทสต์คุมให้ตรงกัน) */
+export const RECEIVER = { account: '0684025715', bank: '014' };
+/** ต้องเห็นเลขบัญชีอย่างน้อยเท่านี้หลักจึงจะเทียบได้ (ธนาคารปิดบางหลักไว้ เช่น xxx-x-x2571-x) */
+const MIN_VISIBLE = 4;
+/** นาฬิกาธนาคารกับเราต่างกันได้ไม่เกินนี้ */
+const CLOCK_SKEW_MS = 15 * 60_000;
+
+/**
+ * เทียบบัญชีผู้รับในสลิปกับบัญชีของเรา
+ * 'unknown' = สลิปไม่มีเลขให้เทียบพอ → ไม่เปิด Pro เอง ให้ทีมงานตรวจ
+ */
+export function matchReceiver(d: SlipData, want: { account: string; bank: string }): 'match' | 'mismatch' | 'unknown' {
+  const bank = String(d.receivingBank ?? '').trim();
+  if (bank && bank.padStart(3, '0') !== want.bank) return 'mismatch';
+  const masked = String(d.receiver?.account?.value ?? '').replace(/[\s-]/g, '').toLowerCase();
+  if (!/^[0-9x*]+$/.test(masked)) return 'unknown';
+  if (masked.length === want.account.length) {
+    let seen = 0;
+    for (let i = 0; i < masked.length; i++) {
+      if (!/\d/.test(masked[i])) continue;
+      if (masked[i] !== want.account[i]) return 'mismatch';
+      seen++;
+    }
+    return seen >= MIN_VISIBLE ? 'match' : 'unknown';
+  }
+  // ความยาวไม่เท่าเลขเต็ม: ไม่รู้ตำแหน่งแน่ชัด จึงดูได้แค่ว่าเลขที่เห็นติดกันอยู่ในบัญชีเราไหม
+  const runs = masked.match(/\d+/g) ?? [];
+  if (runs.some((r) => !want.account.includes(r))) return 'mismatch';
+  return runs.some((r) => r.length >= MIN_VISIBLE) ? 'match' : 'unknown';
 }
 
 /** สลิปบางธนาคาร (เช่น กรุงเทพ) ตรวจได้หลังโอนไปสักพัก: อ่านจำนวนนาทีจากข้อความ SlipOK (1010) */
@@ -53,6 +86,7 @@ export interface Plan {
 
 export interface Rules {
   plans: Plan[];
+  receiver: { account: string; bank: string };
   maxAgeDays: number;
   now: Date;
 }
@@ -63,11 +97,15 @@ function checkData(data: SlipData | undefined, rules: Rules, duplicate: boolean)
   const amount = Number(data?.amount);
   const plan = Number.isFinite(amount) ? rules.plans.find((p) => Math.abs(amount - p.amount) < 0.001) : undefined;
   if (!plan) return { kind: 'error', reason: 'amount' };
+  // ตรวจบัญชีผู้รับเองทุกครั้ง ไม่ว่าผู้ให้บริการตอบสถานะใด
+  const to = matchReceiver(data ?? {}, rules.receiver);
+  if (to === 'mismatch') return { kind: 'error', reason: 'receiver' };
+  if (to === 'unknown') return { kind: 'error', reason: 'config', detail: 'receiver not comparable' };
   const transAt = slipTime(data ?? {});
-  if (transAt) {
-    const age = rules.now.getTime() - Date.parse(transAt);
-    if (age > rules.maxAgeDays * 86_400_000) return { kind: 'error', reason: 'too_old' };
-  }
+  if (!transAt) return { kind: 'error', reason: 'config', detail: 'no transfer time' };
+  const age = rules.now.getTime() - Date.parse(transAt);
+  if (age > rules.maxAgeDays * 86_400_000) return { kind: 'error', reason: 'too_old' };
+  if (age < -CLOCK_SKEW_MS) return { kind: 'error', reason: 'config', detail: 'transfer time in future' };
   return { kind: 'ok', transRef, amount, days: plan.days, transAt, duplicate };
 }
 
