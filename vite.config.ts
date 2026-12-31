@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import type { Plugin } from 'vite';
 
-// Content-Security-Policy (ตรวจความปลอดภัย 2026-12-17): GitHub Pages ตั้ง header เองไม่ได้ จึงใส่เป็น <meta>
+// Content-Security-Policy (ตรวจความปลอดภัย 2026-12-17): ใส่เป็น <meta>; ส่วนที่ <meta> ทำไม่ได้ (frame-ancestors, HSTS ฯลฯ) อยู่ใน public/_headers
 // อนุญาตเฉพาะสคริปต์ของแอปเอง + Cloudflare Web Analytics และส่งข้อมูลได้แค่ Supabase ของเรา + Cloudflare
 // ใส่ตอน build เท่านั้น (ตอน dev Vite ใช้ inline script) — เพิ่มบริการภายนอกใหม่ต้องเพิ่มโดเมนที่นี่ด้วย
 const CSP = [
