@@ -498,34 +498,14 @@ export interface PassCodeRow {
   uses?: number;
 }
 
-// แอดมิน: เข้าด้วยชื่อผู้ใช้+รหัสผ่าน (ตรวจที่เซิร์ฟเวอร์, migration 005) ได้ token 12 ชม. เก็บใน sessionStorage
-const ADMIN_KEY = 'jigsawdays.adminToken';
-export const adminToken = () => sessionStorage.getItem(ADMIN_KEY);
-
-/** คืน 'ok' | 'wrong' | 'locked' */
-export async function adminLogin(user: string, pass: string): Promise<'ok' | 'wrong' | 'locked'> {
-  const { data, error } = await sb().rpc('admin_login', { p_user: user, p_pass: pass });
-  if (error) {
-    if (error.message.includes('locked')) return 'locked';
-    throw error;
-  }
-  if (!data) return 'wrong';
-  sessionStorage.setItem(ADMIN_KEY, data as string);
-  return 'ok';
-}
-
+/** ออกจากระบบแอดมิน: ทุกเครื่องต้องใส่รหัส 6 หลักใหม่ (ไม่ออกจากบัญชี LINE ในแอป) */
 export async function adminLogout() {
-  const t = adminToken();
-  sessionStorage.removeItem(ADMIN_KEY);
-  if (t) await sb().rpc('admin_logout', { p_token: t });
-  // ทางใหม่: ทุกเครื่องต้องใส่รหัส 6 หลักใหม่ (ไม่ออกจากบัญชี LINE ในแอป)
-  if (state.session) await sb().rpc('admin_sign_out');
+  const { error } = await sb().rpc('admin_sign_out');
+  if (error) throw error;
 }
-
-/** token ของทางเข้าเดิม; เข้าด้วยบัญชี + รหัส 6 หลัก = null (เซิร์ฟเวอร์ดูสิทธิ์จาก session เอง) */
-const needToken = () => adminToken();
 
 // แอดมิน: บัญชีของแอป (LINE) + รหัส 6 หลักจากแอป Authenticator (migration 018)
+// ฟังก์ชัน admin_* ยังรับ p_token จากระบบเดิม ส่ง null เสมอ เซิร์ฟเวอร์ดูสิทธิ์จาก session เอง
 export const ADMIN_RETURN_KEY = 'jigsawdays.adminReturn';
 
 /** ไปหน้า LINE แล้วกลับมาที่หน้าแอดมิน */
@@ -579,7 +559,7 @@ export async function adminMfaVerify(factorId: string, code: string): Promise<bo
 /** แอดมิน: สร้างรหัส Jigsawdays Pro — 365 วัน = ใช้ครั้งเดียว; 1–364 วัน (ทดลอง, migration 009) = 1 รหัสใช้ร่วมทั้งห้อง กรอกได้ภายใน openDays วัน */
 export async function adminMakeCodes(count: number, note: string, days = 365, openDays = 7): Promise<string[]> {
   const { data, error } = await sb().rpc('admin_make_pass_codes', {
-    p_token: needToken(),
+    p_token: null,
     p_count: count,
     p_note: note,
     p_days: days,
@@ -591,7 +571,7 @@ export async function adminMakeCodes(count: number, note: string, days = 365, op
 
 /** แอดมิน: รหัสล่าสุดและผู้ใช้ */
 export async function adminListCodes(): Promise<PassCodeRow[]> {
-  const { data, error } = await sb().rpc('admin_list_pass_codes', { p_token: needToken(), p_limit: 500 });
+  const { data, error } = await sb().rpc('admin_list_pass_codes', { p_token: null, p_limit: 500 });
   if (error) throw error;
   return (data as PassCodeRow[] | null) ?? [];
 }
@@ -616,13 +596,13 @@ export interface MemberRow {
 }
 
 export async function adminListMembers(): Promise<MemberRow[]> {
-  const { data, error } = await sb().rpc('admin_list_members', { p_token: needToken() });
+  const { data, error } = await sb().rpc('admin_list_members', { p_token: null });
   if (error) throw error;
   return ((data as MemberRow[] | null) ?? []).map((r) => ({ ...r, slip_total: Number(r.slip_total) }));
 }
 
 export async function adminSetMemberNote(userId: string, note: string): Promise<void> {
-  const { error } = await sb().rpc('admin_set_member_note', { p_token: needToken(), p_user: userId, p_note: note });
+  const { error } = await sb().rpc('admin_set_member_note', { p_token: null, p_user: userId, p_note: note });
   if (error) throw error;
 }
 
@@ -634,7 +614,7 @@ export interface CodeUseRow {
 
 /** แอดมิน: ใครกรอกรหัสงานบรรยาย (รหัสใช้ร่วม) นี้บ้าง */
 export async function adminListCodeUses(code: string): Promise<CodeUseRow[]> {
-  const { data, error } = await sb().rpc('admin_list_code_uses', { p_token: needToken(), p_code: code });
+  const { data, error } = await sb().rpc('admin_list_code_uses', { p_token: null, p_code: code });
   if (error) throw error;
   return (data as CodeUseRow[] | null) ?? [];
 }
@@ -659,7 +639,7 @@ export interface AdminStats {
 }
 
 export async function adminStats(): Promise<AdminStats> {
-  const { data, error } = await sb().rpc('admin_stats', { p_token: needToken() });
+  const { data, error } = await sb().rpc('admin_stats', { p_token: null });
   if (error) throw error;
   const row = ((data as Record<string, unknown>[] | null) ?? [])[0] ?? {};
   return Object.fromEntries(Object.entries(row).map(([k, v]) => [k, Number(v) || 0])) as unknown as AdminStats;
