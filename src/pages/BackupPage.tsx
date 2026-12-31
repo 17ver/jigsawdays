@@ -11,6 +11,7 @@ import { InstallCard } from '../components/InstallCard';
 import { SoundCard } from '../components/SoundCard';
 
 const AccountCard = lazy(() => import('../components/AccountCard').then((m) => ({ default: m.AccountCard })));
+const DeleteAllCard = lazy(() => import('../components/AccountCard').then((m) => ({ default: m.DeleteAllCard })));
 
 type Msg = { kind: 'ok' | 'err'; text: string } | null;
 
@@ -220,6 +221,12 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
         </button>
       </details>
 
+      {cloudEnabled() && (
+        <Suspense fallback={null}>
+          <DeleteAllCard />
+        </Suspense>
+      )}
+
       <ConfirmDialog
         open={wipeOpen}
         title="ลบข้อมูลทั้งหมดในเครื่องนี้?"
@@ -246,7 +253,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
         {wipeSignedIn && (
           <p>
             คุณล็อกอิน LINE อยู่ ระบบจะออกจากระบบให้ด้วย ข้อมูลบนคลาวด์ไม่ถูกลบ ล็อกอินบัญชีเดิมอีกครั้งก็ดึงกลับมาได้
-            (ถ้าจะลบบนคลาวด์ด้วย ใช้ปุ่ม "ลบข้อมูลของฉันบนคลาวด์" ในส่วนบัญชี)
+            (ถ้าจะลบบนคลาวด์ด้วย ใช้เมนูสีแดง "ลบข้อมูลของฉันทั้งหมด (คลาวด์ + เครื่องนี้)")
           </p>
         )}
       </ConfirmDialog>
