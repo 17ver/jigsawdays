@@ -210,12 +210,12 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
       <details className="card fold-card">
         <summary>
           <h2 className="card-title">ลบข้อมูลในเครื่องนี้</h2>
-          <span className="fold-hint">ไม่บังคับ · แตะเพื่ออ่านก่อน</span>
+          <span className="fold-hint">สำหรับเริ่มใหม่ หรือให้คนอื่นใช้เครื่องต่อ</span>
         </summary>
         <p>
-          ปกติแอปไม่ลบข้อมูลของคุณเอง ถ้าต้องการล้างทุกอย่างในเครื่องนี้ (เช่น จะให้คนอื่นใช้เครื่องต่อ หรืออยากเริ่มใหม่)
-          กดปุ่มนี้ได้ ระบบจะถามยืนยันก่อนทุกครั้ง
+          ลบนิสัย บันทึกการทำ และไดอารี่ทั้งหมดในเครื่องนี้ ควรแชร์ไฟล์สำรองเก็บไว้ก่อน ระบบจะถามยืนยันก่อนลบ
         </p>
+        <p>ถ้าใช้ Pro อยู่ ข้อมูลบนคลาวด์ไม่ถูกลบ เข้าสู่ระบบใหม่ก็ดึงกลับมาได้</p>
         <button type="button" className="danger-outline-btn" onClick={() => void openWipe()}>
           ลบข้อมูลทั้งหมดในเครื่อง
         </button>
