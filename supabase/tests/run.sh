@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 IMAGE=${IMAGE:-supabase/postgres:17.6.1.063@sha256:178f0976b54a39237096bfa310c1a352dbc82fb1b08dda45cdb8acb5d40c1426}
 NAME=jigsawdays-dbtest-$$
 trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
-docker run -d --name "$NAME" -e POSTGRES_PASSWORD=postgres -v "$PWD:/supabase:ro" "$IMAGE" >/dev/null
+docker run -d --name "$NAME" -e POSTGRES_PASSWORD=postgres -p 127.0.0.1::5432 -v "$PWD:/supabase:ro" "$IMAGE" >/dev/null
 
 sql() { # sql <role> <psql args...>
   local role=$1; shift
@@ -38,3 +38,6 @@ echo 'ok  access.sql จับสิทธิ์ที่เกินได้'
 # ขั้นตอนหลังกู้คืน (รัน 017, 018, 020 ซ้ำ + ตรวจสิทธิ์)
 sql postgres -v project_ref=abcdefghijklmnopqrst -f /supabase/restore/after.sql
 run_tests 'หลังกู้คืน'
+
+# กู้ข้อมูลผู้ใช้คนเดียวจากไฟล์สำรอง (docs/restore-one-user.md)
+CONTAINER=$NAME bash tests/one-user.sh

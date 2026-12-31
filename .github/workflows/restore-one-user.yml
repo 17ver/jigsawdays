@@ -1,0 +1,80 @@
+name: Restore one user from backup
+
+# กู้ข้อมูลของผู้ใช้คนเดียวจากไฟล์สำรองรายสัปดาห์ (กดเองเท่านั้น) ขั้นตอนเต็ม: docs/restore-one-user.md
+# log ของ repo เปิดสาธารณะ จึงแสดงแค่จำนวน และปิดบังรหัสผู้ใช้
+
+on:
+  workflow_dispatch:
+    inputs:
+      user_id:
+        description: 'User UID จาก Supabase → Authentication → Users (ห้ามใส่ชื่อ)'
+        required: true
+      backup:
+        description: 'ไฟล์สำรองก่อนวันที่ข้อมูลหาย: YYYY-MM-DD (วันเดียวมีหลายชุด = ชุดแรกของวัน) หรือเลขรอบ (run id)'
+        required: true
+      mode:
+        description: 'missing = เติมเฉพาะที่หายไป, deleted = เอาสิ่งที่ผู้ใช้ลบเองกลับมาด้วย'
+        type: choice
+        options: [missing, deleted]
+        default: missing
+      from_day:
+        description: 'กู้ตั้งแต่วันที่ YYYY-MM-DD (ว่าง = ทั้งหมด)'
+      to_day:
+        description: 'ถึงวันที่ YYYY-MM-DD (ว่าง = ทั้งหมด)'
+      apply:
+        description: 'เขียนลงฐานจริง (ไม่ติ๊ก = ดูตัวอย่างอย่างเดียว)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Restore
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          # อ่านค่าที่กรอกจากไฟล์ ไม่ผ่าน env ของ step เพื่อไม่ให้รหัสผู้ใช้ขึ้นใน log
+          input() { jq -r --arg k "$1" '.inputs[$k] // "" | tostring' "$GITHUB_EVENT_PATH"; }
+          USER_ID=$(input user_id | tr -d '[:space:]' | tr 'A-Z' 'a-z')
+          [ -n "$USER_ID" ] && echo "::add-mask::$USER_ID"
+          MODE=$(input mode) FROM=$(input from_day) TO=$(input to_day) APPLY=$(input apply)
+          BACKUP=$(input backup | tr -d '[:space:]')
+          [[ $BACKUP =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{6,})$ ]] || { echo '::error::ไฟล์สำรองต้องเป็น YYYY-MM-DD หรือเลขรอบ'; exit 1; }
+          # เฉพาะไฟล์จาก main ของ repo นี้เอง ที่ยังไม่หมดอายุ
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" | jq -r '[.artifacts[]
+            | select((.name | startswith("jigsawdays-db-")) and (.expired | not)
+              and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | sort_by(.created_at)[] | "\(.id) \(.name) \(.created_at) \(.workflow_run.id)"' >"$RUNNER_TEMP/list"
+          echo 'ไฟล์สำรองที่มี (ชื่อ / เวลา UTC / เลขรอบ):'
+          cut -d' ' -f2- "$RUNNER_TEMP/list"
+          PICK=$(awk -v b="$BACKUP" '($2 == "jigsawdays-db-" b || $4 == b) && !done { print; done = 1 }' "$RUNNER_TEMP/list")
+          [ -n "$PICK" ] || { echo '::error::ไม่พบไฟล์สำรองที่ระบุ'; exit 1; }
+          echo "ใช้ไฟล์: ${PICK#* }"
+          mkdir "$RUNNER_TEMP/backup"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${PICK%% *}/zip" >"$RUNNER_TEMP/backup.zip"
+          unzip -q "$RUNNER_TEMP/backup.zip" -d "$RUNNER_TEMP/backup"
+          BACKUP_FILE=$(find "$RUNNER_TEMP/backup" -name '*.tar.gz.gpg' | head -n 1)
+          export USER_ID MODE FROM TO APPLY BACKUP_FILE
+          # ใส่ผลไว้หน้าสรุปของรอบด้วย (ตาราง = ข้อความความกว้างคงที่)
+          echo '```' >>"$GITHUB_STEP_SUMMARY"
+          rc=0
+          bash supabase/restore/one-user.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
+          echo '```' >>"$GITHUB_STEP_SUMMARY"
+          exit "$rc"

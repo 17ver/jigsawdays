@@ -353,6 +353,58 @@ describe('คลาวด์ว่างหรือย้อนกลับไ�
     expect((await readAllData(a)).identity).toBe('จาก b หลังกู้');
   });
 
+  // เหมือน supabase/restore/one-user.sql: เติมแถวที่หาย/ถูกลบด้วย client_ts เดิม ไม่ทับแถวที่ยังใช้อยู่
+  async function restoreOneUser(backup: Map<string, Required<RemoteRow>>) {
+    const rows = [...backup.values()].filter((r) => !r.deleted && (remote.rows.get(`${r.tbl}|${r.key}`)?.deleted ?? true));
+    await remote.push(
+      rows.map((r) => ({ ...r, client_ts: Math.max(r.client_ts, remote.rows.get(`${r.tbl}|${r.key}`)?.client_ts ?? 0) })),
+    );
+  }
+
+  it('กู้เฉพาะคน: นิสัยที่ลบไปกลับมาทุกเครื่อง และของที่แก้หลังสำรองไม่ถูกทับ', async () => {
+    const a = await linked();
+    const b = newDb();
+    const [h] = await a.habits.toArray();
+    await pressHabit(h.id, '2026-12-09', 'full', a);
+    await saveDiary({ date: '2026-12-09', oneLine: 'ก่อนสำรอง' }, a);
+    await syncOnce(remote, a);
+    await attachAccount(remote, 'u1', b);
+    const backup = structuredClone(remote.rows);
+    await tick();
+    await deleteHabit(h.id, a);
+    await saveDiary({ date: '2026-12-09', oneLine: 'แก้หลังสำรอง' }, a);
+    await syncOnce(remote, a);
+    await tick();
+    await restoreOneUser(backup);
+    // b ยังไม่ได้เปิดตั้งแต่ก่อนลบ
+    for (const d of [a, b, a]) {
+      expect(await checkCloud(remote, d, true)).toBe('behind');
+      await resendAll(remote, d);
+    }
+    for (const d of [a, b]) {
+      expect((await d.habits.get(h.id))?.name).toBe(h.name);
+      expect((await d.logs.get([h.id, '2026-12-09']))?.kind).toBe('full');
+      expect((await d.diaries.get('2026-12-09'))?.oneLine).toBe('แก้หลังสำรอง');
+    }
+  });
+
+  it('กู้เฉพาะคน: คลาวด์หาย แต่เครื่องยังมีของใหม่กว่าไฟล์สำรอง → ของใหม่ชนะ', async () => {
+    const a = await linked();
+    await saveDiary({ date: '2026-12-09', oneLine: 'ก่อนสำรอง' }, a);
+    await syncOnce(remote, a);
+    const backup = structuredClone(remote.rows);
+    await tick();
+    await saveDiary({ date: '2026-12-09', oneLine: 'แก้หลังสำรอง' }, a);
+    await syncOnce(remote, a);
+    await remote.deleteAll();
+    await tick();
+    await restoreOneUser(backup);
+    expect(await checkCloud(remote, a, true)).toBe('behind');
+    await resendAll(remote, a);
+    expect((await a.diaries.get('2026-12-09'))?.oneLine).toBe('แก้หลังสำรอง');
+    expect(remote.rows.get('diaries|2026-12-09')?.data).toMatchObject({ oneLine: 'แก้หลังสำรอง' });
+  });
+
   it('ของที่แก้ในเครื่องแต่ยังไม่ได้ส่ง ไม่หายตอนส่งขึ้นใหม่', async () => {
     const a = await linked();
     const [h] = await a.habits.toArray();
