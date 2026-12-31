@@ -1,5 +1,5 @@
 // ตรวจผลลัพธ์ของ npm run build: ใช้ฐานจริงเท่านั้น ไม่มีของ staging และไม่มีกุญแจฝั่งเซิร์ฟเวอร์หลุดไปหน้าเว็บ
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
@@ -16,4 +16,6 @@ const headers = readFileSync('dist/_headers', 'utf8');
 for (const name of ['Strict-Transport-Security', "frame-ancestors 'none'", 'X-Frame-Options: DENY', 'X-Content-Type-Options: nosniff']) {
   assert(headers.includes(name), 'Security header missing: ' + name);
 }
+// ไม่มี 404.html = Cloudflare Pages ตอบหน้าแอปแทนไฟล์ที่ไม่มี แล้วเบราว์เซอร์จำไฟล์เสียไว้ (แอปสะดุดหลังขึ้นรุ่นใหม่)
+assert(existsSync('dist/404.html'), '404.html missing');
 console.log('Production build verified: production database only, no server-side secrets, security headers present.');

@@ -45,13 +45,52 @@ async function activateWaitingWorker(): Promise<void> {
   });
 }
 
+/** ที่อยู่ไฟล์ JS ของแอปที่หน้านี้เคยขอ + ไฟล์ที่ error บอกว่าโหลดไม่ได้ */
+export function appScriptUrls(err: unknown, requested: string[], origin: string): string[] {
+  const msg = String((err as { message?: unknown })?.message ?? err ?? '');
+  const all = [...(msg.match(/https?:\/\/[^\s'")]+/g) ?? []), ...requested];
+  return [...new Set(all)].filter((u) => {
+    try {
+      const url = new URL(u);
+      return url.origin === origin && /\/assets\/[^/]+\.js$/.test(url.pathname);
+    } catch {
+      return false;
+    }
+  });
+}
+
+const REFRESH_WAIT_MS = 5000;
+
+/**
+ * เบราว์เซอร์อาจจำคำตอบผิดของไฟล์ย่อยไว้ (ขอไฟล์ตอนเว็บกำลังขึ้นรุ่นใหม่พอดี หมอนัทเจอ 2026-12-31)
+ * โหลดหน้าใหม่เฉย ๆ จะได้ของเดิมซ้ำ → ขอไฟล์จากเว็บใหม่ทับของที่จำไว้ก่อน (ไม่แตะ IndexedDB)
+ */
+export async function refreshAppFiles(err?: unknown): Promise<void> {
+  if (!navigator.onLine) return;
+  const requested = performance.getEntriesByType('resource').map((e) => e.name);
+  const refresh = async (url: string) => {
+    if ('caches' in window) {
+      for (const key of await caches.keys()) {
+        const cache = await caches.open(key);
+        const hit = await cache.match(url);
+        if (hit && !/javascript/.test(hit.headers.get('content-type') ?? '')) await cache.delete(url);
+      }
+    }
+    await fetch(url, { cache: 'reload' });
+  };
+  await Promise.race([
+    Promise.allSettled(appScriptUrls(err, requested, window.location.origin).map(refresh)),
+    new Promise((r) => setTimeout(r, REFRESH_WAIT_MS)),
+  ]);
+}
+
 let reloading = false;
 
 /**
  * โหลดแอปใหม่หนึ่งครั้ง คืนค่า true ถ้ากำลังโหลดใหม่
  * false = เพิ่งโหลดใหม่ไปแล้วยังพังอยู่ (ให้แสดงหน้าข้อความแทน ไม่วน)
  */
-export function reloadOnce(): boolean {
+export function reloadOnce(err?: unknown): boolean {
   if (reloading) return true;
   if (recentlyReloaded()) return false;
   reloading = true;
@@ -60,7 +99,7 @@ export function reloadOnce(): boolean {
   } catch {
     /* โหมดส่วนตัวบางเบราว์เซอร์ใช้ sessionStorage ไม่ได้ — ยังโหลดใหม่ได้ */
   }
-  void activateWaitingWorker().finally(() => window.location.reload());
+  void Promise.allSettled([refreshAppFiles(err), activateWaitingWorker()]).then(() => window.location.reload());
   return true;
 }
 
@@ -68,10 +107,10 @@ export function reloadOnce(): boolean {
 export function installChunkErrorRecovery() {
   // Vite ส่ง event นี้เมื่อ preload ไฟล์ JS/CSS ของ import() ไม่สำเร็จ
   window.addEventListener('vite:preloadError', (e) => {
-    if (reloadOnce()) e.preventDefault();
+    if (reloadOnce((e as Event & { payload?: unknown }).payload)) e.preventDefault();
   });
   window.addEventListener('unhandledrejection', (e) => {
-    if (isChunkLoadError(e.reason)) reloadOnce();
+    if (isChunkLoadError(e.reason)) reloadOnce(e.reason);
   });
 }
 

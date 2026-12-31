@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react';
-import { reloadOnce } from '../lib/recover';
+import { refreshAppFiles, reloadOnce } from '../lib/recover';
 
 // ถ้ามีอะไรพังระหว่างแสดงผล ไม่ปล่อยให้เป็นจอว่าง (หมอนัท 2026-12-17)
 // - ส่วนใหญ่เกิดหลังอัปเดตแอป → โหลดใหม่เองหนึ่งครั้ง ผู้ใช้ไม่ต้องทำอะไร
@@ -8,6 +8,7 @@ type State = { failed: boolean; reloading: boolean };
 
 export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   state: State = { failed: false, reloading: false };
+  private error: unknown;
 
   static getDerivedStateFromError(): Partial<State> {
     return { failed: true };
@@ -15,8 +16,17 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   componentDidCatch(error: unknown) {
     console.error(error);
-    this.setState({ reloading: reloadOnce() });
+    this.error = error;
+    this.setState({ reloading: reloadOnce(error) });
   }
+
+  /** ขอไฟล์ของแอปจากเว็บใหม่ก่อน แล้วค่อยโหลดหน้าใหม่ (โหลดหน้าใหม่เฉย ๆ อาจได้ไฟล์เสียที่เบราว์เซอร์จำไว้) */
+  private retry = () => {
+    this.setState({ reloading: true });
+    void refreshAppFiles(this.error)
+      .catch(() => undefined)
+      .then(() => window.location.reload());
+  };
 
   render() {
     if (!this.state.failed) return this.props.children;
@@ -30,7 +40,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
               <>
                 <p className="card-title">แอปสะดุดนิดหน่อย</p>
                 <p>แตะปุ่มด้านล่างเพื่อโหลดแอปใหม่ ข้อมูลนิสัยและไดอารี่ของคุณยังอยู่ครบในเครื่อง</p>
-                <button type="button" className="primary-btn" onClick={() => window.location.reload()}>
+                <button type="button" className="primary-btn" onClick={this.retry}>
                   โหลดแอปใหม่
                 </button>
               </>
