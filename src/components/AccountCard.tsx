@@ -1044,31 +1044,11 @@ function CodeForm() {
 function ProductionAccountCard() {
   const s = useSyncExternalStore(accountStore.subscribe, accountStore.get);
   const pending = useLiveQuery(() => db.outbox.count(), []);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   // กดแล้วต้องเห็นว่ากำลังทำงาน แม้ซิงก์จะเสร็จเร็วมาก (ค้างวงหมุนไว้อย่างน้อย ~0.7 วิ)
   const [pressing, setPressing] = useState(false);
   const [justSynced, setJustSynced] = useState(0);
-  const [leaving, setLeaving] = useState<null | "signout" | "delete">(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  // เตรียมไฟล์สำรองไว้ล่วงหน้า ให้กด "แชร์ไฟล์สำรองก่อน" ในหน้าต่างลบได้ทันที (iOS ต้องการ user gesture)
-  const backupData = useLiveQuery(() => (confirmDelete ? readAllData() : undefined), [confirmDelete]);
-  const backupFile = useMemo(() => (backupData ? makeBackupFile(backupData) : null), [backupData]);
-  const shareBeforeDelete = async () => {
-    if (!backupFile) return;
-    const outcome = await shareOrDownload(backupFile);
-    if (outcome !== "cancelled") await markBackedUp();
-  };
-  /** ลบบนคลาวด์ก่อน สำเร็จแล้วค่อยล้างในเครื่อง (ลบคลาวด์ไม่สำเร็จ = ในเครื่องยังอยู่ครบ) หมอนัท 2026-12-21 */
-  const deleteEverywhere = async () => {
-    await deleteCloudData();
-    await wipeLocalData();
-    try {
-      for (const k of Object.keys(localStorage)) if (k.startsWith("jigsawdays.")) localStorage.removeItem(k);
-    } catch {
-      /* ไม่มี localStorage ก็ไม่เป็นไร */
-    }
-  };
+  const [leaving, setLeaving] = useState(false);
 
   const pressSync = async () => {
     setPressing(true);
@@ -1080,12 +1060,12 @@ function ProductionAccountCard() {
       setJustSynced((n) => n + 1);
     }
   };
-  const runLeave = async (kind: "signout" | "delete", fn: () => Promise<void>) => {
-    setLeaving(kind);
+  const runSignOut = async () => {
+    setLeaving(true);
     try {
-      await fn();
+      await signOut();
     } finally {
-      setLeaving(null);
+      setLeaving(false);
     }
   };
 
@@ -1279,12 +1259,12 @@ function ProductionAccountCard() {
             <button
               type="button"
               className="link-btn busy-btn"
-              aria-busy={leaving === "signout"}
-              disabled={leaving !== null}
-              onClick={() => (neverPro ? void runLeave("signout", signOut) : setConfirmSignOut(true))}
+              aria-busy={leaving}
+              disabled={leaving}
+              onClick={() => (neverPro ? void runSignOut() : setConfirmSignOut(true))}
             >
-              {leaving === "signout" && <span className="spinner" aria-hidden="true" />}
-              {leaving === "signout"
+              {leaving && <span className="spinner" aria-hidden="true" />}
+              {leaving
                 ? "กำลังออกจากระบบ…"
                 : s.isMember
                   ? "ออกจากระบบ (ข้อมูลยังอยู่บนคลาวด์)"
@@ -1292,26 +1272,15 @@ function ProductionAccountCard() {
                     ? "ออกจากระบบ LINE"
                     : "ออกจากระบบ (ล้างข้อมูลในเครื่องนี้)"}
             </button>
-            {/* ยังไม่เคยเป็น Pro = ไม่มีข้อมูลบนคลาวด์ ไม่ต้องมีปุ่มลบ */}
-            {!neverPro && (
-              <button
-                type="button"
-                className="link-btn danger"
-                disabled={leaving !== null}
-                onClick={() => setConfirmDelete(true)}
-              >
-                ลบข้อมูลของฉันทั้งหมด (คลาวด์ + เครื่องนี้)
-              </button>
-            )}
           </div>
           <ConfirmDialog
             open={confirmSignOut}
             title={s.isMember ? "ออกจากระบบ?" : "ออกจากระบบ และล้างข้อมูลในเครื่องนี้?"}
             confirmLabel="ออกจากระบบ"
             busyLabel="กำลังออกจากระบบ…"
-            busy={leaving === "signout"}
+            busy={leaving}
             onCancel={() => setConfirmSignOut(false)}
-            onConfirm={() => void runLeave("signout", signOut).then(() => setConfirmSignOut(false))}
+            onConfirm={() => void runSignOut().then(() => setConfirmSignOut(false))}
           >
             {s.isMember ? (
               <p>
@@ -1325,51 +1294,122 @@ function ProductionAccountCard() {
               </p>
             )}
           </ConfirmDialog>
-          <ConfirmDialog
-            open={confirmDelete}
-            title="ลบข้อมูลทั้งหมด ทั้งบนคลาวด์และในเครื่องนี้?"
-            confirmLabel="ลบเลย"
-            busyLabel="กำลังลบ…"
-            busy={leaving === "delete"}
-            onCancel={() => {
-              setConfirmDelete(false);
-              setDeleteError(null);
-            }}
-            onConfirm={() => {
-              setDeleteError(null);
-              void runLeave("delete", deleteEverywhere)
-                .then(() => setConfirmDelete(false))
-                .catch((e: unknown) =>
-                  setDeleteError(
-                    `ลบไม่สำเร็จ ข้อมูลบนคลาวด์ยังอยู่ ลองใหม่อีกครั้ง (${e instanceof Error ? e.message : String(e)})`,
-                  ),
-                );
-            }}
-          >
-            <p className="warn">
-              นิสัย บันทึกการทำ และไดอารี่ของคุณจะถูกลบทั้งบนคลาวด์และในเครื่องนี้ กู้คืนไม่ได้
-            </p>
-            <p>
-              เครื่องอื่นที่ล็อกอินบัญชีนี้ไว้ (เช่น มือถือ) จะถูกล้างข้อมูลและออกจากระบบเองเมื่อเปิดแอปครั้งถัดไป
-              ถ้าอยากเก็บข้อมูลไว้ ให้แชร์ไฟล์สำรองก่อน
-            </p>
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={() => void shareBeforeDelete()}
-              disabled={!backupFile || leaving === "delete"}
-            >
-              แชร์ไฟล์สำรองก่อน
-            </button>
-            {deleteError && (
-              <p className="warn" role="alert">
-                {deleteError}
-              </p>
-            )}
-          </ConfirmDialog>
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * เมนูลบข้อมูลทั้งหมด (คลาวด์ + เครื่องนี้) แยกเป็นการ์ดของตัวเอง หัวข้อและปุ่มสีแดง (หมอนัทขอ 2026-12-31)
+ * แสดงเฉพาะคนที่ล็อกอินและเคยเป็น Pro (คนอื่นไม่มีข้อมูลบนคลาวด์ให้ลบ)
+ */
+function ProductionDeleteAllCard() {
+  const s = useSyncExternalStore(accountStore.subscribe, accountStore.get);
+  // ถามยืนยัน 2 ครั้งก่อนลบ (หมอนัทขอ 2026-12-31): 0 = ปิด, 1 = ครั้งแรก, 2 = ครั้งสุดท้าย
+  const [step, setStep] = useState<0 | 1 | 2>(0);
+  const step2At = useRef(0);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  // เตรียมไฟล์สำรองไว้ล่วงหน้า ให้กด "แชร์ไฟล์สำรองก่อน" ในหน้าต่างลบได้ทันที (iOS ต้องการ user gesture)
+  const backupData = useLiveQuery(() => (step > 0 ? readAllData() : undefined), [step > 0]);
+  const backupFile = useMemo(() => (backupData ? makeBackupFile(backupData) : null), [backupData]);
+  const shareBeforeDelete = async () => {
+    if (!backupFile) return;
+    const outcome = await shareOrDownload(backupFile);
+    if (outcome !== "cancelled") await markBackedUp();
+  };
+  /** ลบบนคลาวด์ก่อน สำเร็จแล้วค่อยล้างในเครื่อง (ลบคลาวด์ไม่สำเร็จ = ในเครื่องยังอยู่ครบ) หมอนัท 2026-12-21 */
+  const deleteEverywhere = async () => {
+    await deleteCloudData();
+    await wipeLocalData();
+    try {
+      for (const k of Object.keys(localStorage)) if (k.startsWith("jigsawdays.")) localStorage.removeItem(k);
+    } catch {
+      /* ไม่มี localStorage ก็ไม่เป็นไร */
+    }
+  };
+  const runDelete = async () => {
+    setDeleting(true);
+    try {
+      await deleteEverywhere();
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  if (!s.enabled || !s.ready || !s.session) return null;
+  if (!s.isMember && !s.memberUntil) return null;
+
+  return (
+    <section className="card danger-card" aria-labelledby="delete-all-title">
+      <h2 id="delete-all-title" className="card-title">
+        ลบทั้งบนคลาวด์และในเครื่องนี้
+      </h2>
+      <p>
+        ลบนิสัย บันทึกการทำ และไดอารี่ของคุณทุกที่ รวมถึงเครื่องอื่นที่ล็อกอินบัญชีนี้ไว้ กู้คืนไม่ได้
+        ระบบจะถามยืนยัน 2 ครั้งก่อนลบ
+      </p>
+      <button type="button" className="danger-outline-btn" disabled={deleting} onClick={() => setStep(1)}>
+        ลบข้อมูลของฉันทั้งหมด (คลาวด์ + เครื่องนี้)
+      </button>
+      <ConfirmDialog
+        open={step === 1}
+        title="ลบข้อมูลทั้งหมด ทั้งบนคลาวด์และในเครื่องนี้?"
+        confirmLabel="ลบข้อมูล"
+        onCancel={() => setStep(0)}
+        onConfirm={() => {
+          step2At.current = Date.now();
+          setStep(2);
+        }}
+      >
+        <p className="warn">
+          นิสัย บันทึกการทำ และไดอารี่ของคุณจะถูกลบทั้งบนคลาวด์และในเครื่องนี้ กู้คืนไม่ได้
+        </p>
+        <p>
+          เครื่องอื่นที่ล็อกอินบัญชีนี้ไว้ (เช่น มือถือ) จะถูกล้างข้อมูลและออกจากระบบเองเมื่อเปิดแอปครั้งถัดไป
+          ถ้าอยากเก็บข้อมูลไว้ ให้แชร์ไฟล์สำรองก่อน
+        </p>
+        <button
+          type="button"
+          className="secondary-btn"
+          onClick={() => void shareBeforeDelete()}
+          disabled={!backupFile}
+        >
+          แชร์ไฟล์สำรองก่อน
+        </button>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={step === 2}
+        title="ถามอีกครั้ง แน่ใจว่าจะลบทั้งหมด?"
+        confirmLabel="ยืนยัน ลบเลย"
+        busyLabel="กำลังลบ…"
+        busy={deleting}
+        onCancel={() => {
+          setStep(0);
+          setDeleteError(null);
+        }}
+        onConfirm={() => {
+          // แตะรัว ๆ จากหน้าต่างแรก ไม่นับเป็นการยืนยันครั้งที่ 2
+          if (Date.now() - step2At.current < 700) return;
+          setDeleteError(null);
+          void runDelete()
+            .then(() => setStep(0))
+            .catch((e: unknown) =>
+              setDeleteError(
+                `ลบไม่สำเร็จ ข้อมูลบนคลาวด์ยังอยู่ ลองใหม่อีกครั้ง (${(e as { message?: string } | null)?.message ?? String(e)})`,
+              ),
+            );
+        }}
+      >
+        <p className="warn">กดยืนยันแล้วจะลบทันที ไม่มีทางเอาข้อมูลกลับมาได้ ถ้าไม่มีไฟล์สำรอง</p>
+        {deleteError && (
+          <p className="warn" role="alert">
+            {deleteError}
+          </p>
+        )}
+      </ConfirmDialog>
+    </section>
   );
 }
 
@@ -1427,4 +1467,8 @@ function StagingAccountCard() {
 
 export function AccountCard() {
   return IS_STAGING_BUILD ? <StagingAccountCard /> : <ProductionAccountCard />;
+}
+
+export function DeleteAllCard() {
+  return IS_STAGING_BUILD ? null : <ProductionDeleteAllCard />;
 }

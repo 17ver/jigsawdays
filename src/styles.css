@@ -2291,6 +2291,14 @@ body:has(.past-mode) {
   border: 2px solid var(--red-text);
 }
 
+/* เมนูลบข้อมูลทั้งหมด (คลาวด์ + เครื่องนี้) แยกจากการ์ดอื่น: พื้นขาว แดงเฉพาะหัวข้อกับปุ่ม (หมอนัท 2026-12-31: กล่องแดงทั้งใบแดงเกินไป) */
+.danger-card {
+  border: 1px solid #efcfcc;
+}
+.danger-card > .card-title {
+  color: var(--red-text);
+}
+
 .wipe-backup {
   margin: 12px 0 4px;
   padding: 12px;
@@ -2370,9 +2378,6 @@ body:has(.past-mode) {
 }
 .pro-card .link-btn {
   color: #9fdde0;
-}
-.pro-card .link-btn.danger {
-  color: #ffb3ab;
 }
 .pro-card button:focus-visible {
   outline-color: var(--gold);
@@ -3026,9 +3031,6 @@ body:has(.past-mode) {
 .pro-card .renew-box .slip-note a,
 .pro-card .renew-box .link-btn {
   color: var(--water, #347886);
-}
-.pro-card .renew-box .link-btn.danger {
-  color: var(--red-dark, #b3261e);
 }
 
 /* ---------- ติดตั้งแอปไว้บนหน้าจอ (หน้า Sync & Share) ---------- */
