@@ -2299,8 +2299,11 @@ body:has(.past-mode) {
 .danger-card {
   border: 1px solid #efcfcc;
 }
-.danger-card > .card-title {
+.danger-card .card-title {
   color: var(--red-text);
+}
+.fold-card.danger-card > summary::after {
+  border-color: var(--red-text);
 }
 
 /* สรุปว่าลบที่ไหนบ้าง (การ์ดลบ 2 แบบ) */
@@ -3177,6 +3180,33 @@ body:has(.past-mode) {
 
 .fold-card[open] > summary {
   margin-bottom: 10px;
+}
+
+/* กดแล้วเนื้อหาเลื่อนลงมา (หมอนัทขอ 2026-12-31) เบราว์เซอร์ที่ยังไม่รองรับ ::details-content เห็นแค่เนื้อหาเลื่อนเข้า */
+@media (prefers-reduced-motion: no-preference) {
+  .fold-card {
+    interpolate-size: allow-keywords;
+  }
+  .fold-card::details-content {
+    height: 0;
+    overflow: clip;
+    overflow-clip-margin: 6px;
+    transition:
+      height 0.28s ease,
+      content-visibility 0.28s allow-discrete;
+  }
+  .fold-card[open]::details-content {
+    height: auto;
+  }
+  .fold-card[open] > :not(summary) {
+    animation: fold-drop 0.28s ease;
+  }
+  @keyframes fold-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
