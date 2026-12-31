@@ -1,3 +1,4 @@
+import { CardIcon } from './CardIcon';
 import { useState, useSyncExternalStore } from 'react';
 import { detectPlatform, installPrompt, isInAppBrowser, isStandalone, type Platform } from '../lib/install';
 
@@ -31,7 +32,7 @@ export function InstallCard() {
     // ซ่อนรายละเอียดไว้ กดหัวการ์ดแล้วค่อยกางให้อ่าน (หมอนัทขอ 2026-12-17)
     <details className="card fold-card install-card">
       <summary>
-        <h2 className="card-title">ติดตั้งแอปไว้บนหน้าจอ</h2>
+        <h2 className="card-title"><CardIcon name="install" />ติดตั้งแอปไว้บนหน้าจอ</h2>
         <span className="fold-hint">{installed ? 'ติดตั้งแล้ว · ดูวิธี' : 'iPhone · Android · คอม — แตะดูวิธี'}</span>
       </summary>
       {installed ? (

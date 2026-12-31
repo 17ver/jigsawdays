@@ -460,6 +460,10 @@ button:disabled {
   margin: 0 0 6px;
   color: var(--olive);
 }
+.card-icon {
+  margin-right: 8px;
+  vertical-align: -4px;
+}
 
 .hint {
   font-size: 13px;

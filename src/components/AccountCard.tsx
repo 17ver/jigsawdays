@@ -1,3 +1,4 @@
+import { CardIcon } from "./CardIcon";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { db } from "../db/db";
@@ -1077,7 +1078,7 @@ function ProductionAccountCard() {
   return (
     <div className={`card${s.session && s.isMember ? " pro-card" : ""}`}>
       <div className="pro-head">
-        <h2 className="card-title">Jigsawdays Pro</h2>
+        <h2 className="card-title"><CardIcon name="pro" />Jigsawdays Pro</h2>
         {s.session && s.isMember && (
           <span className="pro-mark" aria-hidden="true">
             PRO
@@ -1343,7 +1344,7 @@ function ProductionDeleteAllCard() {
 
   return (
     <section className="card danger-card" aria-labelledby="delete-all-title">
-      <h2 id="delete-all-title" className="card-title">
+      <h2 id="delete-all-title" className="card-title"><CardIcon name="cloudDelete" />
         ลบทั้งบนคลาวด์และในเครื่องนี้
       </h2>
       <p>

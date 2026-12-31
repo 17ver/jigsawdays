@@ -1,3 +1,4 @@
+import { CardIcon } from '../components/CardIcon';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { reloadLatestApp } from '../lib/reloadApp';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
@@ -138,7 +139,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
       {/* พับไว้ เห็นแค่หัวการ์ด กดแล้วค่อยกาง (หมอนัทขอ 2026-12-17) */}
       <details className="card fold-card">
         <summary>
-          <h2 className="card-title">สำรองและกู้คืนข้อมูล</h2>
+          <h2 className="card-title"><CardIcon name="backup" />สำรองและกู้คืนข้อมูล</h2>
           <span className="fold-hint">สำรองล่าสุด: {lastAt ? fmtDateTime(lastAt) : 'ยังไม่เคย'} · แตะเพื่อเปิด</span>
         </summary>
         <p className="lead">
@@ -209,7 +210,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
       {/* ซ่อนรายละเอียดไว้ กดแล้วค่อยกาง (หมอนัทขอ 2026-12-17) */}
       <details className="card fold-card">
         <summary>
-          <h2 className="card-title">ลบข้อมูลในเครื่องนี้</h2>
+          <h2 className="card-title"><CardIcon name="trash" />ลบข้อมูลในเครื่องนี้</h2>
           <span className="fold-hint">สำหรับเริ่มใหม่ หรือให้คนอื่นใช้เครื่องต่อ</span>
         </summary>
         <p>
@@ -261,7 +262,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
       {/* หน้าคำถามที่พบบ่อย เป็นไฟล์ static public/faq.html (หมอนัทขอ 2026-12-17) */}
       {!IS_STAGING_BUILD && <a className="card faq-link" href="./faq.html" target="_blank" rel="noopener">
         <span>
-          <span className="card-title">คำถามที่พบบ่อย (FAQ)</span>
+          <span className="card-title"><CardIcon name="faq" />คำถามที่พบบ่อย (FAQ)</span>
           <span className="fold-hint">ติ๊กย้อนหลัง · ย้ายเครื่อง · สมัคร Pro · ส่งสลิป</span>
         </span>
         <span className="faq-arrow" aria-hidden="true">›</span>
@@ -269,7 +270,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
 
       {/* อัปเดตแอปอยู่ล่างสุด (หมอนัทขอ 2026-12-17) */}
       <div className="card">
-        <h2 className="card-title">อัปเดตแอป</h2>
+        <h2 className="card-title"><CardIcon name="update" />อัปเดตแอป</h2>
         <p>ถ้าหน้าจอดูไม่เหมือนรุ่นล่าสุด กดปุ่มนี้เพื่อล้างไฟล์แอปเก่าแล้วโหลดใหม่ ข้อมูลนิสัย บันทึก และไดอารี่ในเครื่องยังอยู่ครบ</p>
         <button
           type="button"

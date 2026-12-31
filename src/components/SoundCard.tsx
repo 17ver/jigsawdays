@@ -1,3 +1,4 @@
+import { CardIcon } from './CardIcon';
 import { useSyncExternalStore } from 'react';
 import { playPiece, setSoundOn, soundOn, subscribeSound } from '../lib/sound';
 
@@ -7,7 +8,7 @@ export function SoundCard() {
   return (
     <div className="card sound-card">
       <div>
-        <h2 className="card-title">เสียงตอนติ๊ก</h2>
+        <h2 className="card-title"><CardIcon name="sound" />เสียงตอนติ๊ก</h2>
         <p className="sound-hint">{on ? 'มีเสียงเบา ๆ ตอนได้ชิ้นจิ๊กซอว์' : 'ปิดเสียงอยู่'} · ตั้งแยกแต่ละเครื่อง</p>
       </div>
       <button
