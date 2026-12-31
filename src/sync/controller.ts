@@ -315,10 +315,10 @@ export async function initAccount() {
   });
 }
 
-/** เข้าร่วมด้วย LINE (จดการยินยอมไว้ก่อน แล้วไปหน้า LINE) */
-export async function signInWithLine() {
+/** เข้าร่วมด้วย LINE (จดการยินยอมไว้ก่อน แล้วไปหน้า LINE); แอดมินเข้าหน้า #admin = ไม่ใช่การยินยอมสมัคร Pro */
+export async function signInWithLine(consent = true) {
   if (!IS_PRODUCTION) throw new Error('LINE login is available only in production');
-  localStorage.setItem(CONSENT_KEY, new Date().toISOString());
+  if (consent) localStorage.setItem(CONSENT_KEY, new Date().toISOString());
   const redirectTo = window.location.origin + window.location.pathname;
   const { error } = await sb().auth.signInWithOAuth({ provider: LINE_PROVIDER as never, options: { redirectTo } });
   if (error) {
@@ -518,12 +518,62 @@ export async function adminLogout() {
   const t = adminToken();
   sessionStorage.removeItem(ADMIN_KEY);
   if (t) await sb().rpc('admin_logout', { p_token: t });
+  // ทางใหม่: ทุกเครื่องต้องใส่รหัส 6 หลักใหม่ (ไม่ออกจากบัญชี LINE ในแอป)
+  if (state.session) await sb().rpc('admin_sign_out');
 }
 
-function needToken(): string {
-  const t = adminToken();
-  if (!t) throw new Error('not admin');
-  return t;
+/** token ของทางเข้าเดิม; เข้าด้วยบัญชี + รหัส 6 หลัก = null (เซิร์ฟเวอร์ดูสิทธิ์จาก session เอง) */
+const needToken = () => adminToken();
+
+// แอดมิน: บัญชีของแอป (LINE) + รหัส 6 หลักจากแอป Authenticator (migration 018)
+export const ADMIN_RETURN_KEY = 'jigsawdays.adminReturn';
+
+/** ไปหน้า LINE แล้วกลับมาที่หน้าแอดมิน */
+export async function adminLineLogin() {
+  sessionStorage.setItem(ADMIN_RETURN_KEY, '1');
+  try {
+    await signInWithLine(false);
+  } catch (e) {
+    sessionStorage.removeItem(ADMIN_RETURN_KEY);
+    throw e;
+  }
+}
+
+/** none = บัญชีนี้ไม่ใช่แอดมิน, mfa = ต้องใส่รหัส 6 หลัก, ok = เข้าได้ */
+export type AdminState = 'none' | 'mfa' | 'ok';
+export async function adminState(): Promise<AdminState> {
+  const { data, error } = await sb().rpc('admin_state');
+  if (error) throw error;
+  return data as AdminState;
+}
+
+export interface MfaSetup {
+  factorId: string;
+  /** รูป QR + รหัสสำหรับพิมพ์เอง (null = ตั้งไว้แล้ว ใส่รหัส 6 หลักได้เลย) */
+  enroll: { qr: string; secret: string } | null;
+}
+
+export async function adminMfaSetup(): Promise<MfaSetup> {
+  const { mfa } = sb().auth;
+  const { data, error } = await mfa.listFactors();
+  if (error) throw error;
+  if (data.totp[0]) return { factorId: data.totp[0].id, enroll: null };
+  // ตั้งค้างไว้ยังไม่ยืนยัน → ล้างแล้วเริ่มใหม่ (QR แสดงได้ครั้งเดียว)
+  for (const f of data.all.filter((x) => x.factor_type === 'totp')) {
+    const r = await mfa.unenroll({ factorId: f.id });
+    if (r.error) throw r.error;
+  }
+  const r = await mfa.enroll({ factorType: 'totp', issuer: 'Jigsawdays', friendlyName: 'admin' });
+  if (r.error) throw r.error;
+  return { factorId: r.data.id, enroll: { qr: r.data.totp.qr_code, secret: r.data.totp.secret } };
+}
+
+/** คืน false = รหัสไม่ถูกต้องหรือหมดเวลา */
+export async function adminMfaVerify(factorId: string, code: string): Promise<boolean> {
+  const { error } = await sb().auth.mfa.challengeAndVerify({ factorId, code });
+  if (!error) return true;
+  if (error.code === 'mfa_verification_failed') return false;
+  throw error;
 }
 
 /** แอดมิน: สร้างรหัส Jigsawdays Pro — 365 วัน = ใช้ครั้งเดียว; 1–364 วัน (ทดลอง, migration 009) = 1 รหัสใช้ร่วมทั้งห้อง กรอกได้ภายใน openDays วัน */
