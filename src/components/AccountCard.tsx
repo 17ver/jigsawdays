@@ -1,3 +1,5 @@
+import { CardIcon } from "./CardIcon";
+import { DeleteScope } from "./DeleteScope";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { db } from "../db/db";
@@ -1077,7 +1079,7 @@ function ProductionAccountCard() {
   return (
     <div className={`card${s.session && s.isMember ? " pro-card" : ""}`}>
       <div className="pro-head">
-        <h2 className="card-title">Jigsawdays Pro</h2>
+        <h2 className="card-title"><CardIcon name="pro" />Jigsawdays Pro</h2>
         {s.session && s.isMember && (
           <span className="pro-mark" aria-hidden="true">
             PRO
@@ -1344,12 +1346,14 @@ function ProductionDeleteAllCard() {
   return (
     <section className="card danger-card" aria-labelledby="delete-all-title">
       <h2 id="delete-all-title" className="card-title">
+        <CardIcon name="cloudDelete" />
         ลบทั้งบนคลาวด์และในเครื่องนี้
       </h2>
       <p>
-        ลบนิสัย บันทึกการทำ และไดอารี่ของคุณทุกที่ รวมถึงเครื่องอื่นที่ล็อกอินบัญชีนี้ไว้ กู้คืนไม่ได้
+        ลบนิสัย บันทึกการทำ และไดอารี่ของคุณทุกที่ ถ้าไม่มีไฟล์สำรองจะกู้คืนไม่ได้
         ระบบจะถามยืนยัน 2 ครั้งก่อนลบ
       </p>
+      <DeleteScope cloudToo />
       <button type="button" className="danger-outline-btn" disabled={deleting} onClick={() => setStep(1)}>
         ลบข้อมูลของฉันทั้งหมด (คลาวด์ + เครื่องนี้)
       </button>
