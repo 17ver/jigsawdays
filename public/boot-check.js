@@ -10,6 +10,13 @@
     } catch (e) {
       return;
     }
-    location.reload();
+    // ขอไฟล์แอปจากเว็บใหม่ก่อน เผื่อเบราว์เซอร์จำไฟล์เสียไว้ แล้วค่อยโหลดหน้าใหม่
+    var again = function () { location.reload(); };
+    setTimeout(again, 5000);
+    Promise.all(
+      [].map.call(document.querySelectorAll('script[src*="/assets/"]'), function (s) {
+        return fetch(s.src, { cache: 'reload' });
+      }),
+    ).then(again, again);
   }, 8000);
 })();
