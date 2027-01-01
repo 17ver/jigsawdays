@@ -4140,7 +4140,7 @@ p.admin-gap {
   overflow-wrap: anywhere;
 }
 
-/* Staging companion trial: reuse the existing banner and reward surfaces. */
+/* Daily companions: reuse the existing banner and reward surfaces. */
 .companion-banner { gap: 2px; padding-top: 4px; }
 .companion-banner-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .companion-banner-heading > strong { min-width: 0; overflow-wrap: anywhere; }

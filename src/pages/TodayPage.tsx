@@ -32,7 +32,7 @@ import type { ISODate } from '../lib/dates';
 import { useToday } from '../useToday';
 import { PRO_LOGIN_KEY, usePro, useSignedOut } from '../sync/usePro';
 import { ContactFooter } from '../components/ContactFooter';
-import { cloudEnabled, IS_STAGING } from '../config';
+import { cloudEnabled } from '../config';
 import { COMPANION_PREF, companionVisible, bannerSituation, companionForDay, companionLineIndex, companionMessage, isCompanionEvening, nextRewardIndex, rewardSituation, type Companion, type CompanionMessage } from '../lib/companions';
 import { CompanionArt } from '../components/CompanionArt';
 import {
@@ -208,23 +208,12 @@ function HabitRow({
   const [justDone, setJustDone] = useState(false);
   const [pressError, setPressError] = useState(false);
   const press = (kind: 'full' | 'short') => {
-    // Staging: celebrate only when the real transaction has completed.
-    if (IS_STAGING) {
-      setPressError(false);
-      setJustDone(log?.kind !== kind);
-      void pressHabit(habit.id, date, kind).then((gained) => {
-        if (gained) { onGain(habit, kind); tapHaptic(); }
-      }).catch(() => { setJustDone(false); setPressError(true); });
-      return;
-    }
-    const wasDone = log?.kind === 'full' || log?.kind === 'short';
-    if (!wasDone) {
-      onGain(habit, kind);
-      tapHaptic();
-    }
-    // เด้งเฉพาะตอนได้ชิ้น หรือสลับไปอีกแบบ ไม่เด้งตอนยกเลิก
+    // Celebrate only when the real transaction has completed.
+    setPressError(false);
     setJustDone(log?.kind !== kind);
-    void pressHabit(habit.id, date, kind);
+    void pressHabit(habit.id, date, kind).then((gained) => {
+      if (gained) { onGain(habit, kind); tapHaptic(); }
+    }).catch(() => { setJustDone(false); setPressError(true); });
   };
   // มองวันที่ดูอยู่เหมือน "วันนี้" ที่ยังติ๊กได้ จึงยังไม่ทำ = ยังไม่ได้ทำ (ไม่ใช่ข้าม)
   const status = dayStatus(habit, date, date, log);
@@ -289,20 +278,18 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const signedOut = useSignedOut();
   const today = useToday();
   const [showCompanions, setShowCompanions] = useState(() => {
-    if (!IS_STAGING) return false;
     return companionVisible();
   });
-  const companion = IS_STAGING && showCompanions ? companionForDay(today) : undefined;
+  const companion = showCompanions ? companionForDay(today) : undefined;
   const [evening, setEvening] = useState(isCompanionEvening);
   useEffect(() => {
-    if (!IS_STAGING) return;
     const refresh = () => setEvening(isCompanionEvening());
     refresh();
     const timer = setInterval(refresh, 30_000);
     document.addEventListener('visibilitychange', refresh);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
   }, []);
-  const diaryRecord = useLiveQuery(async () => IS_STAGING ? (await db.diaries.get(today)) ?? null : null, [today]);
+  const diaryRecord = useLiveQuery(async () => (await db.diaries.get(today)) ?? null, [today]);
   const diaryWritten = diaryRecord === undefined ? undefined : !!diaryRecord?.oneLine.trim();
   const toggleCompanion = () => {
     const next = !showCompanions;
@@ -639,7 +626,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
           </button>
         </div>
       ) : (
-        <Banner habits={habits} logs={logs} today={today} puzzle={puzzle} companion={companion} evening={evening} diaryWritten={diaryWritten} onToggleCompanion={IS_STAGING ? toggleCompanion : undefined} />
+        <Banner habits={habits} logs={logs} today={today} puzzle={puzzle} companion={companion} evening={evening} diaryWritten={diaryWritten} onToggleCompanion={toggleCompanion} />
       )}
 
       {remindBackup && (

@@ -1,6 +1,6 @@
 import { APP_TIME_ZONE } from './dates';
 
-// Staging-only companion UI; a friend rotates with the app's Bangkok calendar date.
+// Daily companion UI; a friend rotates with the app's Bangkok calendar date.
 export const COMPANIONS = [
   { id: 'jig', name: 'จิ๊ก' },
   { id: 'nim', name: 'นิ่ม' },

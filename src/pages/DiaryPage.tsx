@@ -7,7 +7,6 @@ import { useUnsavedWork } from '../lib/appUpdate';
 import { addDays, formatShortThaiDate, formatThaiDate, formatThaiDateYear, type ISODate } from '../lib/dates';
 import type { Diary } from '../lib/types';
 import { useToday } from '../useToday';
-import { IS_STAGING } from '../config';
 import { companionVisible, diaryAsker, diaryCompanion, DIARY_QUESTIONS, type Companion, type CompanionMessage } from '../lib/companions';
 import { CompanionArt } from '../components/CompanionArt';
 import './DiaryPage.css';
@@ -204,7 +203,7 @@ function DiaryEditor({
 export function DiaryPage() {
   const today = useToday();
   const [day, setDay] = useState<ISODate | null>(null);
-  const [showCompanions] = useState(() => IS_STAGING && companionVisible());
+  const [showCompanions] = useState(() => companionVisible());
   const date = day && day <= today ? day : today;
   // เก็บฉบับร่างไว้เมื่อเปิดดูบันทึกวันอื่นในหน้าเดียวกัน
   const [drafts, setDrafts] = useState<Partial<Record<ISODate, DiaryDraft>>>({});
