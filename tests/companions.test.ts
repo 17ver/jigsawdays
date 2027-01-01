@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMPANIONS, COMPANION_LINES, companionAsset, companionForDay, companionLineIndex, companionMessage, bannerSituation, rewardSituation, isCompanionEvening, nextRewardIndex, COMPANION_PREF, companionVisible, diaryCompanion } from '../src/lib/companions';
+import { COMPANIONS, COMPANION_LINES, companionAsset, companionForDay, companionLineIndex, companionMessage, bannerSituation, rewardSituation, isCompanionEvening, nextRewardIndex, COMPANION_PREF, companionVisible, diaryAsker, diaryCompanion, DIARY_QUESTIONS } from '../src/lib/companions';
 
 describe('companion daily rotation and dialogue', () => {
   it('contains 175 unique approved lines', () => {
@@ -96,5 +96,22 @@ describe('diary companion', () => {
     expect(companionVisible({ getItem: () => '1' })).toBe(true);
     expect(companionVisible({ getItem: () => null })).toBe(true);
     expect(companionVisible({ getItem: () => { throw new Error('blocked'); } })).toBe(true);
+  });
+});
+
+describe('diary review questions', () => {
+  it('has one blocker and one tomorrow question per friend', () => {
+    for (const friend of COMPANIONS) {
+      const q = DIARY_QUESTIONS[friend.id];
+      expect(q.blocker).toContain('วันนี้');
+      expect(q.tomorrow).toContain('พรุ่งนี้');
+      expect(q.blocker + q.tomorrow).not.toMatch(/2 นาที|สองนาที/);
+    }
+  });
+  it('asks only on today, with the same friend as the main prompt, and never when hidden', () => {
+    const today = '2027-01-01';
+    expect(diaryAsker(today, today, true)).toBe(diaryCompanion(today, today, true, false)?.friend);
+    expect(diaryAsker(today, '2026-12-31', true)).toBeUndefined();
+    expect(diaryAsker(today, today, false)).toBeUndefined();
   });
 });

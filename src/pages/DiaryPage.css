@@ -273,3 +273,16 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
+/* เพื่อนถามแทนหัวข้อของช่องใน "ทบทวนอีกนิด" */
+.diary-ask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.45;
+}
+
+.diary-ask > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
