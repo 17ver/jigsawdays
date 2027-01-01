@@ -295,6 +295,18 @@ export function diaryCompanion(today: string, date: string, enabled: boolean, wr
   if (!enabled || today !== date || written) return undefined;
   return companionMessage(companionForDay(today), 'diary', companionLineIndex(today));
 }
+/** คำถามของเพื่อนในส่วน "ทบทวนอีกนิด" ใช้แทนหัวข้อของช่อง จึงต้องอ่านแล้วรู้ทันทีว่าให้เขียนอะไร */
+export const DIARY_QUESTIONS: Record<Companion['id'], { blocker: string; tomorrow: string }> = {
+  jig: { blocker: 'วันนี้มีอะไรมาขวางทางบ้าง', tomorrow: 'พรุ่งนี้ลองอะไรเล็ก ๆ กันดี' },
+  nim: { blocker: 'วันนี้มีตรงไหนที่ยากหรือเหนื่อยบ้าง', tomorrow: 'พรุ่งนี้อยากทำอะไรเบา ๆ ให้ตัวเองบ้าง' },
+  za: { blocker: 'วันนี้ตัวป่วนคืออะไร บอกมาเลย!', tomorrow: 'พรุ่งนี้เอาท่าง่าย ๆ ท่าไหนดี!' },
+  it: { blocker: 'วันนี้ติดตรงไหน ขอสาเหตุสั้น ๆ', tomorrow: 'แผนพรุ่งนี้ ขอข้อเดียวที่ทำได้จริง' },
+  zen: { blocker: 'วันนี้มีอะไรที่ไม่เป็นอย่างที่คิดบ้าง', tomorrow: 'พรุ่งนี้อยากเริ่มจากตรงไหนก่อน' },
+};
+/** เพื่อนที่ถามในส่วน "ทบทวนอีกนิด" เฉพาะไดอารี่ของวันนี้ ถามต่อได้แม้บันทึกแล้ว เพราะยังกลับมาเขียนเพิ่มได้ */
+export function diaryAsker(today: string, date: string, enabled: boolean): Companion | undefined {
+  return enabled && today === date ? companionForDay(today) : undefined;
+}
 /** gold = แถบขึ้นหัวข้อ "ได้ชิ้นทอง!" อยู่ เพื่อนต้องดีใจด้วย ไม่ปลอบใจเรื่องนิสัยอื่น */
 export function bannerSituation(input: { gold: boolean; missed: boolean; evening: boolean; diaryWritten: boolean | undefined; allDone: boolean; anyDone: boolean }): CompanionSituation | undefined {
   if (input.missed && !input.gold) return 'missed';
