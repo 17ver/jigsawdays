@@ -143,7 +143,11 @@ export function SlipWaitDialog() {
             <li>Pro เปิดให้อัตโนมัติ</li>
           </ol>
           <p className="slip-no-repeat">ไม่ต้องโอนซ้ำ และไม่ต้องส่งสลิปซ้ำ</p>
-          <p>ใช้แอปต่อหรือปิดแอปได้เลย เปิดกลับมาเมื่อไร แอปจะบอกผลให้</p>
+          <p>
+            ระหว่างนี้ใช้แอปต่อ หรือปิดแอปไว้ก่อนได้
+            <br />
+            ตรวจเสร็จแล้ว ผลจะแสดงในแอปให้ทราบ
+          </p>
           <button type="button" className="primary-btn" onClick={close}>เข้าใจแล้ว</button>
         </div>
       )}
