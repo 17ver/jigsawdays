@@ -264,3 +264,12 @@
   border-color: var(--water);
   color: var(--water);
 }
+
+/* One quiet companion prompt, integrated with the existing writing field. */
+.diary-companion-quote {
+  margin: 8px 0 0;
+  color: var(--olive-dark);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
