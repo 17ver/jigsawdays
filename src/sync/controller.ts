@@ -373,6 +373,8 @@ export interface SlipStatus {
   status: 'waiting' | 'done' | 'failed';
   reason: SlipReason | null;
   member_until: string | null;
+  retry_at: string;
+  created_at: string;
 }
 
 /** สถานะสลิปล่าสุดในคิวตรวจ (migration 012) null = ไม่มี / ยังไม่ได้รัน 012 */
