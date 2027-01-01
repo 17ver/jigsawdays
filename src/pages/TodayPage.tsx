@@ -33,6 +33,8 @@ import { useToday } from '../useToday';
 import { PRO_LOGIN_KEY, usePro, useSignedOut } from '../sync/usePro';
 import { ContactFooter } from '../components/ContactFooter';
 import { cloudEnabled } from '../config';
+import { COMPANION_PREF, companionVisible, bannerSituation, companionForDay, companionLineIndex, companionMessage, isCompanionEvening, nextRewardIndex, rewardSituation, type Companion, type CompanionMessage } from '../lib/companions';
+import { CompanionArt } from '../components/CompanionArt';
 import {
   dismissCount,
   everPro,
@@ -62,11 +64,19 @@ function Banner({
   logs,
   today,
   puzzle,
+  companion,
+  evening,
+  diaryWritten,
+  onToggleCompanion,
 }: {
   habits: Habit[];
   logs: HabitLog[];
   today: string;
   puzzle: ReturnType<typeof dailyPuzzle>;
+  companion?: Companion;
+  evening: boolean;
+  diaryWritten: boolean | undefined;
+  onToggleCompanion?: () => void;
 }) {
   const index = indexLogs(logs);
   const active = habits.filter((h) => h.startDate <= today);
@@ -105,6 +115,27 @@ function Banner({
     title = 'กำลังไปได้ดี';
     body = `อีก ${puzzle.total - puzzle.done} ชิ้นจะครบภาพวันนี้`;
   }
+  const situation = companion && bannerSituation({
+    gold, missed: atRisk.length > 0, evening, diaryWritten,
+    allDone: puzzle.total > 0 && puzzle.done === puzzle.total,
+    anyDone: active.some(h => dayStatus(h, today, today, getLog(index, h.id, today)) === 'done'),
+  });
+  const message = companion && situation ? companionMessage(companion, situation, companionLineIndex(today)) : undefined;
+  if (onToggleCompanion) return (
+    <div className={`banner companion-banner${gold ? ' banner-gold' : ''}`}>
+      <div className="companion-banner-heading">
+        <strong>{title}</strong>
+        <button className="companion-toggle" type="button" onClick={onToggleCompanion} aria-pressed={!!companion}>{companion ? 'ซ่อนเพื่อน' : 'แสดงเพื่อน'}</button>
+      </div>
+      <div className="companion-banner-row" role="status">
+        {companion && <CompanionArt friend={companion} pose={message?.pose ?? 'greet'} size={76} />}
+        <div className="companion-banner-copy">
+          <span>{body}</span>
+          {message && <span className="companion-quote">{message.friend.name}: {message.line}</span>}
+        </div>
+      </div>
+    </div>
+  );
   return (
     <div className={`banner${gold ? ' banner-gold' : ''}`} role="status">
       <strong>{title}</strong>
@@ -172,18 +203,17 @@ function HabitRow({
   date: string;
   week: WeekProgress | null;
   /** เรียกเมื่อการกดนี้ได้ชิ้นใหม่ (ไม่ใช่ยกเลิก หรือสลับเต็ม/สั้น) เพื่อโชว์รางวัลทันที */
-  onGain: (habit: Habit) => void;
+  onGain: (habit: Habit, kind: 'full' | 'short') => void;
 }) {
   const [justDone, setJustDone] = useState(false);
+  const [pressError, setPressError] = useState(false);
   const press = (kind: 'full' | 'short') => {
-    const wasDone = log?.kind === 'full' || log?.kind === 'short';
-    if (!wasDone) {
-      onGain(habit);
-      tapHaptic();
-    }
-    // เด้งเฉพาะตอนได้ชิ้น หรือสลับไปอีกแบบ ไม่เด้งตอนยกเลิก
+    // Celebrate only when the real transaction has completed.
+    setPressError(false);
     setJustDone(log?.kind !== kind);
-    void pressHabit(habit.id, date, kind);
+    void pressHabit(habit.id, date, kind).then((gained) => {
+      if (gained) { onGain(habit, kind); tapHaptic(); }
+    }).catch(() => { setJustDone(false); setPressError(true); });
   };
   // มองวันที่ดูอยู่เหมือน "วันนี้" ที่ยังติ๊กได้ จึงยังไม่ทำ = ยังไม่ได้ทำ (ไม่ใช่ข้าม)
   const status = dayStatus(habit, date, date, log);
@@ -214,6 +244,7 @@ function HabitRow({
       <HabitIcon habit={habit} size={30} className="habit-row-icon" />
       <div className="habit-body">
         <div className="habit-name">{habit.name}</div>
+        {pressError && <p role="alert" className="companion-save-error">บันทึกไม่สำเร็จ ลองอีกครั้งได้เลย</p>}
         {habit.cue && <div className="habit-cue">{habit.cue}</div>}
         <div className="habit-actions">
           <button
@@ -228,7 +259,7 @@ function HabitRow({
                 ? 'ทำแบบเบาแล้ว · กดเพื่อยกเลิก'
                 : habit.miniVersion
                   ? `หากไม่ไหว: ${habit.miniVersion}`
-                  : 'ทำแบบเบา (2 นาที)'}
+                  : 'ทำแบบเบา ๆ'}
             </span>
           </button>
           {week && status === 'not-yet' ? (
@@ -246,6 +277,25 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const pro = usePro();
   const signedOut = useSignedOut();
   const today = useToday();
+  const [showCompanions, setShowCompanions] = useState(() => {
+    return companionVisible();
+  });
+  const companion = showCompanions ? companionForDay(today) : undefined;
+  const [evening, setEvening] = useState(isCompanionEvening);
+  useEffect(() => {
+    const refresh = () => setEvening(isCompanionEvening());
+    refresh();
+    const timer = setInterval(refresh, 30_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, []);
+  const diaryRecord = useLiveQuery(async () => (await db.diaries.get(today)) ?? null, [today]);
+  const diaryWritten = diaryRecord === undefined ? undefined : !!diaryRecord?.oneLine.trim();
+  const toggleCompanion = () => {
+    const next = !showCompanions;
+    setShowCompanions(next);
+    try { localStorage.setItem(COMPANION_PREF, next ? '1' : '0'); } catch { /* local preference is optional */ }
+  };
   // ติ๊กย้อนหลังได้ (นิสัยที่ทำตอนดึก เช่น นอนห้าทุ่ม หรือลืมติ๊ก): ปุ่มลัด วันนี้/เมื่อวาน + เลือกวันในอดีต
   const [picked, setPicked] = useState<ISODate | null>(null);
   const yesterday = addDays(today, -1);
@@ -267,17 +317,17 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
     return () => io.disconnect();
   }, [cardEl]);
   // รางวัลทันทีตอนติ๊ก: แถบ +1 ชิ้น ด้านบน (นิ้วไม่บัง) หายเองใน ~2.6 วิ
-  const [reward, setReward] = useState<{ id: number; title: string; sub?: string } | null>(null);
+  const [reward, setReward] = useState<{ id: number; title: string; sub?: string; message?: CompanionMessage } | null>(null);
   useEffect(() => {
     if (!reward) return;
     const t = setTimeout(() => setReward(null), 2600);
     return () => clearTimeout(t);
   }, [reward]);
-  // ครบภาพ / ได้ชิ้นทอง: การ์ดกลางจอ มีปุ่มปิด หรือหายเองใน ~7 วิ
+  // ครบภาพ / ได้ชิ้นทอง: การ์ดกลางจอ มีปุ่มปิด หรือหายเองใน ~12 วิ
   const [celebrate, setCelebrate] = useState<Celebration | null>(null);
   useEffect(() => {
     if (!celebrate) return;
-    const t = setTimeout(() => setCelebrate(null), 7000);
+    const t = setTimeout(() => setCelebrate(null), 12000);
     return () => clearTimeout(t);
   }, [celebrate]);
   // ข้อที่พักไว้ไม่อยู่ในหน้าวันนี้ (หมอนัท 2026-12-24)
@@ -322,7 +372,12 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const weekly = habits.filter((h) => isWeekly(h));
 
   const identityText = typeof identity?.value === 'string' ? identity.value.trim() : '';
-  const onGain = (h: Habit) => {
+  const onGain = (h: Habit, kind: 'full' | 'short') => {
+    const nextMessage = (gold: boolean, allDone: boolean) => {
+      if (!companion || !isToday) return undefined;
+      const situation = rewardSituation(kind, gold, allDone);
+      return companionMessage(companion, situation, nextRewardIndex(companion, situation, today));
+    };
     const id = Date.now();
     if (isWeekly(h)) {
       const p = weekProgress(h, index, ws, viewDate);
@@ -333,6 +388,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
         setCelebrate({
           id,
           gold: true,
+          message: nextMessage(true, false),
           layout: [p.target],
           from: weeklyStrip(h, index, ws, viewDate).slots,
           to: Array(p.target).fill('gold'),
@@ -343,7 +399,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
         });
       } else {
         playPiece();
-        setReward({ id, title: '+1 ชิ้น', sub: `${h.name} สัปดาห์นี้ ${Math.min(n, p.target)}/${p.target}` });
+        setReward({ id, title: '+1 ชิ้น', sub: `${h.name} สัปดาห์นี้ ${Math.min(n, p.target)}/${p.target}`, message: nextMessage(false, false) });
       }
       return;
     }
@@ -357,6 +413,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       setReward(null);
       setCelebrate({
         id,
+        message: nextMessage(false, true),
         layout: puzzle.layout,
         from: puzzle.slots,
         to: puzzle.slots.map((x) => (x === 'todo' ? 'done' : x)),
@@ -369,7 +426,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       });
     } else {
       playPiece();
-      setReward({ id, title: '+1 ชิ้น', sub: `ภาพ${dayWord} ${n}/${puzzle.total}` });
+      setReward({ id, title: '+1 ชิ้น', sub: `ภาพ${dayWord} ${n}/${puzzle.total}`, message: nextMessage(false, false) });
     }
   };
 
@@ -569,7 +626,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
           </button>
         </div>
       ) : (
-        <Banner habits={habits} logs={logs} today={today} puzzle={puzzle} />
+        <Banner habits={habits} logs={logs} today={today} puzzle={puzzle} companion={companion} evening={evening} diaryWritten={diaryWritten} onToggleCompanion={toggleCompanion} />
       )}
 
       {remindBackup && (
@@ -623,21 +680,22 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       <div className="reward-toast-wrap" role="status" aria-live="polite">
         {reward && (
           <div key={reward.id} className="reward-toast">
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" className="reward-piece">
+            {companion && isToday && reward.message ? <CompanionArt friend={reward.message.friend} pose={reward.message.pose} size={48} /> : <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" className="reward-piece">
               <path
                 d="M4 7h4.2a2.6 2.6 0 1 1 5.2 0H17v4.2a2.6 2.6 0 1 1 0 5.2V20H4z"
                 fill="currentColor"
               />
-            </svg>
+            </svg>}
             <span className="reward-text">
               <strong>{reward.title}</strong>
               {reward.sub && <span>{reward.sub}</span>}
+              {companion && isToday && reward.message && <span>{reward.message.friend.name}: {reward.message.line}</span>}
             </span>
           </div>
         )}
       </div>
       <ContactFooter />
-      {celebrate && <CelebrateCard key={celebrate.id} c={celebrate} onClose={() => setCelebrate(null)} />}
+      {celebrate && <CelebrateCard key={celebrate.id} c={celebrate} companion={isToday ? companion : undefined} onClose={() => setCelebrate(null)} />}
     </section>
   );
 }
@@ -645,6 +703,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
 type Celebration = {
   id: number;
   gold?: boolean;
+  message?: CompanionMessage;
   layout: number[];
   from: PuzzleSlot[];
   to: PuzzleSlot[];
@@ -703,7 +762,7 @@ function Confetti({ gold }: { gold: boolean }) {
   );
 }
 
-function CelebrateCard({ c, onClose }: { c: Celebration; onClose: () => void }) {
+function CelebrateCard({ c, onClose, companion }: { c: Celebration; onClose: () => void; companion?: Companion }) {
   const [slots, setSlots] = useState(c.from);
   useEffect(() => {
     const t = setTimeout(() => setSlots(c.to), 180);
@@ -720,7 +779,7 @@ function CelebrateCard({ c, onClose }: { c: Celebration; onClose: () => void }) 
         </button>
         <span className="celebrate-eyebrow">{c.eyebrow}</span>
         <Jigsaw layout={c.layout} slots={slots} px={c.layout.length === 1 && c.layout[0] > 2 ? 220 : 150} label="" />
-        <strong className="celebrate-title">{c.title}</strong>
+        {companion && c.message ? <div className="companion-celebrate-heading"><CompanionArt friend={c.message.friend} pose={c.message.pose} size={64} /><div><strong className="celebrate-title">{c.title}</strong><p className="companion-celebrate-line">{c.message.friend.name}: {c.message.line}</p></div></div> : <strong className="celebrate-title">{c.title}</strong>}
         <p className="celebrate-line">{c.line}</p>
         <p className="celebrate-foot">{c.foot}</p>
         <button type="button" className="celebrate-btn" onClick={onClose}>

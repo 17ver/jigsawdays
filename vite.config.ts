@@ -63,7 +63,7 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         // ฟอนต์ถูก bundle เป็นไฟล์ woff2 ในแอป จึงถูก precache ไว้ใช้ offline
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         // หน้า "มีอะไรใหม่ในแอป" โหลดเฉพาะตอนเปิดจาก FAQ ไม่ดาวน์โหลดล่วงหน้า (หมอนัท 2026-12-24: จะได้ไม่หนัก)
         // logo-horizontal.png ใช้แค่ใน README ของ repo แอปไม่ได้ใช้แล้ว (หัวแอปใช้ logo-icon + logo-wordmark) จึงไม่ต้องโหลดเก็บไว้
         globIgnores: ['**/changelog.html', '**/404.html', '**/logo-horizontal.png'],

@@ -7,6 +7,8 @@ import { useUnsavedWork } from '../lib/appUpdate';
 import { addDays, formatShortThaiDate, formatThaiDate, formatThaiDateYear, type ISODate } from '../lib/dates';
 import type { Diary } from '../lib/types';
 import { useToday } from '../useToday';
+import { companionVisible, diaryAsker, diaryCompanion, DIARY_QUESTIONS, type Companion, type CompanionMessage } from '../lib/companions';
+import { CompanionArt } from '../components/CompanionArt';
 import './DiaryPage.css';
 
 type DiaryDraft = { oneLine: string; mood?: Diary['mood']; blocker: string; tomorrow: string };
@@ -29,6 +31,17 @@ function toDraft(entry: Diary | null): DiaryDraft {
   };
 }
 
+/** หัวข้อของช่อง: ให้เพื่อนเป็นคนถาม ถ้าซ่อนเพื่อนอยู่ใช้คำถามกลาง ๆ แทน */
+function QuestionLabel({ htmlFor, asker, kind, fallback }: { htmlFor: string; asker?: Companion; kind: 'blocker' | 'tomorrow'; fallback: string }) {
+  if (!asker) return <label htmlFor={htmlFor} className="field-label">{fallback}</label>;
+  return (
+    <label htmlFor={htmlFor} className="field-label diary-ask">
+      <CompanionArt friend={asker} pose="reflect" size={40} />
+      <span><strong>{asker.name}:</strong> {DIARY_QUESTIONS[asker.id][kind]}</span>
+    </label>
+  );
+}
+
 function DiaryEditor({
   date,
   entry,
@@ -36,7 +49,11 @@ function DiaryEditor({
   onChange,
   onSaved,
   isPast = false,
+  companion,
+  asker,
 }: {
+  asker?: Companion;
+  companion?: CompanionMessage;
   isPast?: boolean;
   date: ISODate;
   entry: Diary | null;
@@ -49,6 +66,7 @@ function DiaryEditor({
   const [hasJustSaved, setHasJustSaved] = useState(false);
   const current = draft ?? toDraft(entry);
   const oneLine = current.oneLine.trim();
+  const promptCompanion = !hasJustSaved && !entry?.oneLine.trim() ? companion : undefined;
   const moodLabel = MOODS.find(([value]) => value === current.mood)?.[1];
 
   const update = (patch: Partial<DiaryDraft>) => {
@@ -87,11 +105,17 @@ function DiaryEditor({
           <div className="diary-prompt">
             <div className="diary-prompt-copy">
               <label htmlFor="diary-line" className="field-label diary-main-label">{isPast ? 'วันนั้น' : 'วันนี้'}ในหนึ่งบรรทัด</label>
-              <span className="field-hint" id="diary-line-hint">
-                มีชิ้นเล็ก ๆ อะไรที่อยากจำ? จะเป็นสิ่งที่ทำได้ หรือสิ่งที่สังเกตในวันที่ยังไม่ได้ทำก็ได้
-              </span>
+              {promptCompanion ? (
+                <p className="diary-companion-quote" id="diary-line-hint"><strong>{promptCompanion.friend.name}:</strong> {promptCompanion.line}</p>
+              ) : (
+                <span className="field-hint" id="diary-line-hint">
+                  มีชิ้นเล็ก ๆ อะไรที่อยากจำ? จะเป็นสิ่งที่ทำได้ หรือสิ่งที่สังเกตในวันที่ยังไม่ได้ทำก็ได้
+                </span>
+              )}
             </div>
-            {!hasJustSaved && !entry?.oneLine.trim() && (
+            {promptCompanion ? (
+              <CompanionArt friend={promptCompanion.friend} pose={promptCompanion.pose} size={72} />
+            ) : !hasJustSaved && !entry?.oneLine.trim() && (
               <img className="diary-illustration" src={diaryIllustration} alt="" width={64} height={64} />
             )}
           </div>
@@ -99,7 +123,6 @@ function DiaryEditor({
             id="diary-line"
             aria-describedby="diary-line-hint"
             className="text-input diary-input"
-            placeholder="เช่น หลังมื้อเที่ยง ฉันเดินรอบห้องหนึ่งรอบ"
             rows={3}
             maxLength={500}
             value={current.oneLine}
@@ -140,26 +163,24 @@ function DiaryEditor({
             </fieldset>
 
             <div className="field">
-              <label htmlFor="diary-context" className="field-label">อุปสรรคคืออะไร?</label>
+              <QuestionLabel htmlFor="diary-context" asker={asker} kind="blocker" fallback="อุปสรรคคืออะไร?" />
               <textarea
                 id="diary-context"
                 className="text-input diary-input"
                 rows={2}
                 maxLength={500}
-                placeholder="เช่น กลับบ้านดึก เลยไม่ได้ออกไปเดิน"
                 value={current.blocker}
                 onChange={(e) => update({ blocker: e.target.value })}
               />
             </div>
 
             <div className="field">
-              <label htmlFor="diary-tomorrow" className="field-label">วันถัดไปจะลองทำอะไรให้ง่ายขึ้น?</label>
+              <QuestionLabel htmlFor="diary-tomorrow" asker={asker} kind="tomorrow" fallback={`${isPast ? 'วันถัดไป' : 'พรุ่งนี้'}อยากลองอะไรเล็ก ๆ สักอย่างไหม?`} />
               <textarea
                 id="diary-tomorrow"
                 className="text-input diary-input"
                 rows={2}
                 maxLength={500}
-                placeholder="เช่น หลังกินข้าวเที่ยง จะเดินแค่ 2 นาที"
                 value={current.tomorrow}
                 onChange={(e) => update({ tomorrow: e.target.value })}
               />
@@ -182,6 +203,7 @@ function DiaryEditor({
 export function DiaryPage() {
   const today = useToday();
   const [day, setDay] = useState<ISODate | null>(null);
+  const [showCompanions] = useState(() => companionVisible());
   const date = day && day <= today ? day : today;
   // เก็บฉบับร่างไว้เมื่อเปิดดูบันทึกวันอื่นในหน้าเดียวกัน
   const [drafts, setDrafts] = useState<Partial<Record<ISODate, DiaryDraft>>>({});
@@ -256,6 +278,8 @@ export function DiaryPage() {
           onChange={(next) => setDrafts((prev) => ({ ...prev, [date]: next }))}
           onSaved={clearDraft}
           isPast={isPast}
+          asker={diaryAsker(today, date, showCompanions)}
+          companion={diaryCompanion(today, date, showCompanions, !!entry.record?.oneLine.trim())}
         />
       ) : (
         <p className="card" role="status">กำลังเปิดไดอารี่…</p>
