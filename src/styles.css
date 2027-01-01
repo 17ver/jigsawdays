@@ -3017,16 +3017,7 @@ body:has(.past-mode) {
 
 /* โอนแล้วแต่ไม่ได้วันเพิ่ม: ช่องทางติดต่อ (หมอนัทขอ 2027-01-01) */
 .paid-help {
-  margin-top: 18px;
-  padding: 16px;
-  border: 1.5px solid var(--gold);
-  border-radius: 16px;
-  background: #fff;
-}
-.paid-help h3 {
-  margin: 0 0 4px;
-  font-family: var(--font-head);
-  font-size: 18px;
+  border: 2px solid var(--gold);
 }
 .paid-help p {
   margin: 0;
