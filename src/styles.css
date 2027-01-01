@@ -1460,16 +1460,18 @@ input[type='date'].text-input::-webkit-date-and-time-value {
   gap: 10px;
   max-width: 420px;
   padding: 10px 16px 10px 12px;
+  border: 2px solid var(--gold);
   border-radius: 16px;
-  background: var(--olive);
-  color: #fff;
-  box-shadow: 0 6px 20px rgba(40, 40, 20, 0.25);
+  /* พื้นขาวขอบทอง ไม่ให้กลืนกับการ์ดภาพวันนี้/ปุ่มวันที่เลือก (หมอนัท 2027-01-01) */
+  background: #fff;
+  color: #26261a;
+  box-shadow: 0 8px 24px rgba(40, 40, 20, 0.35);
   animation: reward-in 2.6s ease both;
 }
 
 .reward-piece {
   flex: none;
-  color: var(--teal);
+  color: var(--water);
 }
 
 .reward-text {
@@ -1480,6 +1482,7 @@ input[type='date'].text-input::-webkit-date-and-time-value {
 
 .reward-text strong {
   font-family: var(--font-head);
+  color: #4d4a24;
   font-size: 16px;
 }
 
