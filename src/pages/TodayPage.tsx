@@ -32,7 +32,10 @@ import type { ISODate } from '../lib/dates';
 import { useToday } from '../useToday';
 import { PRO_LOGIN_KEY, usePro, useSignedOut } from '../sync/usePro';
 import { ContactFooter } from '../components/ContactFooter';
-import { cloudEnabled } from '../config';
+import { cloudEnabled, IS_STAGING } from '../config';
+import { companionForDay, type Companion } from '../lib/companions';
+import { CompanionArt } from '../components/CompanionArt';
+const COMPANION_PREF = 'jigsawdays.companion-visible';
 import {
   dismissCount,
   everPro,
@@ -62,11 +65,15 @@ function Banner({
   logs,
   today,
   puzzle,
+  companion,
+  onToggleCompanion,
 }: {
   habits: Habit[];
   logs: HabitLog[];
   today: string;
   puzzle: ReturnType<typeof dailyPuzzle>;
+  companion?: Companion;
+  onToggleCompanion?: () => void;
 }) {
   const index = indexLogs(logs);
   const active = habits.filter((h) => h.startDate <= today);
@@ -105,6 +112,19 @@ function Banner({
     title = 'กำลังไปได้ดี';
     body = `อีก ${puzzle.total - puzzle.done} ชิ้นจะครบภาพวันนี้`;
   }
+  if (onToggleCompanion) return (
+    <div className={`banner companion-banner${gold ? ' banner-gold' : ''}`}>
+      <div className="companion-banner-row" role="status">
+        {companion && <CompanionArt friend={companion} pose={gold || (puzzle.total > 0 && puzzle.done === puzzle.total) ? 'celebrate' : 'greet'} size={76} />}
+        <div className="companion-banner-copy">
+          <strong>{title}</strong>
+          <span>{body}</span>
+          {companion && <span className="companion-quote">{companion.name}: {gold || (puzzle.total > 0 && puzzle.done === puzzle.total) ? companion.celebrate : companion.greeting}</span>}
+        </div>
+      </div>
+      <button className="companion-toggle" type="button" onClick={onToggleCompanion} aria-pressed={!!companion}>{companion ? 'ซ่อนเพื่อน' : 'แสดงเพื่อน'}</button>
+    </div>
+  );
   return (
     <div className={`banner${gold ? ' banner-gold' : ''}`} role="status">
       <strong>{title}</strong>
@@ -175,7 +195,17 @@ function HabitRow({
   onGain: (habit: Habit) => void;
 }) {
   const [justDone, setJustDone] = useState(false);
+  const [pressError, setPressError] = useState(false);
   const press = (kind: 'full' | 'short') => {
+    // Staging: celebrate only when the real transaction has completed.
+    if (IS_STAGING) {
+      setPressError(false);
+      setJustDone(log?.kind !== kind);
+      void pressHabit(habit.id, date, kind).then((gained) => {
+        if (gained) { onGain(habit); tapHaptic(); }
+      }).catch(() => { setJustDone(false); setPressError(true); });
+      return;
+    }
     const wasDone = log?.kind === 'full' || log?.kind === 'short';
     if (!wasDone) {
       onGain(habit);
@@ -214,6 +244,7 @@ function HabitRow({
       <HabitIcon habit={habit} size={30} className="habit-row-icon" />
       <div className="habit-body">
         <div className="habit-name">{habit.name}</div>
+        {pressError && <p role="alert" className="companion-save-error">บันทึกไม่สำเร็จ ลองอีกครั้งได้เลย</p>}
         {habit.cue && <div className="habit-cue">{habit.cue}</div>}
         <div className="habit-actions">
           <button
@@ -246,6 +277,16 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const pro = usePro();
   const signedOut = useSignedOut();
   const today = useToday();
+  const [showCompanions, setShowCompanions] = useState(() => {
+    if (!IS_STAGING) return false;
+    try { return localStorage.getItem(COMPANION_PREF) !== '0'; } catch { return true; }
+  });
+  const companion = IS_STAGING && showCompanions ? companionForDay(today) : undefined;
+  const toggleCompanion = () => {
+    const next = !showCompanions;
+    setShowCompanions(next);
+    try { localStorage.setItem(COMPANION_PREF, next ? '1' : '0'); } catch { /* local preference is optional */ }
+  };
   // ติ๊กย้อนหลังได้ (นิสัยที่ทำตอนดึก เช่น นอนห้าทุ่ม หรือลืมติ๊ก): ปุ่มลัด วันนี้/เมื่อวาน + เลือกวันในอดีต
   const [picked, setPicked] = useState<ISODate | null>(null);
   const yesterday = addDays(today, -1);
@@ -569,7 +610,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
           </button>
         </div>
       ) : (
-        <Banner habits={habits} logs={logs} today={today} puzzle={puzzle} />
+        <Banner habits={habits} logs={logs} today={today} puzzle={puzzle} companion={companion} onToggleCompanion={IS_STAGING ? toggleCompanion : undefined} />
       )}
 
       {remindBackup && (
@@ -623,21 +664,22 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
       <div className="reward-toast-wrap" role="status" aria-live="polite">
         {reward && (
           <div key={reward.id} className="reward-toast">
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" className="reward-piece">
+            {companion && isToday ? <CompanionArt friend={companion} pose="celebrate" size={48} /> : <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" className="reward-piece">
               <path
                 d="M4 7h4.2a2.6 2.6 0 1 1 5.2 0H17v4.2a2.6 2.6 0 1 1 0 5.2V20H4z"
                 fill="currentColor"
               />
-            </svg>
+            </svg>}
             <span className="reward-text">
               <strong>{reward.title}</strong>
               {reward.sub && <span>{reward.sub}</span>}
+              {companion && isToday && <span>{companion.name}: {companion.celebrate}</span>}
             </span>
           </div>
         )}
       </div>
       <ContactFooter />
-      {celebrate && <CelebrateCard key={celebrate.id} c={celebrate} onClose={() => setCelebrate(null)} />}
+      {celebrate && <CelebrateCard key={celebrate.id} c={celebrate} companion={isToday ? companion : undefined} onClose={() => setCelebrate(null)} />}
     </section>
   );
 }
@@ -703,7 +745,7 @@ function Confetti({ gold }: { gold: boolean }) {
   );
 }
 
-function CelebrateCard({ c, onClose }: { c: Celebration; onClose: () => void }) {
+function CelebrateCard({ c, onClose, companion }: { c: Celebration; onClose: () => void; companion?: Companion }) {
   const [slots, setSlots] = useState(c.from);
   useEffect(() => {
     const t = setTimeout(() => setSlots(c.to), 180);
@@ -720,7 +762,7 @@ function CelebrateCard({ c, onClose }: { c: Celebration; onClose: () => void }) 
         </button>
         <span className="celebrate-eyebrow">{c.eyebrow}</span>
         <Jigsaw layout={c.layout} slots={slots} px={c.layout.length === 1 && c.layout[0] > 2 ? 220 : 150} label="" />
-        <strong className="celebrate-title">{c.title}</strong>
+        {companion ? <div className="companion-celebrate-heading"><CompanionArt friend={companion} pose="celebrate" size={64} /><div><strong className="celebrate-title">{c.title}</strong><p className="companion-celebrate-line">{companion.name}: {companion.celebrate}</p></div></div> : <strong className="celebrate-title">{c.title}</strong>}
         <p className="celebrate-line">{c.line}</p>
         <p className="celebrate-foot">{c.foot}</p>
         <button type="button" className="celebrate-btn" onClick={onClose}>
