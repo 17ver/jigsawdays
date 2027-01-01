@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { db, META, pressHabit } from '../db/db';
 import { Jigsaw } from '../components/Jigsaw';
 import { HabitIcon } from '../components/HabitIcon';
@@ -33,7 +33,7 @@ import { useToday } from '../useToday';
 import { PRO_LOGIN_KEY, usePro, useSignedOut } from '../sync/usePro';
 import { ContactFooter } from '../components/ContactFooter';
 import { cloudEnabled, IS_STAGING } from '../config';
-import { bannerSituation, companionForDay, companionLineIndex, companionMessage, isCompanionEvening, rewardSituation, type Companion, type CompanionMessage } from '../lib/companions';
+import { bannerSituation, companionForDay, companionLineIndex, companionMessage, isCompanionEvening, nextRewardIndex, rewardSituation, type Companion, type CompanionMessage } from '../lib/companions';
 import { CompanionArt } from '../components/CompanionArt';
 const COMPANION_PREF = 'jigsawdays.companion-visible';
 import {
@@ -117,7 +117,7 @@ function Banner({
     body = `อีก ${puzzle.total - puzzle.done} ชิ้นจะครบภาพวันนี้`;
   }
   const situation = companion && bannerSituation({
-    missed: atRisk.length > 0, evening, diaryWritten,
+    gold, missed: atRisk.length > 0, evening, diaryWritten,
     allDone: puzzle.total > 0 && puzzle.done === puzzle.total,
     anyDone: active.some(h => dayStatus(h, today, today, getLog(index, h.id, today)) === 'done'),
   });
@@ -303,7 +303,6 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   }, []);
   const diaryRecord = useLiveQuery(async () => IS_STAGING ? (await db.diaries.get(today)) ?? null : null, [today]);
   const diaryWritten = diaryRecord === undefined ? undefined : !!diaryRecord?.oneLine.trim();
-  const rewardIndexes = useRef<Record<string, number>>({});
   const toggleCompanion = () => {
     const next = !showCompanions;
     setShowCompanions(next);
@@ -389,10 +388,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
     const nextMessage = (gold: boolean, allDone: boolean) => {
       if (!companion || !isToday) return undefined;
       const situation = rewardSituation(kind, gold, allDone);
-      const key = companion.id + ':' + situation;
-      const next = rewardIndexes.current[key] ?? companionLineIndex(today);
-      rewardIndexes.current[key] = (next + 1) % 5;
-      return companionMessage(companion, situation, next);
+      return companionMessage(companion, situation, nextRewardIndex(companion, situation, today));
     };
     const id = Date.now();
     if (isWeekly(h)) {

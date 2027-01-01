@@ -286,16 +286,33 @@ export function companionMessage(friend: Companion, situation: CompanionSituatio
   const lines = COMPANION_LINES[friend.id][situation];
   return { friend, line: lines[mod(index, lines.length)], pose: POSES[situation] };
 }
-export function bannerSituation(input: { missed: boolean; evening: boolean; diaryWritten: boolean | undefined; allDone: boolean; anyDone: boolean }): CompanionSituation | undefined {
-  if (input.missed) return 'missed';
+/** gold = แถบขึ้นหัวข้อ "ได้ชิ้นทอง!" อยู่ เพื่อนต้องดีใจด้วย ไม่ปลอบใจเรื่องนิสัยอื่น */
+export function bannerSituation(input: { gold: boolean; missed: boolean; evening: boolean; diaryWritten: boolean | undefined; allDone: boolean; anyDone: boolean }): CompanionSituation | undefined {
+  if (input.missed && !input.gold) return 'missed';
   if (input.evening && input.diaryWritten === false) return 'diary';
   if (input.evening && input.diaryWritten === true) return 'rest';
+  if (input.gold) return 'done';
   if (input.allDone) return 'allDone';
   if (!input.anyDone) return 'greet';
   return undefined;
 }
 export function rewardSituation(kind: 'full' | 'short', gold: boolean, allDone: boolean): CompanionSituation {
   return gold ? 'done' : allDone ? 'allDone' : kind === 'short' ? 'light' : 'done';
+}
+const NEXT_LINE_KEY = 'jigsawdays.companion-next-line';
+type LineStore = Pick<Storage, 'getItem' | 'setItem'>;
+/** ประโยคถัดไปตอนติ๊ก จำไว้ในเครื่อง เพื่อไม่พูดซ้ำหลังสลับแท็บหรือเปิดแอปใหม่ */
+export function nextRewardIndex(friend: Companion, situation: CompanionSituation, day: string, store?: LineStore): number {
+  const key = friend.id + ':' + situation;
+  let saved: Record<string, unknown> = {};
+  try {
+    const raw: unknown = JSON.parse((store ?? localStorage).getItem(NEXT_LINE_KEY) ?? '{}');
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) saved = raw as Record<string, unknown>;
+  } catch { /* อ่านไม่ได้ = เริ่มจากประโยคของวันนั้น */ }
+  const value = saved[key];
+  const index = typeof value === 'number' && Number.isInteger(value) ? mod(value, 5) : companionLineIndex(day);
+  try { (store ?? localStorage).setItem(NEXT_LINE_KEY, JSON.stringify({ ...saved, [key]: mod(index + 1, 5) })); } catch { /* ไม่จำก็ยังใช้ได้ */ }
+  return index;
 }
 const hourFormat = new Intl.DateTimeFormat('en-GB', { timeZone: APP_TIME_ZONE, hour: '2-digit', hourCycle: 'h23' });
 export const isCompanionEvening = (now = new Date()) => Number(hourFormat.format(now)) >= 20;

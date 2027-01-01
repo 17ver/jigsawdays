@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMPANIONS, COMPANION_LINES, companionAsset, companionForDay, companionLineIndex, companionMessage, bannerSituation, rewardSituation, isCompanionEvening } from '../src/lib/companions';
+import { COMPANIONS, COMPANION_LINES, companionAsset, companionForDay, companionLineIndex, companionMessage, bannerSituation, rewardSituation, isCompanionEvening, nextRewardIndex } from '../src/lib/companions';
 
 describe('companion daily rotation and dialogue', () => {
   it('contains 175 unique approved lines', () => {
@@ -33,13 +33,36 @@ describe('companion daily rotation and dialogue', () => {
     }
   });
   it('prioritizes missed, diary, rest, completed image, then greeting', () => {
-    const base = { missed: false, evening: false, diaryWritten: false, allDone: false, anyDone: false };
+    const base = { gold: false, missed: false, evening: false, diaryWritten: false, allDone: false, anyDone: false };
     expect(bannerSituation(base)).toBe('greet');
     expect(bannerSituation({...base, anyDone: true})).toBeUndefined();
     expect(bannerSituation({...base, anyDone: true, allDone: true})).toBe('allDone');
     expect(bannerSituation({...base, evening: true, diaryWritten: true, allDone: true, anyDone: true})).toBe('rest');
     expect(bannerSituation({...base, evening: true, diaryWritten: false, allDone: true, anyDone: true})).toBe('diary');
     expect(bannerSituation({...base, evening: true, missed: true, allDone: true, anyDone: true})).toBe('missed');
+  });
+  it('celebrates a gold piece instead of comforting about another missed habit', () => {
+    const gold = { gold: true, missed: true, evening: false, diaryWritten: false, allDone: false, anyDone: true };
+    expect(bannerSituation(gold)).toBe('done');
+    expect(companionMessage(COMPANIONS[3], 'done', 0).pose).toBe('happy');
+    expect(bannerSituation({...gold, evening: true})).toBe('diary');
+    expect(bannerSituation({...gold, evening: true, diaryWritten: true})).toBe('rest');
+  });
+  it('remembers the next reward line across visits and survives bad storage', () => {
+    let value: string | null = null;
+    const store = { getItem: () => value, setItem: (_: string, v: string) => { value = v; } };
+    const friend = COMPANIONS[0];
+    const day = '2027-01-02';
+    const seen = Array.from({length: 5}, () => nextRewardIndex(friend, 'light', day, store));
+    expect(seen[0]).toBe(companionLineIndex(day));
+    expect(new Set(seen).size).toBe(5);
+    expect(nextRewardIndex(friend, 'done', day, store)).toBe(companionLineIndex(day));
+    for (const bad of ['not json', 'null', '[]', '{"jig:light":"x"}']) {
+      value = bad;
+      expect(nextRewardIndex(friend, 'light', day, store)).toBe(companionLineIndex(day));
+    }
+    const blocked = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
+    expect(nextRewardIndex(friend, 'light', day, blocked)).toBe(companionLineIndex(day));
   });
   it('separates gold from daily completion and light feedback', () => {
     expect(rewardSituation('short', true, false)).toBe('done');
