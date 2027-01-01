@@ -150,12 +150,14 @@ export async function pressHabit(
   pressed: 'full' | 'short',
   database: JigsawDB = db,
 ) {
-  await database.transaction('rw', database.logs, database.outbox, async () => {
+  return database.transaction('rw', database.logs, database.outbox, async () => {
     const existing = await database.logs.get([habitId, date]);
     const r = toggle(existing, pressed);
     if (r.action === 'delete') await database.logs.delete([habitId, date]);
     else await database.logs.put({ habitId, date, kind: r.kind });
     await track(database, 'logs', logKey(habitId, date), r.action === 'delete' ? 'delete' : 'put');
+    // Report a newly committed piece without changing toggle/score rules.
+    return r.action === 'put' && existing?.kind !== 'full' && existing?.kind !== 'short';
   });
 }
 
