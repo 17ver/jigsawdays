@@ -4141,12 +4141,14 @@ p.admin-gap {
 }
 
 /* Staging companion trial: reuse the existing banner and reward surfaces. */
-.companion-banner { gap: 4px; }
+.companion-banner { gap: 2px; padding-top: 4px; }
+.companion-banner-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.companion-banner-heading > strong { min-width: 0; overflow-wrap: anywhere; }
 .companion-banner-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .companion-art { flex: none; object-fit: contain; max-width: 100%; }
 .companion-banner-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .companion-quote { color: #4d4a24; font-weight: 600; font-size: 14px; line-height: 1.45; }
-.companion-toggle { min-height: 44px; align-self: flex-end; border: 0; background: transparent; color: #4d4a24; font-family: var(--font-head); font-size: 13px; text-decoration: underline; padding: 0 6px; cursor: pointer; }
+.companion-toggle { min-height: 44px; flex: none; white-space: nowrap; border: 0; background: transparent; color: #4d4a24; font-family: var(--font-head); font-size: 13px; text-decoration: underline; padding: 0 6px; cursor: pointer; }
 .companion-toggle:focus-visible { outline: 2px solid #347886; outline-offset: 2px; border-radius: 4px; }
 .companion-celebrate-heading { display: flex; align-items: center; gap: 8px; justify-content: center; text-align: left; }
 .companion-celebrate-heading > div { min-width: 0; }
