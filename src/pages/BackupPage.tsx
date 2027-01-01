@@ -15,6 +15,7 @@ import { usePro } from '../sync/usePro';
 
 const AccountCard = lazy(() => import('../components/AccountCard').then((m) => ({ default: m.AccountCard })));
 const DeleteAllCard = lazy(() => import('../components/AccountCard').then((m) => ({ default: m.DeleteAllCard })));
+const PaidHelpCard = lazy(() => import('../components/AccountCard').then((m) => ({ default: m.PaidHelpCard })));
 
 type Msg = { kind: 'ok' | 'err'; text: string } | null;
 
@@ -203,6 +204,7 @@ export function BackupPage({ onBack }: { onBack: () => void }) {
       {cloudEnabled() && (
         <Suspense fallback={null}>
           <AccountCard />
+          <PaidHelpCard />
         </Suspense>
       )}
 

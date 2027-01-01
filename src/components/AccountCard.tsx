@@ -552,43 +552,6 @@ function SlipForm({ renew = false }: { renew?: boolean }) {
   );
 }
 
-/** โอนแล้วแต่ไม่ได้วันเพิ่ม → บอกช่องทาง และสิ่งที่ต้องส่ง ให้ทีมงานตรวจได้ในรอบเดียว (หมอนัทขอ 2027-01-01) */
-function PaidHelp({ name, until }: { name: string | null; until: string | null }) {
-  const [copied, setCopied] = useState(false);
-  const info = `โอนแล้วแต่ไม่ได้วันเพิ่ม\nชื่อ LINE ในแอป: ${name ?? "ไม่ทราบ"}\nสถานะ Pro: ${until ? `ถึง ${fmtDate(until)}` : "ยังไม่มี"}`;
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(info);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* คัดลอกไม่ได้ ลูกค้ายังอ่านและพิมพ์เองได้ */
-    }
-  };
-  return (
-    <section className="paid-help" aria-labelledby="paid-help-title">
-      <h3 id="paid-help-title">โอนแล้ว แต่ไม่ได้วันเพิ่ม?</h3>
-      <p>ไม่ต้องโอนซ้ำ ติดต่อทีมงานทางนี้ แล้วส่ง 2 อย่าง</p>
-      <ol>
-        <li>ภาพสลิปเต็มใบ ให้เห็นเลขอ้างอิง</li>
-        <li>
-          ข้อมูลนี้
-          <span className="paid-help-info">{info}</span>
-          <button type="button" className="secondary-btn" onClick={() => void copy()}>
-            <span aria-live="polite">{copied ? "คัดลอกแล้ว" : "คัดลอกข้อมูล"}</span>
-          </button>
-        </li>
-      </ol>
-      <a className="line-oa-btn" href={LINE_OA_URL} target="_blank" rel="noopener">
-        ทัก LINE @sappaya
-      </a>
-      <p className="paid-help-mail">
-        หรืออีเมล <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-      </p>
-    </section>
-  );
-}
-
 const STEP_KEY = "jigsawdays.passStep";
 // มีบัญชีรับโอน (ตรวจสลิปอัตโนมัติ): ได้อะไร → ยินยอม → เข้าสู่ระบบ LINE แล้วค่อยโอน+ส่งสลิป
 // (หมอนัท 2026-12-17: ไม่ให้จ่ายเงินก่อนมีบัญชี) ไม่มี: ได้อะไร → ขอรหัสทาง LINE → ยินยอม → เข้าสู่ระบบ
@@ -1263,7 +1226,6 @@ function ProductionAccountCard() {
               )}
             </>
           )}
-          {PAY_ACCOUNT && <PaidHelp name={s.displayName} until={s.memberUntil} />}
           <p className="privacy-note">
             🔒 ข้อมูลของคุณเห็นได้เฉพาะคุณ สมาชิกคนอื่นมองไม่เห็น
           </p>
@@ -1492,4 +1454,47 @@ export function AccountCard() {
 
 export function DeleteAllCard() {
   return IS_STAGING_BUILD ? null : <ProductionDeleteAllCard />;
+}
+
+/** โอนแล้วแต่ไม่ได้วันเพิ่ม → บอกช่องทาง และสิ่งที่ต้องส่ง ให้ทีมงานตรวจได้ในรอบเดียว (หมอนัทขอ 2027-01-01) */
+// แยกเป็นการ์ดของตัวเองต่อจากการ์ด Pro (หมอนัทขอ 2027-01-01) เดิมอยู่ในการ์ด Pro พื้นเข้ม มองไม่เห็น
+export function PaidHelpCard() {
+  const { session, displayName: name, memberUntil: until } = useSyncExternalStore(accountStore.subscribe, accountStore.get);
+  const [copied, setCopied] = useState(false);
+  const info = `โอนแล้วแต่ไม่ได้วันเพิ่ม\nชื่อ LINE ในแอป: ${name ?? "ไม่ทราบ"}\nสถานะ Pro: ${until ? `ถึง ${fmtDate(until)}` : "ยังไม่มี"}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(info);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* คัดลอกไม่ได้ ลูกค้ายังอ่านและพิมพ์เองได้ */
+    }
+  };
+  if (!PAY_ACCOUNT || !session) return null;
+  return (
+    <details className="card fold-card paid-help">
+      <summary>
+        <h2 className="card-title"><CardIcon name="help" />โอนแล้ว แต่ไม่ได้วันเพิ่ม?</h2>
+        <span className="fold-hint">ไม่ต้องโอนซ้ำ · แตะดูวิธีติดต่อทีมงาน</span>
+      </summary>
+      <p>ไม่ต้องโอนซ้ำ ติดต่อทีมงานทางนี้ แล้วส่ง 2 อย่าง</p>
+      <ol>
+        <li>ภาพสลิปเต็มใบ ให้เห็นเลขอ้างอิง</li>
+        <li>
+          ข้อมูลนี้
+          <span className="paid-help-info">{info}</span>
+          <button type="button" className="secondary-btn" onClick={() => void copy()}>
+            <span aria-live="polite">{copied ? "คัดลอกแล้ว" : "คัดลอกข้อมูล"}</span>
+          </button>
+        </li>
+      </ol>
+      <a className="line-oa-btn" href={LINE_OA_URL} target="_blank" rel="noopener">
+        ทัก LINE @sappaya
+      </a>
+      <p className="paid-help-mail">
+        หรืออีเมล <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+      </p>
+    </details>
+  );
 }
