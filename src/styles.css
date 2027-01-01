@@ -592,6 +592,26 @@ button:disabled {
   outline: none;
 }
 
+/* กล่องบัญชีทดสอบ (staging): ป้าย ช่องกรอก และปุ่ม เว้นระยะ ไม่ติดกัน */
+.staging-account p {
+  overflow-wrap: anywhere;
+}
+
+.staging-account .code-form {
+  margin: 20px 0;
+}
+
+.staging-account .text-input {
+  display: block;
+  width: 100%;
+  margin-bottom: 16px;
+  letter-spacing: normal;
+}
+
+.staging-account .secondary-btn {
+  width: 100%;
+}
+
 .facts-line {
   margin-top: 0;
 }

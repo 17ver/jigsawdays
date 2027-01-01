@@ -1412,7 +1412,7 @@ function StagingAccountCard() {
     finally { setBusy(false); }
   }
   return (
-    <div className="card">
+    <div className="card staging-account">
       <h2 className="card-title">บัญชีทดสอบ Staging</h2>
       <p>ใช้บัญชีและข้อมูลสมมติเท่านั้น ไม่ต้องโอนเงินหรือส่งสลิป</p>
       {!s.ready ? <p>กำลังตรวจสอบบัญชี…</p> : !s.session ? (
@@ -1421,9 +1421,9 @@ function StagingAccountCard() {
           void run(async () => { await signInStaging(email, password); setPassword(""); });
         }}>
           <label htmlFor="stage-email">อีเมลบัญชีทดสอบ</label>
-          <input id="stage-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input id="stage-email" className="text-input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <label htmlFor="stage-password">รหัสผ่านสำหรับทดสอบ</label>
-          <input id="stage-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <input id="stage-password" className="text-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           <button type="submit" className="primary-btn" disabled={busy}>เข้าสู่ระบบทดสอบ</button>
         </form>
       ) : (
@@ -1437,7 +1437,7 @@ function StagingAccountCard() {
             void run(async () => { const until = await redeemCode(code); setNotice(until ? "เปิดสิทธิ์ทดสอบแล้ว" : "รหัสทดสอบใช้ไม่ได้"); });
           }}>
             <label htmlFor="stage-code">รหัส Pro สำหรับทดสอบ</label>
-            <input id="stage-code" value={code} onChange={(e) => setCode(e.target.value)} required />
+            <input id="stage-code" className="text-input" value={code} onChange={(e) => setCode(e.target.value)} required />
             <button type="submit" className="secondary-btn" disabled={busy}>ใช้รหัสทดสอบ</button>
           </form>
           <button type="button" className="secondary-btn" disabled={busy} onClick={() => void run(signOut)}>ออกจากระบบทดสอบ</button>
