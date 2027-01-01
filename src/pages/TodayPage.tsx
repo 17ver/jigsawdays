@@ -123,15 +123,17 @@ function Banner({
   const message = companion && situation ? companionMessage(companion, situation, companionLineIndex(today)) : undefined;
   if (onToggleCompanion) return (
     <div className={`banner companion-banner${gold ? ' banner-gold' : ''}`}>
+      <div className="companion-banner-heading">
+        <strong>{title}</strong>
+        <button className="companion-toggle" type="button" onClick={onToggleCompanion} aria-pressed={!!companion}>{companion ? 'ซ่อนเพื่อน' : 'แสดงเพื่อน'}</button>
+      </div>
       <div className="companion-banner-row" role="status">
         {companion && <CompanionArt friend={companion} pose={message?.pose ?? 'greet'} size={76} />}
         <div className="companion-banner-copy">
-          <strong>{title}</strong>
           <span>{body}</span>
           {message && <span className="companion-quote">{message.friend.name}: {message.line}</span>}
         </div>
       </div>
-      <button className="companion-toggle" type="button" onClick={onToggleCompanion} aria-pressed={!!companion}>{companion ? 'ซ่อนเพื่อน' : 'แสดงเพื่อน'}</button>
     </div>
   );
   return (
