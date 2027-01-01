@@ -7,6 +7,7 @@ import { HabitsPage } from './pages/HabitsPage';
 import { DiaryPage } from './pages/DiaryPage';
 import { cloudEnabled } from './config';
 import { MergeDialog } from './components/MergeDialog';
+import { SlipWaitDialog } from './components/SlipWaitDialog';
 import { UpdateBanner } from './components/UpdateBanner';
 import { KeepHabitsAsk } from './components/KeepHabitsDialog';
 
@@ -56,6 +57,7 @@ export function App() {
         <UpdateBanner />
         <MergeDialog />
         <KeepHabitsAsk />
+        <SlipWaitDialog />
       </div>
     );
   }
@@ -71,6 +73,7 @@ export function App() {
       <UpdateBanner />
       <MergeDialog />
       <KeepHabitsAsk />
+      <SlipWaitDialog />
       <BottomNav tab={tab} onChange={setTab} />
     </div>
   );

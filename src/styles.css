@@ -2615,6 +2615,24 @@ body:has(.past-mode) {
   min-height: 44px;
   padding: 0 14px;
 }
+.pay-banks {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #cfe9ea;
+  font-size: 15px;
+}
+.pay-banks h4 {
+  margin: 0 0 4px;
+  font-family: var(--font-head);
+  font-size: 16px;
+}
+.pay-banks p {
+  margin: 0;
+}
+.pay-banks ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
 .slip-form {
   display: flex;
   flex-direction: column;
@@ -2888,6 +2906,157 @@ body:has(.past-mode) {
   margin: 6px 0 0;
   font-size: 16px;
   line-height: 1.6;
+}
+
+.slip-wait .secondary-btn {
+  margin-top: 10px;
+}
+
+/* หน้าต่างรอตรวจสลิป + บอกผล (หมอนัทขอ 2027-01-01) */
+.slip-dialog .primary-btn,
+.slip-dialog .line-oa-btn {
+  width: 100%;
+  margin-top: 14px;
+}
+.slip-dialog .link-btn {
+  min-height: 44px;
+  margin-top: 4px;
+}
+.slip-dialog .slip-ok-icon {
+  background: var(--gold);
+  color: var(--ink);
+}
+.slip-ring {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  margin: 14px auto;
+}
+.slip-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.slip-ring circle {
+  fill: none;
+  stroke: #e2f1f2;
+  stroke-width: 10;
+}
+.slip-ring .slip-ring-fill {
+  stroke: var(--water);
+}
+.slip-ring-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+}
+.slip-ring-text small {
+  font-size: 14px;
+}
+.slip-ring-text strong {
+  font-family: var(--font-head);
+  font-size: 44px;
+  line-height: 1.1;
+  color: var(--water);
+}
+.slip-ring-text .slip-ring-soon {
+  max-width: 90px;
+  font-size: 19px;
+  line-height: 1.3;
+}
+.slip-steps {
+  display: grid;
+  gap: 8px;
+  width: fit-content;
+  margin: 0 auto 14px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  font-size: 15px;
+}
+.slip-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.slip-steps li::before {
+  content: '';
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #a9b8b8;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+}
+.slip-steps .is-done::before {
+  content: '✓';
+  border-color: var(--water);
+  background: var(--water);
+  color: #fff;
+}
+.slip-steps .is-now {
+  font-weight: 700;
+}
+.slip-steps .is-now::before {
+  border: 6px solid var(--gold);
+}
+.confirm-dialog .slip-no-repeat {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff4d9;
+  font-weight: 700;
+}
+
+/* โอนแล้วแต่ไม่ได้วันเพิ่ม: ช่องทางติดต่อ (หมอนัทขอ 2027-01-01) */
+.paid-help {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1.5px solid var(--gold);
+  border-radius: 16px;
+  background: #fff;
+}
+.paid-help h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-head);
+  font-size: 18px;
+}
+.paid-help p {
+  margin: 0;
+}
+.paid-help ol {
+  margin: 10px 0 14px;
+  padding-left: 22px;
+}
+.paid-help li {
+  margin-bottom: 8px;
+}
+.paid-help-info {
+  display: block;
+  margin: 6px 0 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #e2f1f2;
+  font-size: 15px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.paid-help .paid-help-mail {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 14px;
+}
+.paid-help-mail a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 /* ระบบตรวจสลิปขัดข้อง: ให้ส่งสลิปถึงทีมงานโดยตรง */
