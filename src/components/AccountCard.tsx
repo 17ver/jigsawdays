@@ -21,6 +21,9 @@ import {
   type SlipReason,
 } from "../sync/controller";
 import { prepareSlip } from "../lib/slipImage";
+import { isSlipDown, slipMessage } from "../lib/slipMessage";
+import { slipWaitStore } from "../lib/slipWait";
+import { SlipTimeLeft } from "./SlipWaitDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { CONTACT_EMAIL } from "./ContactFooter";
 import { cloudPurgeDate, codeEffect, codeEffectText, TEAM_CODE_DAYS } from "../lib/pro";
@@ -416,11 +419,6 @@ function PayInfo() {
   );
 }
 
-/** ระบบตรวจสลิปขัดข้อง (ไม่ใช่ปัญหาที่สลิป) → ให้ส่งสลิปถึงทีมงานโดยตรง (หมอนัท 2026-12-16) */
-const SLIP_DOWN: SlipReason[] = ["unavailable", "config", "network"];
-/** เหตุผลที่บอกลูกค้าได้ตรง ๆ (ที่เหลือถือว่าระบบขัดข้อง) */
-const SLIP_KNOWN: SlipReason[] = ["not_slip", "amount", "receiver", "too_old", "pending", "used", "too_big", "signin", "too_many"];
-
 function SlipDown() {
   return (
     <div className="msg msg-err slip-down" role="alert">
@@ -437,75 +435,35 @@ function SlipDown() {
   );
 }
 
-function slipMessage(reason: SlipReason, detail?: string): string {
-  switch (reason) {
-    case "not_slip":
-      return "อ่านสลิปไม่ได้ ลองใช้ภาพสลิปตัวเต็มที่บันทึกจากแอปธนาคาร (ไม่ครอป ไม่ถ่ายจากหน้าจอ)";
-    case "amount":
-      return `ยอดในสลิปไม่ใช่ ${LEVEL2_PRICE_THB} บาทพอดี ถ้าโอนผิดยอด ทักทีมงานที่ LINE @sappaya`;
-    case "receiver":
-      return "สลิปนี้ไม่ได้โอนเข้าบัญชีของ Jigsawdays ตรวจเลขบัญชีอีกครั้ง";
-    case "too_old":
-      return "สลิปนี้โอนมานานเกิน 3 วัน ส่งสลิปให้ทีมงานตรวจที่ LINE @sappaya";
-    case "pending":
-      return detail || "ธนาคารยังไม่อัปเดตรายการ ลองส่งใหม่อีก 5–10 นาที";
-    case "used":
-      return "สลิปนี้ถูกใช้สมัคร Pro ไปแล้ว ถ้าคิดว่าผิดพลาด ทักทีมงานที่ LINE @sappaya";
-    case "too_big":
-      return "ไฟล์ภาพใหญ่เกินไป ลองใช้ภาพสลิปจากแอปธนาคาร";
-    case "signin":
-      return "กรุณาเข้าสู่ระบบด้วย LINE อีกครั้ง";
-    case "too_many":
-      return "ส่งสลิปถี่เกินไป รอสักครู่แล้วลองใหม่ หรือส่งสลิปให้ทีมงานที่ LINE @sappaya";
-    default:
-      return "ตรวจสลิปไม่สำเร็จตอนนี้ ลองใหม่อีกครั้ง หรือส่งสลิปทาง LINE @sappaya";
-  }
-}
-
 /** อัปโหลดสลิป → ตรวจอัตโนมัติ → เปิด Pro ทันที */
-const SLIP_POLL_MS = 20_000;
-
 function SlipForm({ renew = false }: { renew?: boolean }) {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err" | "down"; text: string } | null>(null);
   // ธนาคารยังให้รอ → ระบบหลังบ้านตรวจซ้ำเอง (หมอนัท 2026-12-16: การตรวจสลิปไม่ใช่หน้าที่ลูกค้า)
-  const [queued, setQueued] = useState<number | null>(null); // นาทีโดยประมาณ
+  // การถามสถานะและหน้าต่างรอ/บอกผลอยู่ที่ SlipWaitDialog
+  const { wait, result } = useSyncExternalStore(slipWaitStore.subscribe, slipWaitStore.get);
   const inputRef = useRef<HTMLInputElement>(null);
   const showErr = (reason: SlipReason, detail?: string) =>
-    setMsg(
-      SLIP_DOWN.includes(reason) || !SLIP_KNOWN.includes(reason)
-        ? { kind: "down", text: "" }
-        : { kind: "err", text: slipMessage(reason, detail) },
-    );
+    setMsg(isSlipDown(reason) ? { kind: "down", text: "" } : { kind: "err", text: slipMessage(reason, detail) });
   const okText = (until: string) =>
     `ตรวจสลิปผ่านแล้ว ${renew ? "ต่ออายุ" : "เปิด"} Jigsawdays Pro ใช้ได้ถึง ${fmtDate(until)}`;
 
-  // เปิดหน้ามาแล้วมีสลิปค้างตรวจอยู่ → บอกสถานะ
+  // เปิดหน้ามาแล้วมีสลิปค้างตรวจอยู่ (เช่น ส่งจากเครื่องอื่น) → บอกสถานะ
   useEffect(() => {
-    let alive = true;
     void mySlipStatus().then((st) => {
-      if (alive && st?.status === "waiting") setQueued(0);
+      const user = accountStore.get().session?.user.id;
+      if (user && st?.status === "waiting") slipWaitStore.waiting(user, st.created_at, st.retry_at);
     });
-    return () => {
-      alive = false;
-    };
   }, []);
 
-  // ระหว่างรอ: ถามสถานะเป็นระยะ ตรวจเสร็จแล้วบอกผล
+  // ตรวจเสร็จระหว่างอยู่หน้านี้ → ทิ้งข้อความไว้ในฟอร์มด้วย ปิดหน้าต่างแล้วยังอ่านได้
   useEffect(() => {
-    if (queued === null) return;
-    const t = setInterval(() => {
-      void mySlipStatus().then((st) => {
-        if (!st || st.status === "waiting") return;
-        setQueued(null);
-        if (st.status === "done" && st.member_until) setMsg({ kind: "ok", text: okText(st.member_until) });
-        else showErr(st.reason ?? "unavailable");
-      });
-    }, SLIP_POLL_MS);
-    return () => clearInterval(t);
+    if (!result) return;
+    if (result.ok) setMsg({ kind: "ok", text: okText(result.until) });
+    else showErr(result.reason);
     // okText ใช้แค่ค่า renew ที่ไม่เปลี่ยน
-  }, [queued]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -519,7 +477,7 @@ function SlipForm({ renew = false }: { renew?: boolean }) {
         setFile(null);
         if (inputRef.current) inputRef.current.value = "";
       } else if (r.reason === "queued") {
-        setQueued(r.minutes ?? 5);
+        slipWaitStore.begin(accountStore.get().session?.user.id ?? "", r.minutes ?? 5);
         setFile(null);
         if (inputRef.current) inputRef.current.value = "";
       } else {
@@ -532,14 +490,16 @@ function SlipForm({ renew = false }: { renew?: boolean }) {
     }
   }
 
-  if (queued !== null) {
+  if (wait && !result) {
     return (
       <div className="slip-wait" role="status">
-        <strong>ได้รับสลิปแล้ว กำลังตรวจสอบ</strong>
+        <strong>ได้รับสลิปแล้ว กำลังรอธนาคาร</strong>
         <p>
-          ธนาคารนี้ต้องรอสักครู่ก่อนตรวจได้ ระบบจะ{renew ? "ต่ออายุ" : "เปิด"} Pro ให้อัตโนมัติ
-          {queued > 0 ? ` ภายในประมาณ ${queued + 2} นาที` : " ในอีกไม่กี่นาที"} ไม่ต้องส่งสลิปซ้ำ ใช้แอปต่อได้ตามปกติ
+          <SlipTimeLeft wait={wait} /> ระบบจะ{renew ? "ต่ออายุ" : "เปิด"} Pro ให้อัตโนมัติ ไม่ต้องโอนหรือส่งสลิปซ้ำ
         </p>
+        <button type="button" className="secondary-btn" onClick={slipWaitStore.show}>
+          ดูสถานะ
+        </button>
       </div>
     );
   }
@@ -577,6 +537,43 @@ function SlipForm({ renew = false }: { renew?: boolean }) {
         </p>
       )}
     </form>
+  );
+}
+
+/** โอนแล้วแต่ไม่ได้วันเพิ่ม → บอกช่องทาง และสิ่งที่ต้องส่ง ให้ทีมงานตรวจได้ในรอบเดียว (หมอนัทขอ 2027-01-01) */
+function PaidHelp({ name, until }: { name: string | null; until: string | null }) {
+  const [copied, setCopied] = useState(false);
+  const info = `โอนแล้วแต่ไม่ได้วันเพิ่ม\nชื่อ LINE ในแอป: ${name ?? "ไม่ทราบ"}\nสถานะ Pro: ${until ? `ถึง ${fmtDate(until)}` : "ยังไม่มี"}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(info);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* คัดลอกไม่ได้ ลูกค้ายังอ่านและพิมพ์เองได้ */
+    }
+  };
+  return (
+    <section className="paid-help" aria-labelledby="paid-help-title">
+      <h3 id="paid-help-title">โอนแล้ว แต่ไม่ได้วันเพิ่ม?</h3>
+      <p>ไม่ต้องโอนซ้ำ ติดต่อทีมงานทางนี้ แล้วส่ง 2 อย่าง</p>
+      <ol>
+        <li>ภาพสลิปเต็มใบ ให้เห็นเลขอ้างอิง</li>
+        <li>
+          ข้อมูลนี้
+          <span className="paid-help-info">{info}</span>
+          <button type="button" className="secondary-btn" onClick={() => void copy()}>
+            <span aria-live="polite">{copied ? "คัดลอกแล้ว" : "คัดลอกข้อมูล"}</span>
+          </button>
+        </li>
+      </ol>
+      <a className="line-oa-btn" href={LINE_OA_URL} target="_blank" rel="noopener">
+        ทัก LINE @sappaya
+      </a>
+      <p className="paid-help-mail">
+        หรืออีเมล <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+      </p>
+    </section>
   );
 }
 
@@ -1254,6 +1251,7 @@ function ProductionAccountCard() {
               )}
             </>
           )}
+          {PAY_ACCOUNT && <PaidHelp name={s.displayName} until={s.memberUntil} />}
           <p className="privacy-note">
             🔒 ข้อมูลของคุณเห็นได้เฉพาะคุณ สมาชิกคนอื่นมองไม่เห็น
           </p>
