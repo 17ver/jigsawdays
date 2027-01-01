@@ -335,11 +335,11 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
     const t = setTimeout(() => setReward(null), 2600);
     return () => clearTimeout(t);
   }, [reward]);
-  // ครบภาพ / ได้ชิ้นทอง: การ์ดกลางจอ มีปุ่มปิด หรือหายเองใน ~7 วิ
+  // ครบภาพ / ได้ชิ้นทอง: การ์ดกลางจอ มีปุ่มปิด หรือหายเองใน ~12 วิ
   const [celebrate, setCelebrate] = useState<Celebration | null>(null);
   useEffect(() => {
     if (!celebrate) return;
-    const t = setTimeout(() => setCelebrate(null), 7000);
+    const t = setTimeout(() => setCelebrate(null), 12000);
     return () => clearTimeout(t);
   }, [celebrate]);
   // ข้อที่พักไว้ไม่อยู่ในหน้าวันนี้ (หมอนัท 2026-12-24)
