@@ -7,6 +7,9 @@ import { useUnsavedWork } from '../lib/appUpdate';
 import { addDays, formatShortThaiDate, formatThaiDate, formatThaiDateYear, type ISODate } from '../lib/dates';
 import type { Diary } from '../lib/types';
 import { useToday } from '../useToday';
+import { IS_STAGING } from '../config';
+import { companionVisible, diaryCompanion, type CompanionMessage } from '../lib/companions';
+import { CompanionArt } from '../components/CompanionArt';
 import './DiaryPage.css';
 
 type DiaryDraft = { oneLine: string; mood?: Diary['mood']; blocker: string; tomorrow: string };
@@ -36,7 +39,9 @@ function DiaryEditor({
   onChange,
   onSaved,
   isPast = false,
+  companion,
 }: {
+  companion?: CompanionMessage;
   isPast?: boolean;
   date: ISODate;
   entry: Diary | null;
@@ -49,6 +54,7 @@ function DiaryEditor({
   const [hasJustSaved, setHasJustSaved] = useState(false);
   const current = draft ?? toDraft(entry);
   const oneLine = current.oneLine.trim();
+  const promptCompanion = !hasJustSaved && !entry?.oneLine.trim() ? companion : undefined;
   const moodLabel = MOODS.find(([value]) => value === current.mood)?.[1];
 
   const update = (patch: Partial<DiaryDraft>) => {
@@ -90,14 +96,17 @@ function DiaryEditor({
               <span className="field-hint" id="diary-line-hint">
                 มีชิ้นเล็ก ๆ อะไรที่อยากจำ? จะเป็นสิ่งที่ทำได้ หรือสิ่งที่สังเกตในวันที่ยังไม่ได้ทำก็ได้
               </span>
+              {promptCompanion && <p className="diary-companion-quote" id="diary-companion-hint"><strong>{promptCompanion.friend.name}:</strong> {promptCompanion.line}</p>}
             </div>
-            {!hasJustSaved && !entry?.oneLine.trim() && (
+            {promptCompanion ? (
+              <CompanionArt friend={promptCompanion.friend} pose={promptCompanion.pose} size={72} />
+            ) : !hasJustSaved && !entry?.oneLine.trim() && (
               <img className="diary-illustration" src={diaryIllustration} alt="" width={64} height={64} />
             )}
           </div>
           <textarea
             id="diary-line"
-            aria-describedby="diary-line-hint"
+            aria-describedby={promptCompanion ? "diary-line-hint diary-companion-hint" : "diary-line-hint"}
             className="text-input diary-input"
             placeholder="เช่น หลังมื้อเที่ยง ฉันเดินรอบห้องหนึ่งรอบ"
             rows={3}
@@ -182,6 +191,7 @@ function DiaryEditor({
 export function DiaryPage() {
   const today = useToday();
   const [day, setDay] = useState<ISODate | null>(null);
+  const [showCompanions] = useState(() => IS_STAGING && companionVisible());
   const date = day && day <= today ? day : today;
   // เก็บฉบับร่างไว้เมื่อเปิดดูบันทึกวันอื่นในหน้าเดียวกัน
   const [drafts, setDrafts] = useState<Partial<Record<ISODate, DiaryDraft>>>({});
@@ -256,6 +266,7 @@ export function DiaryPage() {
           onChange={(next) => setDrafts((prev) => ({ ...prev, [date]: next }))}
           onSaved={clearDraft}
           isPast={isPast}
+          companion={diaryCompanion(today, date, showCompanions, !!entry.record?.oneLine.trim())}
         />
       ) : (
         <p className="card" role="status">กำลังเปิดไดอารี่…</p>

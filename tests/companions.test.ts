@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMPANIONS, COMPANION_LINES, companionAsset, companionForDay, companionLineIndex, companionMessage, bannerSituation, rewardSituation, isCompanionEvening, nextRewardIndex } from '../src/lib/companions';
+import { COMPANIONS, COMPANION_LINES, companionAsset, companionForDay, companionLineIndex, companionMessage, bannerSituation, rewardSituation, isCompanionEvening, nextRewardIndex, COMPANION_PREF, companionVisible, diaryCompanion } from '../src/lib/companions';
 
 describe('companion daily rotation and dialogue', () => {
   it('contains 175 unique approved lines', () => {
@@ -75,5 +75,26 @@ describe('companion daily rotation and dialogue', () => {
     expect(isCompanionEvening(new Date('2027-01-01T12:59:00Z'))).toBe(false);
     expect(isCompanionEvening(new Date('2027-01-01T13:00:00Z'))).toBe(true);
     expect(isCompanionEvening(new Date('2027-01-01T17:00:00Z'))).toBe(false);
+  });
+});
+
+describe('diary companion', () => {
+  it('uses the same friend and stable approved diary dialogue as the today page', () => {
+    const day = '2027-01-01';
+    const friend = companionForDay(day);
+    expect(diaryCompanion(day, day, true, false)).toEqual(companionMessage(friend, 'diary', companionLineIndex(day)));
+    expect(diaryCompanion(day, day, true, false)?.pose).toBe('reflect');
+  });
+  it('does not prompt after saving, on previous dates, or when companions are hidden', () => {
+    const day = '2027-01-01';
+    expect(diaryCompanion(day, day, false, false)).toBeUndefined();
+    expect(diaryCompanion(day, day, true, true)).toBeUndefined();
+    expect(diaryCompanion(day, '2026-12-31', true, false)).toBeUndefined();
+  });
+  it('respects the shared local visibility preference', () => {
+    expect(companionVisible({ getItem: key => key === COMPANION_PREF ? '0' : null })).toBe(false);
+    expect(companionVisible({ getItem: () => '1' })).toBe(true);
+    expect(companionVisible({ getItem: () => null })).toBe(true);
+    expect(companionVisible({ getItem: () => { throw new Error('blocked'); } })).toBe(true);
   });
 });

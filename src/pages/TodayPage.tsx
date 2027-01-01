@@ -33,9 +33,8 @@ import { useToday } from '../useToday';
 import { PRO_LOGIN_KEY, usePro, useSignedOut } from '../sync/usePro';
 import { ContactFooter } from '../components/ContactFooter';
 import { cloudEnabled, IS_STAGING } from '../config';
-import { bannerSituation, companionForDay, companionLineIndex, companionMessage, isCompanionEvening, nextRewardIndex, rewardSituation, type Companion, type CompanionMessage } from '../lib/companions';
+import { COMPANION_PREF, companionVisible, bannerSituation, companionForDay, companionLineIndex, companionMessage, isCompanionEvening, nextRewardIndex, rewardSituation, type Companion, type CompanionMessage } from '../lib/companions';
 import { CompanionArt } from '../components/CompanionArt';
-const COMPANION_PREF = 'jigsawdays.companion-visible';
 import {
   dismissCount,
   everPro,
@@ -289,7 +288,7 @@ export function TodayPage({ onOpenBackup }: { onOpenBackup: () => void }) {
   const today = useToday();
   const [showCompanions, setShowCompanions] = useState(() => {
     if (!IS_STAGING) return false;
-    try { return localStorage.getItem(COMPANION_PREF) !== '0'; } catch { return true; }
+    return companionVisible();
   });
   const companion = IS_STAGING && showCompanions ? companionForDay(today) : undefined;
   const [evening, setEvening] = useState(isCompanionEvening);

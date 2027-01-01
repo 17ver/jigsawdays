@@ -9,6 +9,10 @@ export const COMPANIONS = [
   { id: 'zen', name: 'เซน' },
 ] as const;
 export type Companion = typeof COMPANIONS[number];
+export const COMPANION_PREF = 'jigsawdays.companion-visible';
+export function companionVisible(store?: Pick<Storage, 'getItem'>): boolean {
+  try { return (store ?? localStorage).getItem(COMPANION_PREF) !== '0'; } catch { return true; }
+}
 export const COMPANION_LINES = {
   jig: {
     greet: [
@@ -285,6 +289,11 @@ export const companionLineIndex = (day: string) => mod(Math.floor(dayNumber(day)
 export function companionMessage(friend: Companion, situation: CompanionSituation, index: number): CompanionMessage {
   const lines = COMPANION_LINES[friend.id][situation];
   return { friend, line: lines[mod(index, lines.length)], pose: POSES[situation] };
+}
+/** A quiet writing prompt for today's unsaved diary, using the day's friend. */
+export function diaryCompanion(today: string, date: string, enabled: boolean, written: boolean): CompanionMessage | undefined {
+  if (!enabled || today !== date || written) return undefined;
+  return companionMessage(companionForDay(today), 'diary', companionLineIndex(today));
 }
 /** gold = แถบขึ้นหัวข้อ "ได้ชิ้นทอง!" อยู่ เพื่อนต้องดีใจด้วย ไม่ปลอบใจเรื่องนิสัยอื่น */
 export function bannerSituation(input: { gold: boolean; missed: boolean; evening: boolean; diaryWritten: boolean | undefined; allDone: boolean; anyDone: boolean }): CompanionSituation | undefined {
